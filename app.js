@@ -68,96 +68,7 @@ const state = {
     },
     adminUnlocked: false, adminTab: "social", adminEditSocialId: null,
     adminEditBlogId: null, adminEditProjectId: null, adminEditAppId: null,
-    adminEditGameId: null, uploadedBlogImage: "", confirmResetStep: false
-};
-
-const I18N = {
-    tr: {
-        topSearch: "Ara", navBlog: "blog", badgeBlog: "yazı",
-        navProjects: "projeler", badgeProjects: "işler",
-        navGames: "oyunlar", badgeGames: "arcade",
-        navAbout: "hakkımda", navSetup: "setup", badgeSetup: "garaj",
-        navHadis: "40 hadis", badgeHadis: "günlük",
-        navToolkit: "format & iso", badgeToolkit: "araç", navAndroid: "android & adb",
-        navEv: "ev şarj", navContact: "iletişim", navSysinfo: "sistem & ip",
-        navToolkitShort: "ISO", navAndroidShort: "ADB", navEvShort: "EV", navContactShort: "iletişim",
-        ltLatestBlog: "son yazı", ltRandomGame: "oyun önerisi", ltClickPlay: "tıkla & oyna ▶", ltFeaturedProj: "öne çıkan",
-        aboutTileSummary: "Makine Mühendisliği · 3D CAD · Donanım & @nptechtr",
-        copyIpBtn: "IP Kopyala", socialHead: "sosyal ağlar & steam",
-        hadithOfDay: "Günün Hadisi", btnToday: "Bugün", btnAllHadiths: "40 Hadis →",
-        weatherTitle: "Kayseri Hava Durumu", btnRefresh: "↻ Yenile",
-        ghRepoLbl: "Repo", ghFollowerLbl: "Takipçi",
-        charmTheme: "Tema", charmPerf: "Hız", charmNav: "Gezin",
-        feedsHead: "canlı akış", accountsWord: "hesap", close: "kapat",
-        lowOn: "⚡ Düşük Performans: AÇIK", lowOff: "⚡ Standart",
-        toastLowOn: "Düşük Performans Modu açıldı: Canvas, blur ve canlı kutucuk döngüleri durduruldu.",
-        toastLowOff: "Standart Mod açıldı: Canlı arka plan ve Metro animasyonları aktif.",
-        toastTheme: "Tema değiştirildi:", toastAccent: "Vurgu rengi:",
-        toastLang: "Dil değiştirildi: Türkçe", toastRefreshed: "Canlı kutucuklar yenilendi.",
-        copyFail: "Kopyalama başarısız.", copiedPrefix: "Kopyalandı:",
-        play: "Oynat", hide: "Gizle",
-        ytmHint: "Dinlemek için <strong>Oynat</strong> düğmesine tıkla.",
-        liveApi: "Canlı API", cacheBadge: "Önbellek", liveRss: "Canlı RSS", channelArchive: "Kanal Arşivi",
-        watchYt: "YouTube'da İzle ↗", weatherLiveBadge: "Canlı · Open-Meteo",
-        feelsLbl: "Hissedilen", dailyLbl: "Günlük", humLbl: "Nem", windLbl: "Rüzgâr", rainLbl: "Yağış",
-        windUnit: "km/s", greetMorn: "Günaydın", greetDay: "İyi Günler", greetEve: "İyi Akşamlar", greetNight: "İyi Geceler",
-        hadithWord: "Hadis", todayHadithToast: "Bugünün hadisi gösteriliyor",
-        titleTheme: "Tema & Vurgu", visualThemes: "Görsel Temalar (6)", metroAccent: "Metro Vurgu Rengi (6)",
-        titlePerf: "Performans Modu",
-        perfDesc: "Düşük güçlü cihazlarda Canvas döngüsünü, tüm bulanıklık (blur) filtrelerini, 3D eğilmeyi ve canlı kutucuk animasyonlarını tek tıkla kapatır.",
-        perfBtnOff: "⚡ Düşük Performans Modunu Kapat", perfBtnOn: "⚡ Düşük Performans Modunu Aç",
-        perfStatus: "Durum:", perfStateLow: "Animasyonsuz, sıfır Canvas & blur", perfStateStd: "Standart 60fps Canvas & Aero cam efektleri",
-        titleNav: "Hızlı Gezinme", homeHub: "Ana Sayfa (Start Hub)", adminBtn: "⚙ Yönetim Paneli (Alt+A)",
-        searchPlaceholder: "Blog, proje, oyun, 40 hadis, format programı veya ADB komutu ara...",
-        quickJumps: "Hızlı Geçişler", noSearchRes: "için sonuç bulunamadı.", resultsFound: "Sonuç Bulundu",
-        detailArrow: "detay →", openLink: "Bağlantıyı Aç ↗", closeBtn: "Kapat",
-        playGame: "Oyna ▶", fullscreen: "Tam Ekran", cinemaMode: "Sinema Modu", normalSize: "Normal Boyut",
-        newTab: "Yeni Sekme ↗", reload: "↻ Yenile",
-        atmoApplyBtn: "Temayı Uygula:", atmoMatched: "Atmosferle uyumlu ✓"
-    },
-    en: {
-        topSearch: "Search", navBlog: "blog", badgeBlog: "posts",
-        navProjects: "projects", badgeProjects: "work",
-        navGames: "games", badgeGames: "arcade",
-        navAbout: "about", navSetup: "setup", badgeSetup: "garage",
-        navHadis: "40 hadiths", badgeHadis: "daily",
-        navToolkit: "format & iso", badgeToolkit: "tools", navAndroid: "android & adb",
-        navEv: "ev charge", navContact: "contact", navSysinfo: "system & ip",
-        navToolkitShort: "ISO", navAndroidShort: "ADB", navEvShort: "EV", navContactShort: "contact",
-        ltLatestBlog: "latest post", ltRandomGame: "try this game", ltClickPlay: "click to play ▶", ltFeaturedProj: "featured",
-        aboutTileSummary: "Mechanical Eng. · 3D CAD · Hardware & @nptechtr",
-        copyIpBtn: "Copy IP", socialHead: "socials & steam",
-        hadithOfDay: "Hadith of the Day", btnToday: "Today", btnAllHadiths: "40 Hadiths →",
-        weatherTitle: "Kayseri Weather", btnRefresh: "↻ Refresh",
-        ghRepoLbl: "Repos", ghFollowerLbl: "Followers",
-        charmTheme: "Theme", charmPerf: "Speed", charmNav: "Nav",
-        feedsHead: "live feed", accountsWord: "accounts", close: "close",
-        lowOn: "⚡ Low-End Mode: ON", lowOff: "⚡ Standard",
-        toastLowOn: "Low-End Mode enabled: Canvas, blur and live tile loops paused.",
-        toastLowOff: "Standard Mode enabled: Live background and Metro animations active.",
-        toastTheme: "Theme changed:", toastAccent: "Accent color:",
-        toastLang: "Language switched: English", toastRefreshed: "Live tiles refreshed.",
-        copyFail: "Copy failed.", copiedPrefix: "Copied:",
-        play: "Play", hide: "Hide",
-        ytmHint: "Click <strong>Play</strong> to listen.",
-        liveApi: "Live API", cacheBadge: "Cached", liveRss: "Live RSS", channelArchive: "Channel Archive",
-        watchYt: "Watch on YouTube ↗", weatherLiveBadge: "Live · Open-Meteo",
-        feelsLbl: "Feels like", dailyLbl: "Daily", humLbl: "Humidity", windLbl: "Wind", rainLbl: "Rain",
-        windUnit: "km/h", greetMorn: "Good Morning", greetDay: "Good Afternoon", greetEve: "Good Evening", greetNight: "Good Night",
-        hadithWord: "Hadith", todayHadithToast: "Showing today's hadith",
-        titleTheme: "Theme & Accent", visualThemes: "Visual Themes (6)", metroAccent: "Metro Accent Color (6)",
-        titlePerf: "Performance Mode",
-        perfDesc: "Disables Canvas loop, blur filters, 3D tilt and live tile animations in one click on low-end devices.",
-        perfBtnOff: "⚡ Turn Off Low-End Mode", perfBtnOn: "⚡ Turn On Low-End Mode",
-        perfStatus: "Status:", perfStateLow: "No animations, zero Canvas & blur", perfStateStd: "Standard 60fps Canvas & Aero glass effects",
-        titleNav: "Quick Navigation", homeHub: "Home (Start Hub)", adminBtn: "⚙ Admin Panel (Alt+A)",
-        searchPlaceholder: "Search blog, projects, games, 40 hadiths, toolkit apps or ADB commands...",
-        quickJumps: "Quick Jumps", noSearchRes: "returned no results.", resultsFound: "Results Found",
-        detailArrow: "details →", openLink: "Open Link ↗", closeBtn: "Close",
-        playGame: "Play ▶", fullscreen: "Fullscreen", cinemaMode: "Cinema Mode", normalSize: "Normal Size",
-        newTab: "New Tab ↗", reload: "↻ Reload",
-        atmoApplyBtn: "Apply Theme:", atmoMatched: "Matches weather ✓"
-    }
+    adminEditGameId: null, uploadedBlogImage: "", confirmResetStep: false, ghBusy: false
 };
 
 const GAME_CAT_EN = {
@@ -169,22 +80,34 @@ const GAME_CAT_EN = {
     "Kart & Şans": "Card & Chance"
 };
 
-const EN_SUBTITLE = "Mechanical Engineering Student, 3D CAD, Hardware Modding & @nptechtr";
-const EN_BIO_PARAGRAPHS = [
-    "Hello! I'm Şaban Efe Benzil (aka NeonPeekr, {{AGE}}), based in Melikgazi, Kayseri — it's currently {{WEATHER}} here. I'm a Mechanical Engineering undergraduate student at Erciyes University.",
-    "I combine mechanical design and 3D modeling with embedded systems, custom Android ROM/Kernel tinkering, and PC hardware. I build sheet-metal and part designs in SolidWorks and AutoCAD.",
-    "I also work on thermal cooling optimizations, home server setups, Oracle Cloud automation, and Arduino/TENG experiments, sharing my notes on @nptechtr YouTube and my blog."
-];
-const EN_SKILLS = [
-    { title: "SolidWorks & 3D Modeling", desc: "Mechanical part design, sheet metal bending/flat-pattern layouts, assembly studies, and STEP/DWG/DXF conversions." },
-    { title: "Home Server & Cloud Automation", desc: "Self-hosted home servers on repurposed hardware, Python/Telegram automation bots on Oracle Cloud, and local networking." },
-    { title: "PC Hardware & Cooling Mods", desc: "GPU/CPU thermal optimization, case airflow planning, BIOS/UEFI tuning, and Resizable BAR setups." },
-    { title: "Android ROM & System Modding", desc: "Custom ROM flashing, Root & Magisk modules, battery charge control (ACC), and repurposing old flagships as 24/7 media stations." },
-    { title: "DIY Electronics & Energy Harvesting", desc: "Arduino prototyping, sensor circuits, and TENG (Triboelectric Nanogenerator) energy harvesting experiments." },
-    { title: "Automotive & Vehicle Mechanics", desc: "Internal combustion dynamics, drivetrains, mechanical maintenance, and EV battery/tire efficiency research." }
-];
+function getSiteText(key, fallback) {
+    const lang = state.lang === "en" ? "en" : "tr";
+    const cfgTexts = SITE_CONFIG.siteTexts || {};
+    const defTexts = DEFAULT_SITE_CONFIG.siteTexts || {};
+    return cfgTexts[lang]?.[key]
+        ?? defTexts[lang]?.[key]
+        ?? cfgTexts.tr?.[key]
+        ?? defTexts.tr?.[key]
+        ?? fallback
+        ?? key;
+}
 
-const t = key => (I18N[state.lang] || I18N.tr)[key] || key;
+function getModuleText(section, key, fallback) {
+    const lang = state.lang === "en" ? "en" : "tr";
+    return SITE_CONFIG[section]?.[lang]?.[key]
+        ?? DEFAULT_SITE_CONFIG[section]?.[lang]?.[key]
+        ?? SITE_CONFIG[section]?.tr?.[key]
+        ?? DEFAULT_SITE_CONFIG[section]?.tr?.[key]
+        ?? fallback
+        ?? key;
+}
+
+function getHadiths() {
+    if (Array.isArray(SITE_CONFIG.hadiths) && SITE_CONFIG.hadiths.length) return SITE_CONFIG.hadiths;
+    return FORTY_HADITHS;
+}
+
+const t = (key, fallback) => getSiteText(key, fallback);
 const isEn = () => state.lang === "en";
 const gameCatLabel = cat => isEn() ? (GAME_CAT_EN[cat] || cat) : cat;
 
@@ -249,12 +172,29 @@ function loadConfigFromStorage() {
             const parsed = JSON.parse(raw);
             const defaultVer = DEFAULT_SITE_CONFIG.configVersion || 0;
             const storedVer = parsed?.configVersion || 0;
-            if (parsed && parsed.fullName && Array.isArray(parsed.blogPosts) && storedVer >= defaultVer) {
+            if (parsed && parsed.fullName && Array.isArray(parsed.blogPosts) && storedVer > defaultVer) {
                 SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), parsed);
             }
         } catch {}
     }
     delete SITE_CONFIG.xFeed;
+    SITE_CONFIG.siteTexts = {
+        tr: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.tr, SITE_CONFIG.siteTexts?.tr),
+        en: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.en, SITE_CONFIG.siteTexts?.en)
+    };
+    SITE_CONFIG.androidTexts = {
+        tr: Object.assign({}, DEFAULT_SITE_CONFIG.androidTexts?.tr, SITE_CONFIG.androidTexts?.tr),
+        en: Object.assign({}, DEFAULT_SITE_CONFIG.androidTexts?.en, SITE_CONFIG.androidTexts?.en)
+    };
+    SITE_CONFIG.evTexts = {
+        tr: Object.assign({}, DEFAULT_SITE_CONFIG.evTexts?.tr, SITE_CONFIG.evTexts?.tr),
+        en: Object.assign({}, DEFAULT_SITE_CONFIG.evTexts?.en, SITE_CONFIG.evTexts?.en)
+    };
+    SITE_CONFIG.aboutCards = Array.isArray(SITE_CONFIG.aboutCards) && SITE_CONFIG.aboutCards.length ? SITE_CONFIG.aboutCards : clone(DEFAULT_SITE_CONFIG.aboutCards || []);
+    SITE_CONFIG.setupCards = Array.isArray(SITE_CONFIG.setupCards) && SITE_CONFIG.setupCards.length ? SITE_CONFIG.setupCards : clone(DEFAULT_SITE_CONFIG.setupCards || []);
+    SITE_CONFIG.setupLiveSlides = SITE_CONFIG.setupLiveSlides || clone(DEFAULT_SITE_CONFIG.setupLiveSlides);
+    SITE_CONFIG.xPosts = Array.isArray(SITE_CONFIG.xPosts) ? SITE_CONFIG.xPosts : clone(DEFAULT_SITE_CONFIG.xPosts || []);
+    SITE_CONFIG.hadiths = Array.isArray(SITE_CONFIG.hadiths) && SITE_CONFIG.hadiths.length ? SITE_CONFIG.hadiths : clone(FORTY_HADITHS);
     SITE_CONFIG.toolkit = SITE_CONFIG.toolkit || clone(DEFAULT_SITE_CONFIG.toolkit);
     SITE_CONFIG.androidModding = SITE_CONFIG.androidModding || clone(DEFAULT_SITE_CONFIG.androidModding);
     SITE_CONFIG.androidModding.deviceArchive = SITE_CONFIG.androidModding.deviceArchive || clone(DEFAULT_SITE_CONFIG.androidModding.deviceArchive || []);
@@ -524,27 +464,23 @@ const liveTilesEngine = {
         }
 
         if (key === "hadis") {
-            const h = FORTY_HADITHS[state.todayHadithIdx % FORTY_HADITHS.length];
+            const hadiths = getHadiths();
+            const h = hadiths[state.todayHadithIdx % hadiths.length];
             if (!h) return;
             back.innerHTML = `
                 <span class="lt-back-kicker">${escapeHtml(t("hadithOfDay"))}</span>
                 <span class="lt-back-title">${escapeHtml(h.title)}</span>
-                <span class="lt-back-meta">${escapeHtml(t("hadithWord"))} #${h.id} / 40</span>`;
+                <span class="lt-back-meta">${escapeHtml(t("hadithWord"))} #${escapeHtml(h.id)} / ${hadiths.length}</span>`;
             return;
         }
 
         if (key === "setup") {
-            const slides = isEn()
-                ? [
-                    { k: "Main PC", title: "Ryzen 5 5500 · Arc B580 12GB", meta: "16GB DDR4 · Lian Li V100" },
-                    { k: "Garage", title: "Togg T10F V2 Long Range", meta: "Gemlik · LFP · 88.5 kWh" },
-                    { k: "Mobile Lab", title: "Xiaomi 14T Pro · Galaxy S8 TV", meta: "Rothko · Taiko · merlinx" }
-                ]
-                : [
-                    { k: "Ana PC", title: "Ryzen 5 5500 · Arc B580 12GB", meta: "16GB DDR4 · Lian Li V100" },
-                    { k: "Garaj", title: "Togg T10F V2 Long Range", meta: "Gemlik · LFP · 88.5 kWh" },
-                    { k: "Mobil Lab", title: "Xiaomi 14T Pro · Galaxy S8 TV", meta: "Rothko · Taiko · merlinx" }
-                ];
+            const langKey = isEn() ? "en" : "tr";
+            const slides = SITE_CONFIG.setupLiveSlides?.[langKey]
+                || DEFAULT_SITE_CONFIG.setupLiveSlides?.[langKey]
+                || DEFAULT_SITE_CONFIG.setupLiveSlides?.tr
+                || [];
+            if (!slides.length) return;
             const sl = slides[this.setupCursor % slides.length];
             this.setupCursor++;
             back.innerHTML = `
@@ -624,19 +560,22 @@ function applyLanguage(lang, notify = true) {
 
     $$("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
-        if (key && I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+        if (key) el.textContent = t(key, el.textContent);
     });
 
+    document.title = t("homePageTitle", document.title);
     const langBadge = isEn() ? "🌐 EN" : "🌐 TR";
     if ($("lang-pill-text")) $("lang-pill-text").textContent = langBadge;
     if ($("sub-lang-label")) $("sub-lang-label").textContent = langBadge;
     if ($("about-tile-summary")) $("about-tile-summary").textContent = t("aboutTileSummary");
+    if ($("hub-footer-text")) $("hub-footer-text").textContent = SITE_CONFIG.footerText || DEFAULT_SITE_CONFIG.footerText || "sabanefebenzil.dev";
 
     const lowLbl = state.lowEnd ? t("lowOn") : t("lowOff");
     if ($("lowend-pill-text")) $("lowend-pill-text").textContent = lowLbl;
     if ($("sub-lowend-label")) $("sub-lowend-label").textContent = lowLbl;
-    if ($("ytm-hint-text")) $("ytm-hint-text").innerHTML = t("ytmHint");
+    if ($("ytm-hint-text")) $("ytm-hint-text").innerHTML = escapeHtml(t("ytmHint")).replace(/\{\{PLAY\}\}/g, `<strong>${escapeHtml(t("play"))}</strong>`);
     if ($("feeds-head-title")) $("feeds-head-title").textContent = t("feedsHead");
+    if ($("feeds-sub-label")) $("feeds-sub-label").textContent = t("feedsSub");
 
     state.weatherDesc = wmoToText(state.weatherCode);
     renderWhoamiAndBrand();
@@ -678,6 +617,28 @@ function setLowEndMode(enabled, notify = true) {
 }
 
 const toggleLowEndMode = () => setLowEndMode(!state.lowEnd, true);
+/* Faz 9A: kutucuk yoğunluğu (auto / compact / standard / large) */
+const TILE_DENSITIES = ["auto", "compact", "standard", "large"];
+const DENSITY_LABELS = {
+    tr: { title: "Kutucuk Yoğunluğu", auto: "Otomatik", compact: "Kompakt", standard: "Standart", large: "Geniş", desc: "Masaüstü Start Screen kutucuk boyutu.", toast: "Yoğunluk:" },
+    en: { title: "Tile Density", auto: "Auto", compact: "Compact", standard: "Standard", large: "Large", desc: "Desktop Start Screen tile size.", toast: "Density:" }
+};
+function applyDensity(value, notify = true) {
+    const d = TILE_DENSITIES.includes(value) ? value : "auto";
+    document.body.setAttribute("data-density", d);
+    store.set("seb_tile_density", d);
+    if (state.charmsOpen) renderCharmsPane();
+    if (notify) showToast(`${(DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr).toast} ${(DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr)[d]}`);
+}
+function densityPickerHtml() {
+    const L = DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr;
+    const cur = document.body.getAttribute("data-density") || "auto";
+    return `<div class="metro-micro" style="margin:16px 0 8px;">${escapeHtml(L.title)}</div>
+        <p style="font-size:0.76rem;color:rgba(255,255,255,0.72);margin-bottom:8px;">${escapeHtml(L.desc)}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        ${TILE_DENSITIES.map(k => `<button type="button" class="wp-choice-btn ${cur === k ? "active" : ""}" style="justify-content:center;" onclick="applyDensity('${escapeHtml(k)}')">${escapeHtml(L[k])}</button>`).join("")}
+        </div>`;
+}
 
 function applyTheme(id, notify = true) {
     const found = VISUAL_THEMES.find(tObj => tObj.id === id) || VISUAL_THEMES[0];
@@ -761,7 +722,8 @@ function updateLiveClock() {
             const h = Number(p.hour);
             $("clock-greeting").textContent = h >= 5 && h < 12 ? t("greetMorn") : h >= 12 && h < 18 ? t("greetDay") : h >= 18 && h < 22 ? t("greetEve") : t("greetNight");
         }
-        const doyIdx = (getIstanbulDayOfYear() - 1) % FORTY_HADITHS.length;
+        const hadiths = getHadiths();
+        const doyIdx = (getIstanbulDayOfYear() - 1) % hadiths.length;
         if (doyIdx !== state.todayHadithIdx) {
             state.todayHadithIdx = state.hadithIdx = doyIdx;
             renderHadithTile();
@@ -771,20 +733,22 @@ function updateLiveClock() {
 }
 
 function renderHadithTile() {
-    const h = FORTY_HADITHS[state.hadithIdx % FORTY_HADITHS.length];
+    const hadiths = getHadiths();
+    const h = hadiths[state.hadithIdx % hadiths.length];
     const body = $("hadith-tile-body");
     if (!h || !body) return;
-    if ($("hadith-num-badge")) $("hadith-num-badge").textContent = `${t("hadithWord")} #${h.id} / 40`;
+    if ($("hadith-num-badge")) $("hadith-num-badge").textContent = `${t("hadithWord")} #${h.id} / ${hadiths.length}`;
     if ($("hadith-source-el")) $("hadith-source-el").textContent = h.source;
     if ($("hadith-today-btn")) $("hadith-today-btn").style.opacity = state.hadithIdx === state.todayHadithIdx ? "0.45" : "1";
     body.innerHTML = `<div style="font-size:0.8rem;font-weight:600;color:var(--accent-light);margin-top:5px;">${escapeHtml(h.title)}</div><p class="hadith-quote">“${escapeHtml(h.text)}”</p>`;
 }
 
-const stepHadith = delta => { state.hadithIdx = (state.hadithIdx + delta + FORTY_HADITHS.length) % FORTY_HADITHS.length; renderHadithTile(); };
+const stepHadith = delta => { const len = getHadiths().length; state.hadithIdx = (state.hadithIdx + delta + len) % len; renderHadithTile(); };
 function resetHadithToToday() {
+    const hadiths = getHadiths();
     state.hadithIdx = state.todayHadithIdx;
     renderHadithTile();
-    showToast(`${t("todayHadithToast")} (#${FORTY_HADITHS[state.todayHadithIdx].id}).`);
+    showToast(`${t("todayHadithToast")} (#${hadiths[state.todayHadithIdx % hadiths.length]?.id ?? 1}).`);
 }
 
 /* =====================================================================
@@ -815,14 +779,17 @@ function renderWhoamiAndBrand() {
     const temp = Math.round(state.weatherTemp);
     const weatherStr = isEn() ? `${temp}°C and ${state.weatherDesc}` : `${temp}°C ve ${state.weatherDesc}`;
 
-    if ($("weather-pill-text")) $("weather-pill-text").textContent = `Kayseri · ${temp}°C · ${state.weatherDesc}`;
-    if ($("tile-clock-weather")) $("tile-clock-weather").textContent = `Kayseri · ${temp}°C (${state.weatherDesc})`;
+    if ($("weather-pill-text")) $("weather-pill-text").textContent = `${t("weatherCity")} · ${temp}°C · ${state.weatherDesc}`;
+    if ($("tile-clock-weather")) $("tile-clock-weather").textContent = `${t("weatherCity")} · ${temp}°C (${state.weatherDesc})`;
     if ($("site-title-el")) $("site-title-el").innerHTML = `${escapeHtml(SITE_CONFIG.domainPrefix)}<span class="domain-tld">${escapeHtml(SITE_CONFIG.domainSuffix)}</span>`;
-    if ($("site-subtitle-el")) $("site-subtitle-el").textContent = isEn() ? EN_SUBTITLE : SITE_CONFIG.subtitle;
+    if ($("site-subtitle-el")) $("site-subtitle-el").textContent = isEn() ? (SITE_CONFIG.subtitleEn || DEFAULT_SITE_CONFIG.subtitleEn || SITE_CONFIG.subtitle) : SITE_CONFIG.subtitle;
+    if ($("hub-footer-text")) $("hub-footer-text").textContent = SITE_CONFIG.footerText || DEFAULT_SITE_CONFIG.footerText || "sabanefebenzil.dev";
     if ($("home-avatar-slot")) $("home-avatar-slot").innerHTML = getAvatarMarkup();
 
     if ($("whoami-bio-box")) {
-        const paras = isEn() ? EN_BIO_PARAGRAPHS : (SITE_CONFIG.bioParagraphs || []);
+        const paras = isEn()
+            ? (SITE_CONFIG.bioParagraphsEn || DEFAULT_SITE_CONFIG.bioParagraphsEn || SITE_CONFIG.bioParagraphs || [])
+            : (SITE_CONFIG.bioParagraphs || DEFAULT_SITE_CONFIG.bioParagraphs || []);
         $("whoami-bio-box").innerHTML = paras.map(p => `<p>${
             escapeHtml(p)
                 .replace(/\{\{AGE\}\}/g, `<span class="whoami-highlight">${age}</span>`)
@@ -995,7 +962,7 @@ function renderWeatherTile() {
         atmoSlot.classList.remove("hidden");
         atmoSlot.innerHTML = `
             <span class="weather-atmo-label">
-                <span aria-hidden="true">${atmo.icon}</span>
+                <span aria-hidden="true">${escapeHtml(atmo.icon)}</span>
                 <span class="weather-atmo-chip">${escapeHtml(atmo.mood)}</span>
             </span>
             ${isMatched
@@ -1007,7 +974,7 @@ function renderWeatherTile() {
     if (slot) {
         slot.innerHTML = buildWeatherAdvice().map(it => `
             <div class="weather-advice-item">
-                <span aria-hidden="true">${it.icon}</span>
+                <span aria-hidden="true">${escapeHtml(it.icon)}</span>
                 <span><strong>${escapeHtml(it.label)}:</strong> ${escapeHtml(it.text)}</span>
             </div>`).join("");
     }
@@ -1068,7 +1035,7 @@ function renderYtmTile() {
 
     const showEmbed = state.ytmEmbedOpen && Boolean(embedUrl);
     $("ytm-embed-toggle").textContent = showEmbed ? t("hide") : t("play");
-    if ($("ytm-hint-text")) $("ytm-hint-text").innerHTML = t("ytmHint");
+    if ($("ytm-hint-text")) $("ytm-hint-text").innerHTML = escapeHtml(t("ytmHint")).replace(/\{\{PLAY\}\}/g, `<strong>${escapeHtml(t("play"))}</strong>`);
     $("ytm-strip").classList.toggle("hidden", showEmbed);
     $("ytm-embed-wrap").classList.toggle("hidden", !showEmbed);
     const iframe = $("ytm-iframe");
@@ -1445,7 +1412,7 @@ const handleBackAction = () => navigateTo("home");
 const SUBPAGE_RENDERERS = {
     projects(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "PROJECTS" : "PROJELER";
+        crumb.textContent = t("crumbProjects");
         const filters = [
             { id: "all", label: en ? "All" : "Tümü" },
             { id: "muhendislik", label: en ? "Engineering / CAD" : "Mühendislik / CAD" },
@@ -1455,7 +1422,7 @@ const SUBPAGE_RENDERERS = {
         const list = state.projectFilter === "all" ? SITE_CONFIG.projects : SITE_CONFIG.projects.filter(p => p.category === state.projectFilter);
         c.innerHTML = `
             <div class="filter-row">
-                ${filters.map(f => `<button type="button" class="filter-pill ${state.projectFilter === f.id ? "active" : ""}" onclick="state.projectFilter='${f.id}';renderSubpage()">${f.label}</button>`).join("")}
+                ${filters.map(f => `<button type="button" class="filter-pill ${state.projectFilter === f.id ? "active" : ""}" onclick="state.projectFilter='${escapeHtml(f.id)}';renderSubpage()">${escapeHtml(f.label)}</button>`).join("")}
             </div>
             <div class="two-col-grid">
                 ${list.map((p, idx) => `
@@ -1479,10 +1446,11 @@ const SUBPAGE_RENDERERS = {
 
     games(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "GAMES (ARCADE)" : "OYUNLAR (ARCADE)";
+        crumb.textContent = t("crumbGames");
         const games = SITE_CONFIG.games || [];
         const cats = ["Tümü", ...new Set(games.map(g => g.cat))];
         const activeCat = state.gameCat || "Tümü";
+        const searchPh = en ? `Search ${games.length} ${t("gamesSearchSuffix")}` : `${games.length} ${t("gamesSearchSuffix")}`;
 
         c.innerHTML = `
             <div class="row-between flex-wrap" style="gap:10px;margin-bottom:14px;">
@@ -1490,7 +1458,7 @@ const SUBPAGE_RENDERERS = {
                     ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.gameCat='${escapeHtml(cat)}';renderSubpage()">${escapeHtml(gameCatLabel(cat))}</button>`).join("")}
                 </div>
                 <div style="flex:1;min-width:210px;max-width:300px;">
-                    <input type="search" class="metro-input" placeholder="${en ? `Search ${games.length} games...` : `${games.length} oyun içinde ara...`}" value="${escapeHtml(state.gameSearch)}" oninput="state.gameSearch=this.value;renderGamesGridOnly()">
+                    <input type="search" class="metro-input" placeholder="${escapeHtml(searchPh)}" value="${escapeHtml(state.gameSearch)}" oninput="state.gameSearch=this.value;renderGamesGridOnly()">
                 </div>
             </div>
             <div class="three-col-grid" id="games-list-grid"></div>`;
@@ -1499,37 +1467,40 @@ const SUBPAGE_RENDERERS = {
 
     about(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "ABOUT" : "HAKKIMDA";
-        const skills = en ? EN_SKILLS : (SITE_CONFIG.skills || DEFAULT_SITE_CONFIG.skills);
+        crumb.textContent = t("crumbAbout");
+        const skills = en
+            ? (SITE_CONFIG.skillsEn || DEFAULT_SITE_CONFIG.skillsEn || SITE_CONFIG.skills || [])
+            : (SITE_CONFIG.skills || DEFAULT_SITE_CONFIG.skills || []);
+        const cards = SITE_CONFIG.aboutCards || DEFAULT_SITE_CONFIG.aboutCards || [];
         const age = calculateAge(SITE_CONFIG.birthDate);
+        const nick = SITE_CONFIG.aboutNickname || DEFAULT_SITE_CONFIG.aboutNickname || "NeonPeekr";
+        const metaTpl = en
+            ? (SITE_CONFIG.aboutMetaEn || DEFAULT_SITE_CONFIG.aboutMetaEn || "{{AGE}} y/o")
+            : (SITE_CONFIG.aboutMetaTr || DEFAULT_SITE_CONFIG.aboutMetaTr || "{{AGE}} yaşında");
+        const metaStr = metaTpl.replace(/\{\{AGE\}\}/g, String(age));
+        const leadStr = en
+            ? (SITE_CONFIG.aboutLeadEn || DEFAULT_SITE_CONFIG.aboutLeadEn || SITE_CONFIG.aboutLead || "")
+            : (SITE_CONFIG.aboutLead || DEFAULT_SITE_CONFIG.aboutLead || "");
+
         c.innerHTML = `
             <div class="metro-panel row-center flex-wrap" style="margin-bottom:15px;gap:16px;">
                 <div class="avatar-square" style="width:72px;height:72px;cursor:default;">${getAvatarMarkup()}</div>
                 <div style="flex:1;min-width:220px;">
-                    <h2 class="metro-display" style="font-size:1.9rem;">${escapeHtml(SITE_CONFIG.fullName)} <span style="font-size:1.05rem;opacity:0.68;">(NeonPeekr)</span></h2>
-                    <div class="mono-sm" style="color:var(--accent-light);font-size:0.77rem;">@${escapeHtml(SITE_CONFIG.username)} · ${en ? `${age} y/o · Male · Turkish · Muslim` : `${age} yaşında · Erkek · Türk · Müslüman`} · ${escapeHtml(SITE_CONFIG.district)}</div>
-                    <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:5px;">${en
-                        ? "Mechanical Engineering student at Erciyes University. Focused on 3D CAD, PC hardware, Android modding, and @nptechtr content."
-                        : "Erciyes Üniversitesi Makine Mühendisliği öğrencisi. 3D CAD, bilgisayar donanımı, Android modifikasyonu ve @nptechtr içerikleri üzerine çalışıyor."}</p>
+                    <h2 class="metro-display" style="font-size:1.9rem;">${escapeHtml(SITE_CONFIG.fullName)} <span style="font-size:1.05rem;opacity:0.68;">(${escapeHtml(nick)})</span></h2>
+                    <div class="mono-sm" style="color:var(--accent-light);font-size:0.77rem;">@${escapeHtml(SITE_CONFIG.username)} · ${escapeHtml(metaStr)} · ${escapeHtml(SITE_CONFIG.district)}</div>
+                    <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:5px;">${escapeHtml(leadStr)}</p>
                 </div>
             </div>
             <div class="two-col-grid">
-                <div class="metro-panel">
-                    <h3 class="metro-section-head" style="font-size:1.32rem;">${en ? "profile, languages & education" : "profil, diller & eğitim"}</h3>
-                    <div class="info-stripe"><strong>${en ? "Languages:" : "Diller:"}</strong> ${en ? "C2 Turkish · B2 English · Basic Japanese & Arabic." : "C2 Türkçe · B2 İngilizce · Temel düzey Japonca ve Arapça."}</div>
-                    <div class="info-stripe"><strong>${en ? "Interests:" : "İlgi Alanları:"}</strong> ${en ? "Phones, PCs, cars, and 3D modeling." : "Telefonlar, bilgisayarlar, otomobiller ve 3B modelleme."}</div>
-                    <div class="info-stripe"><strong>${en ? "Erciyes University Mechanical Engineering:" : "Erciyes Üniversitesi Makine Mühendisliği:"}</strong> ${en ? "Kayseri · Freshman undergraduate (first-principles learning approach)." : "Kayseri · 1. sınıf lisans öğrencisi (First-principles öğrenme yaklaşımı)."}</div>
-                    <div class="info-stripe"><strong>TÜBİTAK 2209-A:</strong> ${en ? "Triboelectric Nanogenerator (TENG) engine wear signal research completed in July 2026." : "Temmuz 2026'da tamamlanan Triboelektrik Nanogeneratör (TENG) motor aşınma sinyali araştırması."}</div>
-                </div>
-                <div class="metro-panel">
-                    <h3 class="metro-section-head" style="font-size:1.32rem;">${en ? "daily life, sports & hobbies" : "günlük yaşam, spor & hobiler"}</h3>
-                    <div class="info-stripe"><strong>${en ? "Coffee & Fitness:" : "Kahve & Spor:"}</strong> ${en ? "1:17 mild filter coffee; 4+ days/week 17 kg dumbbell, push-up variations & jumping jacks (tracked with Redmi Watch 6 Active)." : "1:17 yumuşak filtre kahve; haftada 4+ gün 17 kg dumbbell, şınav çeşitleri ve jumping jack (Redmi Watch 6 Active ile takip)."}</div>
-                    <div class="info-stripe"><strong>${en ? "Gaming, Music & Cats:" : "Oyun, Müzik & Kediler:"}</strong> ${en ? "Forza Horizon 6, Clash Royale (9000 trophies), Cyberpunk 2077, Minecraft; Tame Impala; 4 indoor cats plus rescued kittens." : "Forza Horizon 6, Clash Royale (9000 kupa), Cyberpunk 2077, Minecraft; Tame Impala; evde 4 kedi ve merdiven altı barınaktaki yavrular."}</div>
-                </div>
+                ${cards.map(card => `
+                    <div class="metro-panel">
+                        <h3 class="metro-section-head" style="font-size:1.32rem;">${escapeHtml(en ? (card.titleEn || card.title) : card.title)}</h3>
+                        ${(card.items || []).map(it => `<div class="info-stripe"><strong>${escapeHtml(en ? (it.labelEn || it.label) : it.label)}</strong> ${escapeHtml(en ? (it.textEn || it.text) : it.text)}</div>`).join("")}
+                    </div>`).join("")}
             </div>
             <div style="margin-top:20px;">
-                <div class="metro-micro">${en ? "Interests & Skills" : "İlgi Alanlarım & Yetkinlikler"}</div>
-                <h3 class="metro-section-head" style="font-size:1.42rem;margin-top:2px;">${en ? "6 areas of interest" : "6 ilgi alanı"}</h3>
+                <div class="metro-micro">${escapeHtml(t("aboutSkillsKicker"))}</div>
+                <h3 class="metro-section-head" style="font-size:1.42rem;margin-top:2px;">${escapeHtml(t("aboutSkillsHead"))}</h3>
                 <div class="three-col-grid">
                     ${skills.map(s => `<article class="skill-card"><h4>${escapeHtml(s.title)}</h4><p>${escapeHtml(s.desc)}</p></article>`).join("")}
                 </div>
@@ -1538,89 +1509,49 @@ const SUBPAGE_RENDERERS = {
 
     setup(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "SETUP & GARAGE" : "SETUP & GARAJ";
+        crumb.textContent = t("crumbSetup");
+        const cards = SITE_CONFIG.setupCards || DEFAULT_SITE_CONFIG.setupCards || [];
         c.innerHTML = `
             <div class="two-col-grid">
-                <div class="metro-panel">
-                    <div class="metro-micro">${en ? "Desktop" : "Masaüstü"}</div>
-                    <h3 class="metro-section-head" style="font-size:1.34rem;">${en ? "main pc" : "ana pc"}</h3>
-                    <div class="info-stripe"><strong>${en ? "CPU & Cooler:" : "İşlemci & Soğutucu:"}</strong> AMD Ryzen 5 5500 · MSI MAG CoreFrozr AA13</div>
-                    <div class="info-stripe"><strong>${en ? "GPU:" : "Ekran Kartı:"}</strong> Intel Arc B580 12GB Limited Edition</div>
-                    <div class="info-stripe"><strong>${en ? "Motherboard & RAM:" : "Anakart & RAM:"}</strong> MSI A520M-A PRO · 16 GB DDR4</div>
-                    <div class="info-stripe"><strong>${en ? "Storage:" : "Depolama:"}</strong> Kingston A400 240GB SSD + Seagate Barracuda 1TB HDD</div>
-                    <div class="info-stripe"><strong>${en ? "Case, PSU & OS:" : "Kasa, PSU & OS:"}</strong> Lian Li Vector V100 Mini · MSI MAG A550BN · Windows 11 / Ghost Spectre</div>
-                </div>
-                <div class="metro-panel">
-                    <div class="metro-micro">${en ? "Self-Hosted" : "Ev Sunucusu"}</div>
-                    <h3 class="metro-section-head" style="font-size:1.34rem;">home server</h3>
-                    <div class="info-stripe"><strong>${en ? "CPU:" : "İşlemci:"}</strong> Intel Core 2 Quad Q6600</div>
-                    <div class="info-stripe"><strong>${en ? "GPU:" : "Ekran Kartı:"}</strong> ASUS GeForce 9500GT 1GB</div>
-                    <div class="info-stripe"><strong>${en ? "Motherboard & RAM:" : "Anakart & RAM:"}</strong> ASUS P5KC Stack Cool 2 · 8 GB DDR2 (4×2 GB)</div>
-                    <div class="info-stripe"><strong>${en ? "Storage:" : "Depolama:"}</strong> James Donkey 120GB SSD + Samsung 160GB HDD</div>
-                </div>
-                <div class="metro-panel">
-                    <div class="metro-micro">${en ? "Mobile & Modding Lab" : "Mobil & Modding Laboratuvarı"}</div>
-                    <h3 class="metro-section-head" style="font-size:1.34rem;">${en ? "phones & tablets" : "telefon & tabletler"}</h3>
-                    <div class="info-stripe"><strong>${en ? "Main Devices:" : "Ana Cihazlar:"}</strong> Xiaomi 14T Pro 256GB (<em>Rothko</em> · TW ROM) · Xiaomi Redmi Pad 2 256GB (<em>Taiko</em> + Smart Pen)</div>
-                    <div class="info-stripe"><strong>${en ? "Active & Dev:" : "Aktif & Geliştirme:"}</strong> Samsung Galaxy S8 (Modem / TV Box · Magisk + AccA + SecondScreen) · Galaxy A54 5G · Galaxy J7 Prime (One UI 6.1 · Dev) · Samsung B310-E</div>
-                    <div class="info-stripe"><strong>${en ? "Custom ROM & Archive:" : "Custom ROM & Arşiv:"}</strong> 2× Redmi Note 9 (<em>merlinx</em>: Matrixx A15 &amp; MIUI 12.5) · Wileyfox Swift (Project Kasumi A11) · Vestel Venus 5000 2GB (Rooted)</div>
-                    <div class="info-stripe"><strong>${en ? "Dead / Parts:" : "Parça / Arızalı:"}</strong> Wileyfox Swift (${en ? "Dead Motherboard" : "Anakart arızalı"}) · Samsung Galaxy S Duos (${en ? "Dead Motherboard" : "Anakart arızalı"})</div>
-                </div>
-                <div class="metro-panel">
-                    <div class="metro-micro">${en ? "Audio & Wearables" : "Ses & Giyilebilir"}</div>
-                    <h3 class="metro-section-head" style="font-size:1.34rem;">${en ? "headphones & watches" : "kulaklık & saatler"}</h3>
-                    <div class="info-stripe"><strong>${en ? "Daily Headphones:" : "Günlük Kulaklıklar:"}</strong> Xiaomi Buds 3 (Daily) · EarFun Wave Pro (Daily Drive 2)</div>
-                    <div class="info-stripe"><strong>${en ? "Other Headphones:" : "Diğer Kulaklıklar:"}</strong> TaoTronics SoundLiberty T2 · Lenovo ThinkPlus TH-30 · Fresh 'n Rebel (10€) · Lenovo HF130 · Fake AirPods 1st Gen</div>
-                    <div class="info-stripe"><strong>${en ? "Smartwatches:" : "Akıllı Saatler:"}</strong> Redmi Watch 6 Active (Daily) · Haylou Solar</div>
-                </div>
-                <div class="metro-panel">
-                    <div class="metro-micro">${en ? "CAD & Electronics Bench" : "CAD & Elektronik Tezgâhı"}</div>
-                    <h3 class="metro-section-head" style="font-size:1.34rem;">${en ? "software & tools" : "yazılım & ekipman"}</h3>
-                    <div class="info-stripe"><strong>3D CAD:</strong> SolidWorks (2017–2026), AutoCAD (2007–2026), FreeCAD · STEP / DWG / DXF</div>
-                    <div class="info-stripe"><strong>${en ? "Electronics Bench:" : "Elektronik Tezgâh:"}</strong> ${en ? "Soldering iron, multimeter, Arduino kits, copper shims & thermal pads" : "Havya, multimetre, Arduino kitleri, bakır şim & termal ped"}</div>
-                </div>
-                <div class="metro-panel">
-                    <div class="metro-micro">${en ? "Automotive" : "Otomotiv"}</div>
-                    <h3 class="metro-section-head" style="font-size:1.34rem;">${en ? "garage" : "garaj"}</h3>
-                    <div class="info-stripe">
-                        <strong>Togg T10F V2 Long Range (Gemlik · LFP):</strong> ${en ? "245/40 R19 XL tires & residential 90 kWh solar charging research." : "245/40 R19 XL lastik & 90 kWh konut tipi solar şarj araştırmaları."}
-                        <div style="margin-top:9px;border:1px solid var(--border-subtle);background:rgba(6,11,20,0.72);overflow:hidden;">
-                            <img src="togg-t10f.jpg" alt="Togg T10F V2 Long Range" loading="lazy" style="width:100%;height:175px;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='https://placehold.co/640x320/0b2538/64beff?text=togg-t10f.jpg'">
-                        </div>
-                    </div>
-                    <div class="info-stripe">
-                        <strong>2015/2016 Skoda Octavia 1.6 TDI Optimal (7-speed DSG):</strong> ${en ? "Sold — holds a special, unforgettable memory for me. (Plus 26\" bicycle)" : "Satıldı — bende yeri ayrı, unutamadığım bir anı. (Ayrıca 26\" bisiklet)"}
-                        <div style="margin-top:9px;border:1px solid var(--border-subtle);background:rgba(6,11,20,0.72);overflow:hidden;">
-                            <img src="octavia.jpg" alt="Skoda Octavia 1.6 TDI Optimal" loading="lazy" style="width:100%;height:175px;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='https://placehold.co/640x320/141b2d/94a3b8?text=octavia.jpg'">
-                        </div>
-                    </div>
-                </div>
+                ${cards.map(card => `
+                    <div class="metro-panel">
+                        <div class="metro-micro">${escapeHtml(en ? (card.kickerEn || card.kicker) : card.kicker)}</div>
+                        <h3 class="metro-section-head" style="font-size:1.34rem;">${escapeHtml(en ? (card.titleEn || card.title) : card.title)}</h3>
+                        ${(card.items || []).map(it => `
+                            <div class="info-stripe">
+                                <strong>${escapeHtml(en ? (it.labelEn || it.label) : it.label)}</strong> ${escapeHtml(en ? (it.textEn || it.text) : it.text)}
+                                ${it.image ? `
+                                    <div style="margin-top:9px;border:1px solid var(--border-subtle);background:rgba(6,11,20,0.72);overflow:hidden;">
+                                        <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.imageAlt || it.label)}" loading="lazy" style="width:100%;height:175px;object-fit:cover;display:block;"${it.imageFallback ? ` onerror="this.onerror=null;this.src='${escapeHtml(it.imageFallback)}'"` : ""}>
+                                    </div>` : ""}
+                            </div>`).join("")}
+                    </div>`).join("")}
             </div>`;
     },
 
     hadis(c, crumb) {
-        const en = isEn();
-        crumb.textContent = en ? "40 HADITHS" : "40 HADİS";
-        const todayH = FORTY_HADITHS[state.todayHadithIdx];
+        crumb.textContent = t("crumbHadis");
+        const hadiths = getHadiths();
+        const todayH = hadiths[state.todayHadithIdx % hadiths.length];
         const q = state.hadithSearch.trim().toLowerCase();
-        const filtered = FORTY_HADITHS.filter(h => !q || `${h.id} ${h.title} ${h.text} ${h.source}`.toLowerCase().includes(q));
+        const filtered = hadiths.filter(h => !q || `${h.id} ${h.title} ${h.text} ${h.source}`.toLowerCase().includes(q));
         c.innerHTML = `
             <div class="hadith-card today" style="margin-bottom:16px;">
                 <div class="row-between flex-wrap" style="margin-bottom:6px;">
-                    <span class="metro-micro" style="color:#ffffff;">★ ${escapeHtml(t("hadithOfDay"))} · ${escapeHtml(t("hadithWord"))} #${todayH.id} / 40</span>
+                    <span class="metro-micro" style="color:#ffffff;">★ ${escapeHtml(t("hadithOfDay"))} · ${escapeHtml(t("hadithWord"))} #${escapeHtml(todayH.id)} / ${hadiths.length}</span>
                     <span class="source-badge">${escapeHtml(todayH.source)}</span>
                 </div>
                 <h3 class="metro-display" style="font-size:1.42rem;margin-bottom:6px;">${escapeHtml(todayH.title)}</h3>
                 <p style="font-size:0.98rem;line-height:1.66;">“${escapeHtml(todayH.text)}”</p>
             </div>
             <div style="margin-bottom:16px;">
-                <input type="search" class="metro-input" placeholder="${en ? "Search 40 hadiths..." : "40 hadis içinde ara (ör. niyet, merhamet, ilim, Buhârî)..."}" value="${escapeHtml(state.hadithSearch)}" oninput="state.hadithSearch=this.value;renderHadithGridOnly()">
+                <input type="search" class="metro-input" placeholder="${escapeHtml(t("hadithSearchPh"))}" value="${escapeHtml(state.hadithSearch)}" oninput="state.hadithSearch=this.value;renderHadithGridOnly()">
             </div>
             <div class="two-col-grid" id="hadith-list-grid">
                 ${filtered.map(h => `
                     <article class="hadith-card ${h.id === todayH.id ? "today" : ""}">
                         <div class="row-between" style="margin-bottom:6px;">
-                            <span class="mono-sm" style="color:var(--accent-light);font-weight:600;">${escapeHtml(t("hadithWord"))} #${h.id}</span>
+                            <span class="mono-sm" style="color:var(--accent-light);font-weight:600;">${escapeHtml(t("hadithWord"))} #${escapeHtml(h.id)}</span>
                             <span class="mono-sm" style="opacity:0.74;">${escapeHtml(h.source)}</span>
                         </div>
                         <h4 style="font-size:0.96rem;font-weight:600;margin-bottom:6px;">${escapeHtml(h.title)}</h4>
@@ -1631,7 +1562,7 @@ const SUBPAGE_RENDERERS = {
 
     sysinfo(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "SYSTEM & IP" : "SİSTEM & IP";
+        crumb.textContent = t("crumbSysinfo");
         const s = state.sysInfo;
         const renderTiles = arr => arr.map(item => `
             <article class="sys-metric-tile">
@@ -1679,7 +1610,7 @@ const SUBPAGE_RENDERERS = {
 
     toolkit(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "FORMAT & ISO HUB" : "FORMAT & ISO MERKEZİ";
+        crumb.textContent = t("crumbToolkit");
         const tk = SITE_CONFIG.toolkit || DEFAULT_SITE_CONFIG.toolkit;
         const cats = ["Tümü", ...new Set(tk.apps.map(a => a.cat))];
         const activeCat = state.toolkitCat || "Tümü";
@@ -1766,7 +1697,8 @@ const SUBPAGE_RENDERERS = {
 
     android(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "ANDROID & ADB HUB" : "ANDROID & ADB MERKEZİ";
+        const at = (k, fb) => getModuleText("androidTexts", k, fb);
+        crumb.textContent = t("crumbAndroid");
         const am = SITE_CONFIG.androidModding || DEFAULT_SITE_CONFIG.androidModding;
         const cats = ["Tümü", ...new Set(am.commands.map(cmd => cmd.cat))];
         const activeCat = state.androidCmdCat || "Tümü";
@@ -1775,15 +1707,15 @@ const SUBPAGE_RENDERERS = {
         c.innerHTML = `
             <div class="metro-panel row-between flex-wrap" style="margin-bottom:18px;border-left:4px solid #10b981;gap:12px;">
                 <div class="min-w-0" style="flex:1;">
-                    <div class="metro-micro" style="color:var(--accent-light);">${en ? "Browser USB Hardware Inspector (WebUSB)" : "Tarayıcı USB Donanım Algılayıcı (WebUSB)"}</div>
+                    <div class="metro-micro" style="color:var(--accent-light);">${escapeHtml(at("webUsbTitle"))}</div>
                     <div id="webusb-status-text" style="font-size:0.88rem;color:var(--text-secondary);margin-top:3px;">
-                        ${escapeHtml(state.webUsbInfo || (en ? "Read connected Android ADB/Fastboot hardware IDs (VID/PID) directly from your browser." : "USB ile bağlı Android cihazın ADB/Fastboot donanım kimliğini (VID/PID) tarayıcıdan doğrudan okuyabilirsiniz."))}
+                        ${escapeHtml(state.webUsbInfo || at("webUsbDesc"))}
                     </div>
                 </div>
-                <button type="button" class="metro-btn-primary" style="padding:8px 14px;font-size:0.8rem;" onclick="inspectConnectedAndroidUsb()">${en ? "Scan USB Device" : "USB Cihazı Tara"}</button>
+                <button type="button" class="metro-btn-primary" style="padding:8px 14px;font-size:0.8rem;" onclick="inspectConnectedAndroidUsb()">${escapeHtml(at("scanUsbBtn"))}</button>
             </div>
 
-            <h3 class="metro-section-head" style="font-size:1.36rem;">${en ? "device & mod archive notes" : "cihaz & mod arşivi notları"}</h3>
+            <h3 class="metro-section-head" style="font-size:1.36rem;">${escapeHtml(at("archiveHead"))}</h3>
             <div class="two-col-grid" style="margin-bottom:22px;">
                 ${archive.map((dev, idx) => `
                     <article class="mod-archive-card">
@@ -1802,14 +1734,14 @@ const SUBPAGE_RENDERERS = {
                             <div class="divider-top" style="padding-top:9px;">
                                 <div class="mono-sm" style="background:rgba(0,0,0,0.42);border:1px solid rgba(255,255,255,0.16);padding:6px 8px;color:var(--accent-light);word-break:break-all;margin-bottom:7px;">${escapeHtml(dev.quickCmd)}</div>
                                 <div class="row-between">
-                                    <span class="mono-sm" style="opacity:0.65;">${en ? "Quick Setup Command" : "Hızlı Kurulum Komutu"}</span>
-                                    <button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="copyDeviceArchiveCmd(${idx})">${en ? "Copy Command" : "Komutu Kopyala"}</button>
+                                    <span class="mono-sm" style="opacity:0.65;">${escapeHtml(at("quickSetupCmd"))}</span>
+                                    <button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="copyDeviceArchiveCmd(${idx})">${escapeHtml(at("copyCmdBtn"))}</button>
                                 </div>
                             </div>` : ""}
                     </article>`).join("")}
             </div>
 
-            <h3 class="metro-section-head" style="font-size:1.36rem;">${en ? "platform-tools, root & modding utilities" : "güncel platform-tools, root & modlama araçları"}</h3>
+            <h3 class="metro-section-head" style="font-size:1.36rem;">${escapeHtml(at("toolsHead"))}</h3>
             <div class="two-col-grid" style="margin-bottom:22px;">
                 ${am.tools.map(tool => `
                     <article class="metro-panel" style="border-left:4px solid var(--accent);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
@@ -1822,36 +1754,36 @@ const SUBPAGE_RENDERERS = {
                         </div>
                         <div class="row-between divider-top" style="padding-top:8px;">
                             <span class="mono-sm" style="color:var(--accent-light);">${escapeHtml(tool.cat)}</span>
-                            <a href="${escapeHtml(tool.url)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${en ? "Download / Open ↗" : "İndir / Aç ↗"}</a>
+                            <a href="${escapeHtml(tool.url)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(at("downloadOpenBtn"))}</a>
                         </div>
                     </article>`).join("")}
             </div>
 
-            <h3 class="metro-section-head" style="font-size:1.36rem;">${en ? "live adb & fastboot command builder" : "canlı adb & fastboot komut oluşturucu"}</h3>
+            <h3 class="metro-section-head" style="font-size:1.36rem;">${escapeHtml(at("builderHead"))}</h3>
             <div class="metro-panel" style="margin-bottom:14px;">
-                <div class="metro-micro" style="margin-bottom:8px;">${en ? "Command Parameters (Updates all commands live)" : "Komut Parametreleri (Yazdığınız anda alttaki tüm komutlar güncellenir)"}</div>
+                <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(at("paramsTitle"))}</div>
                 <div class="two-col-grid" style="gap:10px;">
                     <div>
-                        <label class="mono-sm" style="opacity:0.78;">${en ? "Image / ZIP File" : "İmaj / ZIP Dosyası"} ({{FILE}})</label>
+                        <label class="mono-sm" style="opacity:0.78;">${escapeHtml(at("lblFile"))} ({{FILE}})</label>
                         <input type="text" class="metro-input mono-sm" style="margin-top:4px;" value="${escapeHtml(state.adbFile)}" oninput="state.adbFile=this.value;updateAndroidCmdGrid()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.78;">${en ? "Package Name" : "Paket Adı"} ({{PKG}})</label>
+                        <label class="mono-sm" style="opacity:0.78;">${escapeHtml(at("lblPkg"))} ({{PKG}})</label>
                         <input type="text" class="metro-input mono-sm" style="margin-top:4px;" value="${escapeHtml(state.adbPkg)}" oninput="state.adbPkg=this.value;updateAndroidCmdGrid()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.78;">${en ? "TV Box Resolution" : "TV Box Çözünürlük"} ({{RES}})</label>
+                        <label class="mono-sm" style="opacity:0.78;">${escapeHtml(at("lblRes"))} ({{RES}})</label>
                         <input type="text" class="metro-input mono-sm" style="margin-top:4px;" value="${escapeHtml(state.adbRes)}" oninput="state.adbRes=this.value;updateAndroidCmdGrid()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.78;">${en ? "Display Density" : "Ekran Yoğunluğu"} ({{DPI}})</label>
+                        <label class="mono-sm" style="opacity:0.78;">${escapeHtml(at("lblDpi"))} ({{DPI}})</label>
                         <input type="text" class="metro-input mono-sm" style="margin-top:4px;" value="${escapeHtml(state.adbDpi)}" oninput="state.adbDpi=this.value;updateAndroidCmdGrid()">
                     </div>
                 </div>
             </div>
 
             <div class="filter-row">
-                ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.androidCmdCat='${escapeHtml(cat)}';renderSubpage()">${escapeHtml(en && cat === "Tümü" ? "All" : cat)}</button>`).join("")}
+                ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.androidCmdCat='${escapeHtml(cat)}';renderSubpage()">${escapeHtml(en && cat === "Tümü" ? at("allCat") : cat)}</button>`).join("")}
             </div>
 
             <div class="two-col-grid" id="android-cmd-grid"></div>`;
@@ -1859,14 +1791,14 @@ const SUBPAGE_RENDERERS = {
     },
 
     evcharge(c, crumb) {
-        const en = isEn();
-        crumb.textContent = en ? "EV CHARGE & TRIP COST" : "EV ŞARJ & YOL MALİYETİ";
+        const et = (k, fb) => getModuleText("evTexts", k, fb);
+        crumb.textContent = t("crumbEv");
         const presets = SITE_CONFIG.evPresets || DEFAULT_SITE_CONFIG.evPresets;
         const cmp = SITE_CONFIG.evCompare || DEFAULT_SITE_CONFIG.evCompare;
         const routes = cmp.routes || [];
 
         c.innerHTML = `
-            <div class="metro-micro" style="margin-bottom:8px;">${en ? "Vehicle & Charger Presets" : "Hazır Araç & Şarj Profilleri"}</div>
+            <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(et("presetsTitle"))}</div>
             <div class="filter-row">
                 ${presets.map(pr => `<button type="button" class="filter-pill ${state.evPresetId === pr.id ? "active" : ""}" onclick="applyEvPreset('${escapeHtml(pr.id)}')">${escapeHtml(pr.name)}</button>`).join("")}
             </div>
@@ -1874,27 +1806,27 @@ const SUBPAGE_RENDERERS = {
             <div class="metro-panel" style="margin-bottom:18px;border-left:4px solid var(--accent);">
                 <div class="two-col-grid" style="gap:12px;">
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Battery Capacity (kWh)" : "Batarya Kapasitesi (kWh)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblCapacity"))}</label>
                         <input type="number" step="0.5" min="10" max="200" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evCapacity}" oninput="state.evCapacity=parseFloat(this.value)||0;recalcEvCharge()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Avg Consumption (kWh / 100 km)" : "Ortalama Tüketim (kWh / 100 km)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblConsumption"))}</label>
                         <input type="number" step="0.1" min="8" max="40" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evConsumption}" oninput="state.evConsumption=parseFloat(this.value)||1;recalcEvCharge()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Start SoC (%)" : "Başlangıç Şarjı (% SoC)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblSocStart"))}</label>
                         <input type="number" step="1" min="0" max="99" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evSocStart}" oninput="state.evSocStart=Math.max(0,Math.min(99,parseFloat(this.value)||0));recalcEvCharge()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Target SoC (%)" : "Hedef Şarj (% SoC)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblSocTarget"))}</label>
                         <input type="number" step="1" min="1" max="100" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evSocTarget}" oninput="state.evSocTarget=Math.max(1,Math.min(100,parseFloat(this.value)||100));recalcEvCharge()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Charging Power (kW)" : "Şarj Gücü (kW)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblPower"))}</label>
                         <input type="number" step="0.1" min="1" max="350" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evPowerKw}" oninput="state.evPowerKw=parseFloat(this.value)||1;recalcEvCharge()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Electricity Rate (TL / kWh)" : "Elektrik Birim Fiyatı (TL / kWh)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblTariff"))}</label>
                         <input type="number" step="0.05" min="0" max="50" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evTariff}" oninput="state.evTariff=parseFloat(this.value)||0;recalcEvCharge()">
                     </div>
                 </div>
@@ -1902,22 +1834,22 @@ const SUBPAGE_RENDERERS = {
 
             <div class="sys-grid" id="ev-results-grid"></div>
 
-            <h3 class="metro-section-head" style="font-size:1.36rem;margin-top:8px;">${en ? "trip cost comparator (solar / home ac / fast dc vs ice)" : "yol maliyeti karşılaştırıcı (solar / ev ac / hızlı dc vs yakıt)"}</h3>
+            <h3 class="metro-section-head" style="font-size:1.36rem;margin-top:8px;">${escapeHtml(et("compareHead"))}</h3>
             <div class="filter-row">
                 ${routes.map(r => `<button type="button" class="filter-pill ${Number(state.evTripKm) === Number(r.km) ? "active" : ""}" onclick="state.evTripKm=${Number(r.km)};renderSubpage()">${escapeHtml(r.label)}</button>`).join("")}
             </div>
             <div class="metro-panel" style="border-left:4px solid #10b981;">
                 <div class="three-col-grid" style="gap:10px;">
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Trip Distance (km)" : "Güzergâh Mesafesi (km)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblTripKm"))}</label>
                         <input type="number" step="10" min="10" max="5000" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evTripKm}" oninput="state.evTripKm=Math.max(1,parseFloat(this.value)||0);recalcEvCompare()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "ICE Fuel Consumption (L / 100 km)" : "Benzin/Dizel Tüketim (L / 100 km)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblIceL100"))}</label>
                         <input type="number" step="0.1" min="2" max="25" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evIceL100}" oninput="state.evIceL100=Math.max(0.5,parseFloat(this.value)||0);recalcEvCompare()">
                     </div>
                     <div>
-                        <label class="mono-sm" style="opacity:0.8;">${en ? "Fuel Price (TL / L)" : "Akaryakıt Litre Fiyatı (TL / L)"}</label>
+                        <label class="mono-sm" style="opacity:0.8;">${escapeHtml(et("lblFuelPrice"))}</label>
                         <input type="number" step="0.5" min="1" max="200" class="metro-input mono-sm" style="margin-top:4px;" value="${state.evFuelPrice}" oninput="state.evFuelPrice=Math.max(0,parseFloat(this.value)||0);recalcEvCompare()">
                     </div>
                 </div>
@@ -1928,27 +1860,28 @@ const SUBPAGE_RENDERERS = {
 
     contact(c, crumb) {
         const en = isEn();
-        crumb.textContent = en ? "CONTACT" : "İLETİŞİM";
+        crumb.textContent = t("crumbContact");
+        const intro = en
+            ? (SITE_CONFIG.contactIntroEn || DEFAULT_SITE_CONFIG.contactIntroEn || SITE_CONFIG.contactIntro || "")
+            : (SITE_CONFIG.contactIntro || DEFAULT_SITE_CONFIG.contactIntro || "");
         c.innerHTML = `
             <div class="metro-panel" style="margin-bottom:14px;border-left:4px solid var(--accent);">
-                <p style="font-size:0.88rem;color:var(--text-secondary);">${en
-                    ? "Reach out via the social & Steam tiles below or the quick message form for project collaborations, 3D CAD ideas, or hardware/tech questions."
-                    : "Proje işbirlikleri, 3D CAD tasarımları veya donanım/teknik sorularınız için aşağıdaki sosyal ağlar ve Steam kutucuklarından ya da hızlı mesaj formundan ulaşabilirsiniz."}</p>
+                <p style="font-size:0.88rem;color:var(--text-secondary);">${escapeHtml(intro)}</p>
             </div>
             <div class="three-col-grid" id="contact-social-grid" style="margin-bottom:16px;"></div>
             <div class="row-center flex-wrap" style="margin-bottom:16px;">
-                <button type="button" class="metro-flat-btn" onclick="copyText('${escapeHtml(SITE_CONFIG.email)}','${en ? "Email copied" : "E-posta kopyalandı"}')">${en ? "Copy Email" : "E-posta Kopyala"} (${escapeHtml(SITE_CONFIG.email)})</button>
-                <button type="button" class="metro-flat-btn" onclick="copyText('@${escapeHtml(SITE_CONFIG.username)}','@${escapeHtml(SITE_CONFIG.username)} ${en ? "copied" : "kopyalandı"}')">@${escapeHtml(SITE_CONFIG.username)} ${en ? "Copy" : "Kopyala"}</button>
-                <button type="button" class="metro-flat-btn" onclick="copyText('@nptechtr','@nptechtr ${en ? "copied" : "kopyalandı"}')">@nptechtr ${en ? "Copy" : "Kopyala"}</button>
+                <button type="button" class="metro-flat-btn" onclick="copyText('${escapeHtml(SITE_CONFIG.email)}','${escapeHtml(t("contactEmailCopied"))}')">${escapeHtml(t("contactCopyEmail"))} (${escapeHtml(SITE_CONFIG.email)})</button>
+                <button type="button" class="metro-flat-btn" onclick="copyText('@${escapeHtml(SITE_CONFIG.username)}','@${escapeHtml(SITE_CONFIG.username)} ${escapeHtml(t("contactCopied"))}')">@${escapeHtml(SITE_CONFIG.username)} ${escapeHtml(t("contactCopy"))}</button>
+                <button type="button" class="metro-flat-btn" onclick="copyText('@nptechtr','@nptechtr ${escapeHtml(t("contactCopied"))}')">@nptechtr ${escapeHtml(t("contactCopy"))}</button>
             </div>
-            <form class="metro-panel" onsubmit="event.preventDefault();this.reset();showToast('${en ? "Message received! Thank you." : "Mesajın alındı! Teşekkürler."}')">
-                <h3 class="metro-section-head" style="font-size:1.34rem;">${en ? "quick message" : "hızlı mesaj"}</h3>
+            <form class="metro-panel" onsubmit="event.preventDefault();this.reset();showToast('${escapeHtml(t("contactMsgSent"))}')">
+                <h3 class="metro-section-head" style="font-size:1.34rem;">${escapeHtml(t("contactQuickMsgHead"))}</h3>
                 <div class="two-col-grid" style="gap:10px;margin-bottom:10px;">
-                    <input type="text" class="metro-input" required placeholder="${en ? "Full Name" : "Adınız Soyadınız"}">
-                    <input type="text" class="metro-input" required placeholder="${en ? "Email or Telegram (@user)" : "E-posta veya Telegram (@kullanici)"}">
+                    <input type="text" class="metro-input" required placeholder="${escapeHtml(t("contactNamePh"))}">
+                    <input type="text" class="metro-input" required placeholder="${escapeHtml(t("contactEmailPh"))}">
                 </div>
-                <textarea rows="4" class="metro-textarea" required placeholder="${en ? "Your message..." : "Mesajınız..."}" style="margin-bottom:12px;"></textarea>
-                <button type="submit" class="metro-btn-primary">${en ? "Send Message" : "Mesajı Gönder"}</button>
+                <textarea rows="4" class="metro-textarea" required placeholder="${escapeHtml(t("contactMsgPh"))}" style="margin-bottom:12px;"></textarea>
+                <button type="submit" class="metro-btn-primary">${escapeHtml(t("contactSendBtn"))}</button>
             </form>`;
         renderSocialTiles("contact-social-grid");
     }
@@ -1972,7 +1905,7 @@ function renderGamesGridOnly() {
     );
 
     if (!list.length) {
-        grid.innerHTML = `<div class="metro-panel" style="grid-column:1 / -1;"><p style="color:var(--text-secondary);">${isEn() ? "No games matched your search." : "Aramanızla eşleşen oyun bulunamadı."}</p></div>`;
+        grid.innerHTML = `<div class="metro-panel" style="grid-column:1 / -1;"><p style="color:var(--text-secondary);">${escapeHtml(t("noGamesRes"))}</p></div>`;
         return;
     }
 
@@ -2077,13 +2010,14 @@ function recalcEvCharge() {
     const fullRangeKm = state.evConsumption > 0 ? (state.evCapacity / state.evConsumption) * 100 : 0;
     const costPerKm = gainedKm > 0 ? totalCost / gainedKm : 0;
 
+    const et = (k, fb) => getModuleText("evTexts", k, fb);
     const metrics = [
-        { label: en ? "Est. Charge Time" : "Tahmini Dolum Süresi", val: en ? `${h}h ${m}m` : `${h} sa ${m} dk`, sub: `${state.evSocStart}% → ${state.evSocTarget}% (+${deltaPct}%)` },
-        { label: en ? "Total Cost" : "Toplam Şarj Maliyeti", val: `${totalCost.toFixed(2)} TL`, sub: `${en ? "From Grid" : "Şebekeden Çekilen"}: ${gridKwh.toFixed(1)} kWh` },
-        { label: en ? "Range Gained" : "Kazanılan Menzil", val: `+${Math.round(gainedKm)} km`, sub: `${en ? "Full Range" : "Tam Dolu Menzil"}: ~${Math.round(fullRangeKm)} km` },
-        { label: en ? "Cost per km" : "Kilometre Başı Maliyet", val: `${costPerKm.toFixed(2)} TL / km`, sub: `100 km: ${(costPerKm * 100).toFixed(1)} TL` },
-        { label: en ? "Net Energy Added" : "Bataryaya Aktarılan", val: `${netKwh.toFixed(1)} kWh`, sub: `${en ? "Efficiency" : "Şarj Verimliliği"}: ${state.evEfficiency || 92}%` },
-        { label: en ? "Power & Rate" : "Anlık Güç & Tarife", val: `${state.evPowerKw} kW`, sub: `${en ? "Unit Rate" : "Birim Fiyat"}: ${state.evTariff.toFixed(2)} TL/kWh` }
+        { label: et("mChargeTime"), val: en ? `${h}h ${m}m` : `${h} sa ${m} dk`, sub: `${state.evSocStart}% → ${state.evSocTarget}% (+${deltaPct}%)` },
+        { label: et("mTotalCost"), val: `${totalCost.toFixed(2)} TL`, sub: `${et("mFromGrid")}: ${gridKwh.toFixed(1)} kWh` },
+        { label: et("mRangeGained"), val: `+${Math.round(gainedKm)} km`, sub: `${et("mFullRange")}: ~${Math.round(fullRangeKm)} km` },
+        { label: et("mCostPerKm"), val: `${costPerKm.toFixed(2)} TL / km`, sub: `100 km: ${(costPerKm * 100).toFixed(1)} TL` },
+        { label: et("mNetEnergy"), val: `${netKwh.toFixed(1)} kWh`, sub: `${et("mEfficiency")}: ${state.evEfficiency || 92}%` },
+        { label: et("mPowerRate"), val: `${state.evPowerKw} kW`, sub: `${et("mUnitRate")}: ${state.evTariff.toFixed(2)} TL/kWh` }
     ];
 
     grid.innerHTML = metrics.map(item => `
@@ -2118,33 +2052,34 @@ function recalcEvCompare() {
     const iceLiters = (km / 100) * Math.max(0.5, state.evIceL100 || 5.8);
     const iceTotal = iceLiters * Math.max(0, state.evFuelPrice || 46.5);
 
+    const et = (k, fb) => getModuleText("evTexts", k, fb);
     const rows = [
         {
-            name: en ? "Home Solar (6.6 kW)" : "Konut Solar (6.6 kW)",
+            name: et("rowSolar"),
             energy: `${evGridKwh.toFixed(1)} kWh`,
             total: evGridKwh * (cmp.solarTariffTl ?? 0.45),
             time: fmtDur(evGridKwh / (cmp.solarKw || 6.6)),
             best: true
         },
         {
-            name: en ? "Home AC Wallbox (11 kW)" : "Ev AC Wallbox (11 kW)",
+            name: et("rowHomeAc"),
             energy: `${evGridKwh.toFixed(1)} kWh`,
             total: evGridKwh * (cmp.homeAcTariffTl ?? 2.85),
             time: fmtDur(evGridKwh / (cmp.homeAcKw || 11)),
             best: false
         },
         {
-            name: en ? `Fast DC Station (${cmp.fastDcKw || 135} kW)` : `Hızlı DC İstasyon (${cmp.fastDcKw || 135} kW)`,
+            name: `${et("rowFastDc")} (${cmp.fastDcKw || 135} kW)`,
             energy: `${evGridKwh.toFixed(1)} kWh`,
             total: evGridKwh * (cmp.fastDcTariffTl ?? 9.90),
-            time: `${fmtDur(evGridKwh / (cmp.fastDcKw || 135))} · ${estStops} ${en ? "stop(s)" : "mola"}`,
+            time: `${fmtDur(evGridKwh / (cmp.fastDcKw || 135))} · ${estStops} ${et("stopsWord")}`,
             best: false
         },
         {
-            name: en ? `ICE Vehicle (${state.evIceL100} L/100km)` : `İçten Yanmalı (${state.evIceL100} L/100km)`,
+            name: `${et("rowIce")} (${state.evIceL100} L/100km)`,
             energy: `${iceLiters.toFixed(1)} L`,
             total: iceTotal,
-            time: en ? "~5m refuel" : "~5 dk yakıt",
+            time: et("refuelTime"),
             best: false
         }
     ];
@@ -2156,11 +2091,11 @@ function recalcEvCompare() {
         <table class="ev-compare-table">
             <thead>
                 <tr>
-                    <th>${en ? "Energy Source" : "Enerji Kaynağı"} (${km} km)</th>
-                    <th>${en ? "Required" : "Gereken Enerji"}</th>
-                    <th>${en ? "Total Cost" : "Toplam Maliyet"}</th>
-                    <th>${en ? "Cost / km" : "TL / km"}</th>
-                    <th>${en ? "Charge / Stops" : "Süre / Mola"}</th>
+                    <th>${escapeHtml(et("colSource"))} (${km} km)</th>
+                    <th>${escapeHtml(et("colEnergy"))}</th>
+                    <th>${escapeHtml(et("colTotal"))}</th>
+                    <th>${escapeHtml(et("colPerKm"))}</th>
+                    <th>${escapeHtml(et("colTime"))}</th>
                 </tr>
             </thead>
             <tbody>
@@ -2175,8 +2110,8 @@ function recalcEvCompare() {
             </tbody>
         </table>
         <div class="row-between flex-wrap" style="padding:10px 13px;background:rgba(16,185,129,0.12);border-top:1px solid rgba(255,255,255,0.12);font-size:0.8rem;">
-            <span>${en ? "Savings vs Fuel (Home AC):" : "Yakıta Göre Tasarruf (Ev AC):"} <strong style="color:#6ee7b7;">+${homeAcSaving.toFixed(0)} TL</strong></span>
-            <span>${en ? "Savings vs Fuel (Solar):" : "Yakıta Göre Tasarruf (Solar):"} <strong style="color:#6ee7b7;">+${solarSaving.toFixed(0)} TL</strong></span>
+            <span>${escapeHtml(et("savingHomeAc"))} <strong style="color:#6ee7b7;">+${homeAcSaving.toFixed(0)} TL</strong></span>
+            <span>${escapeHtml(et("savingSolar"))} <strong style="color:#6ee7b7;">+${solarSaving.toFixed(0)} TL</strong></span>
         </div>`;
 }
 
@@ -2193,6 +2128,7 @@ function updateAndroidCmdGrid() {
         .replace(/\{\{RES\}\}/g, state.adbRes || "1920x1080")
         .replace(/\{\{DPI\}\}/g, state.adbDpi || "240");
 
+    const at = (k, fb) => getModuleText("androidTexts", k, fb);
     grid.innerHTML = filteredCmds.map(item => {
         const finalCmd = formatCmd(item.cmd);
         return `
@@ -2208,19 +2144,19 @@ function updateAndroidCmdGrid() {
                     <p style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(item.note)}</p>
                 </div>
                 <div class="row-between divider-top" style="padding-top:8px;">
-                    <span class="mono-sm" style="opacity:0.65;">Terminal / PowerShell</span>
-                    <button type="button" class="metro-btn-primary" style="padding:5px 12px;font-size:0.75rem;" onclick="copyText('${escapeHtml(finalCmd).replace(/'/g, "\\'")}','${en ? "Command copied!" : "Komut kopyalandı!"}')">${en ? "Copy Command" : "Komutu Kopyala"}</button>
+                    <span class="mono-sm" style="opacity:0.65;">${escapeHtml(at("terminalLabel"))}</span>
+                    <button type="button" class="metro-btn-primary" style="padding:5px 12px;font-size:0.75rem;" onclick="copyText('${escapeHtml(finalCmd).replace(/'/g, "\\'")}','${escapeHtml(at("cmdCopiedToast"))}')">${escapeHtml(at("copyCmdBtn"))}</button>
                 </div>
             </article>`;
     }).join("");
 }
 
 async function inspectConnectedAndroidUsb() {
-    const en = isEn();
+    const at = (k, fb) => getModuleText("androidTexts", k, fb);
     if (!navigator.usb) {
-        state.webUsbInfo = en ? "WebUSB is not supported in this browser (use Chrome, Edge, or Brave)." : "Bu tarayıcı WebUSB desteklemiyor (Chrome, Edge veya Brave kullanın).";
+        state.webUsbInfo = at("webUsbUnsupported");
         renderSubpage();
-        return showToast(en ? "WebUSB not supported." : "WebUSB desteklenmiyor.");
+        return showToast(at("webUsbUnsupportedToast"));
     }
     try {
         const device = await navigator.usb.requestDevice({
@@ -2231,12 +2167,12 @@ async function inspectConnectedAndroidUsb() {
         });
         const vid = device.vendorId.toString(16).padStart(4, "0").toUpperCase();
         const pid = device.productId.toString(16).padStart(4, "0").toUpperCase();
-        state.webUsbInfo = `${en ? "Detected Device" : "Algılanan Cihaz"}: ${device.manufacturerName || "Android"} ${device.productName || "USB Device"} · VID: 0x${vid} / PID: 0x${pid}${device.serialNumber ? ` · S/N: ${device.serialNumber}` : ""}`;
+        state.webUsbInfo = `${at("detectedDevice")}: ${device.manufacturerName || "Android"} ${device.productName || "USB Device"} · VID: 0x${vid} / PID: 0x${pid}${device.serialNumber ? ` · S/N: ${device.serialNumber}` : ""}`;
         renderSubpage();
-        showToast(en ? "Android USB device read successfully." : "Android USB cihazı başarıyla okundu.");
+        showToast(at("webUsbOkToast"));
     } catch (err) {
         if (err?.name !== "NotFoundError") {
-            showToast(en ? "Could not access USB device (ADB server might be holding the port)." : "USB cihazına erişilemedi (başka bir ADB sunucusu portu tutuyor olabilir).");
+            showToast(at("webUsbErrToast"));
         }
     }
 }
@@ -2272,13 +2208,14 @@ function downloadSelectedToolkitApps() {
 function renderHadithGridOnly() {
     const grid = $("hadith-list-grid");
     if (!grid) return;
-    const todayH = FORTY_HADITHS[state.todayHadithIdx];
+    const hadiths = getHadiths();
+    const todayH = hadiths[state.todayHadithIdx % hadiths.length];
     const q = state.hadithSearch.trim().toLowerCase();
-    const filtered = FORTY_HADITHS.filter(h => !q || `${h.id} ${h.title} ${h.text} ${h.source}`.toLowerCase().includes(q));
+    const filtered = hadiths.filter(h => !q || `${h.id} ${h.title} ${h.text} ${h.source}`.toLowerCase().includes(q));
     grid.innerHTML = filtered.map(h => `
         <article class="hadith-card ${h.id === todayH.id ? "today" : ""}">
             <div class="row-between" style="margin-bottom:6px;">
-                <span class="mono-sm" style="color:var(--accent-light);font-weight:600;">${escapeHtml(t("hadithWord"))} #${h.id}</span>
+                <span class="mono-sm" style="color:var(--accent-light);font-weight:600;">${escapeHtml(t("hadithWord"))} #${escapeHtml(h.id)}</span>
                 <span class="mono-sm" style="opacity:0.74;">${escapeHtml(h.source)}</span>
             </div>
             <h4 style="font-size:0.96rem;font-weight:600;margin-bottom:6px;">${escapeHtml(h.title)}</h4>
@@ -2389,7 +2326,7 @@ function renderSearchResults() {
             hits.push({ badge: "ADB / Fastboot", title: cmd.title, sub: cmd.cmd, action: `closeMetroModal();navigateTo('android')` });
         }
     }
-    for (const h of FORTY_HADITHS) {
+    for (const h of getHadiths()) {
         if (`${h.id} ${h.title} ${h.text} ${h.source}`.toLowerCase().includes(q)) {
             hits.push({ badge: `${t("hadithWord")} #${h.id}`, title: h.title, sub: h.text.slice(0, 95) + "…", action: `closeMetroModal();state.hadithSearch='${escapeHtml(q.replace(/'/g, ""))}';navigateTo('hadis')` });
         }
@@ -2436,8 +2373,8 @@ function renderCharmsPane() {
         bEl.innerHTML = `
             <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(t("visualThemes"))}</div>
             ${VISUAL_THEMES.map(th => `
-                <button type="button" class="wp-choice-btn ${state.theme === th.id ? "active" : ""}" onclick="applyTheme('${th.id}')">
-                    <div class="wp-preview-chip" style="background:${th.preview};"></div>
+                <button type="button" class="wp-choice-btn ${state.theme === th.id ? "active" : ""}" onclick="applyTheme('${escapeHtml(th.id)}')">
+                    <div class="wp-preview-chip" style="background:${escapeHtml(th.preview)};"></div>
                     <div>
                         <div style="font-size:0.83rem;font-weight:600;color:#fff;">${escapeHtml(th.name)}</div>
                         <div style="font-size:0.7rem;color:rgba(255,255,255,0.68);">${escapeHtml(th.desc)}</div>
@@ -2446,8 +2383,8 @@ function renderCharmsPane() {
             <div class="metro-micro" style="margin:14px 0 8px;">${escapeHtml(t("metroAccent"))}</div>
             <div class="accent-grid">
                 ${METRO_ACCENTS.map(c => `
-                    <button type="button" class="accent-btn ${state.accentHex.toLowerCase() === c.hex.toLowerCase() ? "active" : ""}" style="background:${c.hex};" onclick="applyAccent('${c.hex}')">
-                        <span>${c.name}</span><span>${state.accentHex.toLowerCase() === c.hex.toLowerCase() ? "✓" : ""}</span>
+                    <button type="button" class="accent-btn ${state.accentHex.toLowerCase() === c.hex.toLowerCase() ? "active" : ""}" style="background:${escapeHtml(c.hex)};" onclick="applyAccent('${escapeHtml(c.hex)}')">
+                        <span>${escapeHtml(c.name)}</span><span>${state.accentHex.toLowerCase() === c.hex.toLowerCase() ? "✓" : ""}</span>
                     </button>`).join("")}
             </div>`;
         return;
@@ -2460,7 +2397,7 @@ function renderCharmsPane() {
             <button type="button" class="metro-btn-primary" style="width:100%;margin-bottom:14px;" onclick="toggleLowEndMode()">
                 ${escapeHtml(state.lowEnd ? t("perfBtnOff") : t("perfBtnOn"))}
             </button>
-            <div class="info-stripe" style="font-size:0.78rem;"><strong>${escapeHtml(t("perfStatus"))}</strong> ${escapeHtml(state.lowEnd ? t("perfStateLow") : t("perfStateStd"))}</div>`;
+            <div class="info-stripe" style="font-size:0.78rem;"><strong>${escapeHtml(t("perfStatus"))}</strong> ${escapeHtml(state.lowEnd ? t("perfStateLow") : t("perfStateStd"))}</div>${densityPickerHtml()}`;
         return;
     }
 
@@ -2512,16 +2449,23 @@ function renderAdminModal() {
     }
 
     const tabs = [
+        { id: "texts",    label: "Site Metinleri" },
+        { id: "about",    label: "Hakkımda & Setup & Yetkinlikler" },
+        { id: "hadith",   label: "40 Hadis" },
+        { id: "live",     label: "Canlı Akış" },
+        { id: "androidev", label: "Android & EV" },
         { id: "social",   label: `Sosyal & Steam (${SITE_CONFIG.socialTiles.length})` },
         { id: "blog",     label: `Blog (${SITE_CONFIG.blogPosts.length})` },
         { id: "projects", label: `Projeler (${SITE_CONFIG.projects.length})` },
         { id: "games",    label: `Oyunlar (${(SITE_CONFIG.games || []).length})` },
         { id: "toolkit",  label: `Format & ISO (${SITE_CONFIG.toolkit.apps.length})` },
-        { id: "export",   label: "Ayarlar & data.js" }
+        { id: "export",   label: "Ayarlar" }
     ];
 
     let tabHtml = "";
-    if (state.adminTab === "social") {
+    if (ADMIN_TEXT_TABS[state.adminTab]) {
+        tabHtml = renderAdminTextTab(state.adminTab);
+    } else if (state.adminTab === "social") {
         const steamItem = SITE_CONFIG.socialTiles.find(s => s.icon === "steam");
         const edit = SITE_CONFIG.socialTiles.find(s => s.id === state.adminEditSocialId);
         const iconOptions = Object.keys(SOCIAL_ICON_SVGS);
@@ -2590,8 +2534,9 @@ function renderAdminModal() {
                     <input id="ab-image" class="metro-input" style="flex:1;min-width:180px;" placeholder="veya görsel URL (https://...)" value="${escapeHtml(edit?.image && !edit.image.startsWith("data:") ? edit.image : "")}">
                     <input id="ab-readtime" class="metro-input" style="width:130px;" placeholder="4 dk okuma" value="${escapeHtml(edit?.readTime || "4 dk okuma")}">
                 </div>
+                ${blogImageHelperHtml()}
                 <input id="ab-excerpt" class="metro-input" required placeholder="Kısa özet" value="${escapeHtml(edit?.excerpt || "")}">
-                <textarea id="ab-content" rows="4" class="metro-textarea" required placeholder="Tam içerik (paragraflar için boş satır, alt başlık için ###, kod bloğu için \`\`\`bash ... \`\`\` kullanın)">${escapeHtml(edit?.content || "")}</textarea>
+                <textarea id="ab-content" rows="14" spellcheck="false" style="min-height:260px;font-family:ui-monospace,Consolas,monospace;line-height:1.55;" class="metro-textarea" required placeholder="Tam içerik (paragraflar için boş satır, alt başlık için ###, kod bloğu için \`\`\`bash ... \`\`\` kullanın)">${escapeHtml(edit?.content || "")}</textarea>
                 <div class="row-center">
                     <button type="submit" class="metro-btn-primary">${edit ? "Güncelle" : "Yazıyı Yayınla"}</button>
                     ${edit ? `<button type="button" class="metro-flat-btn" onclick="state.adminEditBlogId=null;state.uploadedBlogImage='';renderAdminModal()">İptal</button>` : ""}
@@ -2743,10 +2688,12 @@ function renderAdminModal() {
                     </div>`).join("")}
             </div>
             <div>
-                <div class="metro-micro" style="margin-bottom:6px;">Kalıcı Yayınlama &amp; Yedekleme</div>
+                ${ghSettingsPanelHtml()}
+                <div class="metro-micro" style="margin:14px 0 6px;">Kalıcı Yayınlama &amp; Manuel Yedekleme</div>
                 <p style="font-size:0.79rem;color:rgba(255,255,255,0.75);margin-bottom:10px;">İndirdiğiniz <strong>data.js</strong> dosyasını proje klasöründe değiştirmeniz yeterlidir; hem <strong>index.html</strong> hem <strong>blog.html</strong> kalıcı olarak güncellenir.</p>
                 <div class="row-center flex-wrap">
-                    <button type="button" class="metro-btn-primary" onclick="exportDataJs()">⬇ Güncel data.js İndir</button>
+                    <button type="button" class="metro-btn-primary gh-lock-btn" ${ghLockAttr()} onclick="ghManualPublish()">☁ Şimdi Yayınla</button>
+                    <button type="button" class="metro-flat-btn" onclick="exportDataJs()">⬇ Güncel data.js İndir</button>
                     <button type="button" class="metro-flat-btn" onclick="downloadConfigJson()">⬇ config.json İndir</button>
                     <button type="button" class="metro-btn-danger" onclick="handleResetDefaults()">
                         ${state.confirmResetStep ? "⚠ Emin misin? Tekrar Tıkla (Sıfırla)" : "↺ Varsayılana Sıfırla"}
@@ -2764,7 +2711,7 @@ function renderAdminModal() {
             </div>
         </div>
         <div class="admin-tabs">
-            ${tabs.map(tab => `<button type="button" class="admin-tab-btn ${state.adminTab === tab.id ? "active" : ""}" onclick="state.adminTab='${tab.id}';state.confirmResetStep=false;renderAdminModal()">${tab.label}</button>`).join("")}
+            ${tabs.map(tab => `<button type="button" class="admin-tab-btn ${state.adminTab === tab.id ? "active" : ""}" onclick="state.adminTab='${escapeHtml(tab.id)}';state.confirmResetStep=false;renderAdminModal()">${escapeHtml(tab.label)}</button>`).join("")}
         </div>
         <div>${tabHtml}</div>`;
 }
@@ -2781,6 +2728,7 @@ function handleAdminLogin(e) {
 }
 
 function syncAllViewsAfterEdit(msg) {
+    ghScheduleAutoPublish();
     saveConfigToStorage();
     renderWhoamiAndBrand();
     renderYtmTile();
@@ -2922,7 +2870,7 @@ async function handleImageUpload(e, target) {
             SITE_CONFIG.avatarUrl = await compressImage(file, 480, 0.84);
             syncAllViewsAfterEdit("Profil fotoğrafı güncellendi.");
         } else {
-            state.uploadedBlogImage = await compressImage(file, 900, 0.78);
+            state.uploadedBlogImage = await compressBlogCover(file);
             showToast("Kapak fotoğrafı hazırlandı.");
         }
     } catch {
@@ -2995,27 +2943,408 @@ function adminDeleteYtm(idx) {
     syncAllViewsAfterEdit("Oynatma listesi silindi.");
 }
 
+/* ---- 10b. Tek data.js üretici (indirme + GitHub commit aynı çıktıyı kullanır) ---- */
+const DATA_JS_CONSTS = ["SOCIAL_ICON_SVGS", "DEFAULT_SITE_CONFIG", "FORTY_HADITHS", "VISUAL_THEMES", "METRO_ACCENTS"];
+
+function buildDataJsSource() {
+    delete SITE_CONFIG.xFeed;
+    SITE_CONFIG.configVersion = Date.now();
+    saveConfigToStorage();
+    const source = [
+        "/* =====================================================================",
+        "   sabanefebenzil.dev — Ortak Veri Deposu (index.html & blog.html)",
+        "   Admin Paneli üzerinden dışa aktarıldı.",
+        "   ===================================================================== */\n",
+        `const SOCIAL_ICON_SVGS = ${JSON.stringify(SOCIAL_ICON_SVGS, null, 4)};\n`,
+        `const DEFAULT_SITE_CONFIG = ${JSON.stringify(SITE_CONFIG, null, 4)};\n`,
+        `const FORTY_HADITHS = ${JSON.stringify(getHadiths(), null, 4)};\n`,
+        `const VISUAL_THEMES = ${JSON.stringify(VISUAL_THEMES, null, 4)};\n`,
+        `const METRO_ACCENTS = ${JSON.stringify(METRO_ACCENTS, null, 4)};\n`
+    ].join("\n");
+    DATA_JS_CONSTS.forEach(name => {
+        if (!source.includes(`const ${name} = `)) throw new Error(`Eksik sabit: ${name}`);
+    });
+    const token = ghGetToken();
+    if (token && source.includes(token)) throw new Error("Güvenlik: token içeriği tespit edildi, çıktı iptal edildi.");
+    return source;
+}
+
 function exportDataJs() {
     try {
-        delete SITE_CONFIG.xFeed;
-        SITE_CONFIG.configVersion = Date.now();
-        saveConfigToStorage();
-        const jsSource = [
-            "/* =====================================================================",
-            "   sabanefebenzil.dev — Ortak Veri Deposu (index.html & blog.html)",
-            "   Admin Paneli üzerinden dışa aktarıldı.",
-            "   ===================================================================== */\n",
-            `const SOCIAL_ICON_SVGS = ${JSON.stringify(SOCIAL_ICON_SVGS, null, 4)};\n`,
-            `const DEFAULT_SITE_CONFIG = ${JSON.stringify(SITE_CONFIG, null, 4)};\n`,
-            `const FORTY_HADITHS = ${JSON.stringify(FORTY_HADITHS, null, 4)};\n`,
-            `const VISUAL_THEMES = ${JSON.stringify(VISUAL_THEMES, null, 4)};\n`,
-            `const METRO_ACCENTS = ${JSON.stringify(METRO_ACCENTS, null, 4)};\n`
-        ].join("\n");
-        downloadFile(jsSource, "data.js", "application/javascript;charset=utf-8");
+        downloadFile(buildDataJsSource(), "data.js", "application/javascript;charset=utf-8");
         showToast("Güncel data.js indirildi. Dosyayı proje klasöründe değiştirmeniz yeterlidir.");
-    } catch {
-        showToast("data.js oluşturulurken hata oluştu.");
+    } catch (err) {
+        showToast("data.js oluşturulurken hata oluştu: " + (err?.message || "bilinmeyen hata"));
     }
+}
+
+/* ---- 10c. GitHub Contents API otomatik yayın motoru (token yalnızca localStorage) ---- */
+const GH_CFG_KEY = "seb_gh_publish_v1";
+const GH_TOKEN_KEY = "seb_gh_token";
+const GH_DEFAULTS = { owner: "sabanefebenzil", repo: "sabanefebenzil.github.io", branch: "main", path: "data.js", auto: false };
+const BLOG_IMG_LIMIT = 150 * 1024;
+let ghAutoTimer = null, ghPending = false;
+
+function ghGetSettings() {
+    let saved = {};
+    try { saved = JSON.parse(store.get(GH_CFG_KEY, "{}")) || {}; } catch {}
+    return { ...GH_DEFAULTS, ...saved, path: "data.js" };
+}
+const ghGetToken = () => String(store.get(GH_TOKEN_KEY, "") || "").trim();
+const ghHasToken = () => Boolean(ghGetToken());
+const ghLockAttr = () => (state.ghBusy ? "disabled" : "");
+
+function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+}
+
+function ghSetBusy(busy) {
+    state.ghBusy = busy;
+    $$(".gh-lock-btn").forEach(b => { b.disabled = busy; b.style.opacity = busy ? "0.55" : ""; });
+    const st = $("gh-status");
+    if (st && busy) st.textContent = "⏳ GitHub ile işlem yapılıyor, lütfen bekleyin...";
+    if (!busy && ghPending) { ghPending = false; ghScheduleAutoPublish(); }
+}
+
+function ghStatus(msg) {
+    const st = $("gh-status");
+    if (st) st.textContent = msg;
+}
+
+function ghErrorMessage(status) {
+    switch (status) {
+        case 401: return "401 — Token geçersiz, süresi dolmuş veya iptal edilmiş. Yeni bir token oluşturup tekrar kaydedin.";
+        case 403: return "403 — Token bu repoda yazma iznine sahip değil (Contents: Read and write gerekli) ya da GitHub istek limiti aşıldı.";
+        case 404: return "404 — Repo, branch veya dosya bulunamadı ya da token bu repoya erişemiyor. Owner / Repo / Branch alanlarını ve token yetkisini kontrol edin.";
+        case 409: return "409 — Çakışma: dosya siz işlem yaparken GitHub'da değişti (sha uyuşmazlığı). Birkaç saniye sonra tekrar deneyin.";
+        case 422: return "422 — GitHub isteği reddetti (dosya zaten var veya içerik geçersiz).";
+        default: return `GitHub hatası (HTTP ${status}). Daha sonra tekrar deneyin.`;
+    }
+}
+
+function ghError(status, message) {
+    const err = new Error(message);
+    err.status = status;
+    return err;
+}
+
+async function ghFetch(url, method = "GET", body = null) {
+    const token = ghGetToken();
+    if (!token) throw ghError(0, "Önce GitHub token'ını girip kaydedin (yalnızca bu tarayıcıda saklanır).");
+    let res;
+    try {
+        res = await fetch(url, {
+            method,
+            headers: {
+                "Accept": "application/vnd.github+json",
+                "Authorization": `Bearer ${token}`,
+                "X-GitHub-Api-Version": "2022-11-28",
+                ...(body ? { "Content-Type": "application/json" } : {})
+            },
+            body: body ? JSON.stringify(body) : undefined,
+            cache: "no-store"
+        });
+    } catch {
+        throw ghError(0, "GitHub'a ulaşılamadı. İnternet bağlantınızı kontrol edin.");
+    }
+    if (!res.ok) throw ghError(res.status, ghErrorMessage(res.status));
+    return res.json();
+}
+
+function ghContentsUrl(cfg, path, withRef) {
+    const enc = s => String(s).split("/").map(encodeURIComponent).join("/");
+    return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${enc(path)}` +
+        (withRef ? `?ref=${encodeURIComponent(cfg.branch)}` : "");
+}
+
+function ghSaveSettings(silent) {
+    const val = id => ($(id)?.value || "").trim();
+    const cfg = {
+        owner: val("gh-owner") || GH_DEFAULTS.owner,
+        repo: val("gh-repo") || GH_DEFAULTS.repo,
+        branch: val("gh-branch") || GH_DEFAULTS.branch,
+        path: "data.js",
+        auto: Boolean($("gh-auto")?.checked)
+    };
+    if (!/^[\w.-]+$/.test(cfg.owner) || !/^[\w.-]+$/.test(cfg.repo) || !/^[\w./-]+$/.test(cfg.branch)) {
+        showToast("Owner / Repo / Branch geçersiz karakter içeriyor.");
+        return null;
+    }
+    store.set(GH_CFG_KEY, JSON.stringify(cfg));
+    const tk = val("gh-token");
+    if (tk) { store.set(GH_TOKEN_KEY, tk); $("gh-token").value = ""; }
+    if (!silent) { showToast("GitHub yayın ayarları kaydedildi."); renderAdminModal(); }
+    return cfg;
+}
+
+function ghToggleAuto(el) {
+    if (el.checked && !ghHasToken() && !($("gh-token")?.value || "").trim()) {
+        el.checked = false;
+        return showToast("Otomatik yayın için önce token girip kaydedin.");
+    }
+    ghSaveSettings(true);
+    showToast(el.checked ? "Otomatik yayın açıldı: her kayıttan sonra data.js GitHub'a gönderilir." : "Otomatik yayın kapatıldı.");
+}
+
+function ghClearToken() {
+    store.del(GH_TOKEN_KEY);
+    const cfg = ghGetSettings();
+    store.set(GH_CFG_KEY, JSON.stringify({ ...cfg, auto: false }));
+    clearTimeout(ghAutoTimer);
+    showToast("Token temizlendi; otomatik yayın kapatıldı.");
+    renderAdminModal();
+}
+
+async function ghTestConnection() {
+    if (state.ghBusy) return;
+    const cfg = ghSaveSettings(true);
+    if (!cfg) return;
+    ghSetBusy(true);
+    try {
+        const meta = await ghFetch(ghContentsUrl(cfg, cfg.path, true));
+        if (!meta?.sha) throw ghError(404, ghErrorMessage(404));
+        let canPush = true;
+        try {
+            const repo = await ghFetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`);
+            if (repo?.permissions && repo.permissions.push === false) canPush = false;
+        } catch {}
+        ghStatus(canPush
+            ? `✓ Bağlantı başarılı: ${cfg.owner}/${cfg.repo} · ${cfg.branch} · ${cfg.path} (sha ${meta.sha.slice(0, 7)})`
+            : "⚠ Repoya erişildi fakat token'da yazma izni görünmüyor (Contents: Read and write gerekli).");
+    } catch (err) {
+        ghStatus("⚠ " + (err.message || "Bağlantı testi başarısız."));
+    } finally {
+        ghSetBusy(false);
+    }
+}
+
+async function ghPublishDataJs() {
+    if (state.ghBusy) { ghPending = true; return false; }
+    const cfg = ghGetSettings();
+    ghSetBusy(true);
+    try {
+        const content = utf8ToBase64(buildDataJsSource());
+        let result = null;
+        for (let attempt = 0; attempt < 2 && !result; attempt++) {
+            const meta = await ghFetch(ghContentsUrl(cfg, cfg.path, true));
+            if (!meta?.sha) throw ghError(404, ghErrorMessage(404));
+            try {
+                result = await ghFetch(ghContentsUrl(cfg, cfg.path, false), "PUT", {
+                    message: `Admin Paneli: data.js güncellendi (${new Date().toISOString()})`,
+                    content, sha: meta.sha, branch: cfg.branch
+                });
+            } catch (err) {
+                if (err.status !== 409 || attempt === 1) throw err;
+            }
+        }
+        const msg = `✓ data.js GitHub'a yayınlandı (${String(result?.commit?.sha || "").slice(0, 7)}). Sayfa 1-2 dk içinde güncellenir.`;
+        showToast(msg);
+        ghStatus(msg);
+        return true;
+    } catch (err) {
+        const msg = "⚠ " + (err.message || "Yayın başarısız.");
+        showToast(msg);
+        ghStatus(msg);
+        return false;
+    } finally {
+        ghSetBusy(false);
+    }
+}
+
+function ghManualPublish() {
+    if (state.ghBusy) return;
+    if ($("gh-owner") && !ghSaveSettings(true)) return;
+    if (!ghHasToken()) return showToast("Yayınlamak için önce GitHub token'ını girip kaydedin.");
+    ghPublishDataJs();
+}
+
+function ghScheduleAutoPublish() {
+    if (!ghGetSettings().auto || !ghHasToken()) return;
+    clearTimeout(ghAutoTimer);
+    ghAutoTimer = setTimeout(() => { ghPublishDataJs(); }, 1800);
+}
+
+async function ghUploadBlogCover() {
+    if (state.ghBusy) return;
+    if (!ghHasToken()) return showToast("Görsel yüklemek için GitHub token'ı gerekli.");
+    const b64 = (state.uploadedBlogImage || "").split(",")[1];
+    if (!b64) return showToast("Önce bir kapak fotoğrafı seçin.");
+    const cfg = ghGetSettings();
+    const path = `assets/blog/blog-${Date.now()}.jpg`;
+    ghSetBusy(true);
+    try {
+        await ghFetch(ghContentsUrl(cfg, path, false), "PUT", {
+            message: `Admin Paneli: blog kapak görseli (${path})`, content: b64, branch: cfg.branch
+        });
+        state.uploadedBlogImage = "";
+        const inp = $("ab-image");
+        if (inp) inp.value = path;
+        showToast(`✓ Görsel yüklendi: ${path}. Yazıyı kaydedince göreli yol kullanılır (Pages yayını 1-2 dk sürebilir).`);
+    } catch (err) {
+        showToast("⚠ " + (err.message || "Görsel yüklenemedi."));
+    } finally {
+        ghSetBusy(false);
+    }
+}
+
+async function compressBlogCover(file) {
+    let out = "";
+    for (const [w, q] of [[900, 0.78], [760, 0.66], [640, 0.56], [520, 0.5]]) {
+        out = await compressImage(file, w, q);
+        if (out.length * 0.75 <= BLOG_IMG_LIMIT) break;
+    }
+    const bytes = out.length * 0.75, kb = Math.round(bytes / 1024);
+    const info = $("ab-img-size");
+    if (info) info.textContent = `Hazırlanan kapak: ~${kb} KB`;
+    if (bytes > BLOG_IMG_LIMIT) showToast(`⚠ Kapak ~${kb} KB; data.js çok şişer. Daha küçük görsel seçin veya token ile assets/blog/ altına yükleyin.`);
+    return out;
+}
+
+function blogImageHelperHtml() {
+    return `
+        <div class="info-stripe" style="font-size:0.74rem;line-height:1.5;">
+            ⚠ <strong>Kapak görseli:</strong> Dosya seçerseniz görsel Base64 olarak <strong>data.js</strong> içine gömülür; ~150 KB üstü sayfayı yavaşlatır (otomatik sıkıştırılır, 900px / JPEG).
+            Daha hafif çözüm: URL girin ya da token aktifken aşağıdan <code>assets/blog/</code> altına yükleyin.
+            <span id="ab-img-size" class="mono-sm" style="margin-left:6px;"></span>
+            ${ghHasToken() ? `<div style="margin-top:6px;"><button type="button" class="metro-flat-btn gh-lock-btn" ${ghLockAttr()} onclick="ghUploadBlogCover()">☁ Seçili görseli assets/blog/ altına yükle</button></div>` : ""}
+        </div>`;
+}
+
+function ghSettingsPanelHtml() {
+    const c = ghGetSettings(), has = ghHasToken(), lock = ghLockAttr();
+    const field = (id, label, value, extra = "") => `
+        <div><label class="metro-micro" for="${id}">${label}</label>
+        <input id="${id}" class="metro-input" style="margin-top:4px;" value="${escapeHtml(value)}" autocomplete="off" ${extra}></div>`;
+    return `
+        <div style="padding:12px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.18);margin-bottom:6px;">
+            <div class="metro-micro" style="margin-bottom:6px;">GitHub Otomatik Yayın (Contents API)</div>
+            <p style="font-size:0.76rem;color:rgba(255,255,255,0.72);margin-bottom:8px;">Token yalnızca bu tarayıcının localStorage alanında saklanır; data.js, config.json veya repoya yazılmaz. Önerilen: yalnızca bu repo için fine-grained token · Contents: Read and write. Yayın motoru sadece <strong>data.js</strong> dosyasını günceller.</p>
+            <div class="two-col-grid" style="gap:8px;">
+                ${field("gh-owner", "Owner", c.owner)}
+                ${field("gh-repo", "Repo", c.repo)}
+                ${field("gh-branch", "Branch", c.branch)}
+                ${field("gh-path", "Path", c.path, "readonly")}
+            </div>
+            <div style="margin-top:8px;">
+                <label class="metro-micro" for="gh-token">Token</label>
+                <input type="password" id="gh-token" class="metro-input" style="margin-top:4px;" autocomplete="new-password" placeholder="${has ? "Kayıtlı token var — değiştirmek için yenisini girin" : "github_pat_... veya ghp_..."}">
+            </div>
+            <label class="row-center" style="font-size:0.82rem;cursor:pointer;margin:10px 0;">
+                <input type="checkbox" id="gh-auto" ${c.auto ? "checked" : ""} onchange="ghToggleAuto(this)" style="width:16px;height:16px;accent-color:var(--accent);">
+                <span>Kaydettiğimde otomatik yayınla</span>
+            </label>
+            <div class="row-center flex-wrap">
+                <button type="button" class="metro-btn-primary gh-lock-btn" ${lock} onclick="ghSaveSettings(false)">Ayarları Kaydet</button>
+                <button type="button" class="metro-flat-btn gh-lock-btn" ${lock} onclick="ghTestConnection()">Bağlantıyı Test Et</button>
+                <button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghClearToken()">Token'ı Temizle</button>
+            </div>
+            <div id="gh-status" class="mono-sm" style="margin-top:8px;opacity:0.9;min-height:1em;">${has ? "Token kayıtlı." : "Token girilmedi."}</div>
+        </div>`;
+}
+
+/* ---- 10d. Tam metin editörü sekmeleri (Site Metinleri, Hakkımda, 40 Hadis, Canlı Akış, Android & EV) ---- */
+const ADMIN_TEXT_TABS = {
+    texts: "Site Metinleri",
+    about: "Hakkımda, Setup & Yetkinlikler",
+    hadith: "40 Hadis",
+    live: "Canlı Akış",
+    androidev: "Android & EV"
+};
+const adminFieldsCache = {};
+
+function adminTextFields(tab) {
+    const F = (path, label, kind = "text") => ({ path, label, kind });
+    if (tab === "texts") return [
+        F("fullName", "Ad Soyad"), F("monogram", "Monogram"),
+        F("subtitle", "Alt Başlık (TR)"), F("subtitleEn", "Alt Başlık (EN)"),
+        F("district", "Konum"), F("birthDate", "Doğum Tarihi (YYYY-AA-GG)"), F("email", "E-posta"),
+        F("footerText", "Alt Bilgi (Footer)"),
+        F("contactIntro", "İletişim Girişi (TR)", "area"), F("contactIntroEn", "İletişim Girişi (EN)", "area"),
+        F("siteTexts.tr", "Arayüz Metinleri — TR (JSON)", "json"), F("siteTexts.en", "Arayüz Metinleri — EN (JSON)", "json")
+    ];
+    if (tab === "about") return [
+        F("aboutNickname", "Takma Ad"), F("aboutMetaTr", "Meta Satırı (TR)"), F("aboutMetaEn", "Meta Satırı (EN)"),
+        F("aboutLead", "Giriş Metni (TR)", "area"), F("aboutLeadEn", "Giriş Metni (EN)", "area"),
+        F("bioParagraphs", "Biyografi Paragrafları — TR (JSON)", "json"), F("bioParagraphsEn", "Biyografi Paragrafları — EN (JSON)", "json"),
+        F("aboutCards", "Hakkımda Kartları (JSON)", "json"),
+        F("setupCards", "Setup Kartları (JSON)", "json"), F("setupLiveSlides", "Setup Canlı Kutucuk Slaytları (JSON)", "json"),
+        F("skills", "Yetkinlikler — TR (JSON)", "json"), F("skillsEn", "Yetkinlikler — EN (JSON)", "json")
+    ];
+    if (tab === "hadith") return [{ path: "hadiths", label: "40 Hadis Listesi (JSON dizi)", kind: "json", get: () => getHadiths() }];
+    if (tab === "live") return [
+        F("nptechYoutube", "@nptechtr Kanal & Video Akışı (JSON)", "json"),
+        F("xPosts", "X Paylaşımları (JSON)", "json"),
+        F("weather", "Hava Durumu Ayarları (JSON)", "json")
+    ];
+    if (tab === "androidev") return Object.keys(SITE_CONFIG).filter(k => /^(android|ev)/i.test(k)).map(k => F(k, `${k} (JSON)`, "json"));
+    return [];
+}
+
+const adminPathGet = (obj, path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
+
+function adminPathSet(obj, path, val) {
+    const keys = path.split(".");
+    if (keys.some(k => k === "__proto__" || k === "constructor" || k === "prototype")) return;
+    const last = keys.pop();
+    const target = keys.reduce((o, k) => (o[k] == null || typeof o[k] !== "object" ? (o[k] = {}) : o[k]), obj);
+    if (val === undefined) delete target[last]; else target[last] = val;
+}
+
+function renderAdminTextTab(tab) {
+    const fields = adminTextFields(tab);
+    adminFieldsCache[tab] = fields;
+    const saveBtn = `<button type="button" class="metro-btn-primary gh-lock-btn" onclick="adminSaveTextTab('${escapeHtml(tab)}')">💾 Bu Sekmeyi Kaydet</button>`;
+    if (!fields.length) return `<p class="metro-micro">Bu sekmede düzenlenecek alan bulunamadı.</p>`;
+    return `
+        <div class="row-between flex-wrap" style="margin-bottom:10px;">
+            <div class="metro-micro">${escapeHtml(ADMIN_TEXT_TABS[tab])} — tüm metinler düzenlenebilir</div>
+            ${saveBtn}
+        </div>
+        <p style="font-size:0.75rem;color:rgba(255,255,255,0.7);margin-bottom:10px;">JSON alanlarında geçerli JSON yazın; boş bırakılan JSON alanı silinir. Kayıt yapılmadan sekme değiştirilirse düzenlemeler kaybolur.</p>
+        ${fields.map((f, i) => {
+            const raw = f.get ? f.get() : adminPathGet(SITE_CONFIG, f.path);
+            const v = f.kind === "json" ? (raw === undefined ? "" : JSON.stringify(raw, null, 2)) : String(raw ?? "");
+            const id = `adt-${escapeHtml(tab)}-${i}`;
+            const control = f.kind === "text"
+                ? `<input id="${id}" class="metro-input" style="margin-top:4px;" value="${escapeHtml(v)}">`
+                : `<textarea id="${id}" rows="${f.kind === "json" ? 12 : 4}" spellcheck="false" class="metro-textarea" style="margin-top:4px;${f.kind === "json" ? "font-family:ui-monospace,Consolas,monospace;font-size:0.76rem;line-height:1.5;" : ""}">${escapeHtml(v)}</textarea>`;
+            return `<div style="margin-bottom:12px;"><label class="metro-micro" for="${id}">${escapeHtml(f.label)} <span class="mono-sm" style="opacity:0.55;">${escapeHtml(f.path)}</span></label>${control}</div>`;
+        }).join("")}
+        <div class="row-center">${saveBtn}</div>`;
+}
+
+function adminSaveTextTab(tab) {
+    const fields = adminFieldsCache[tab] || [];
+    const updates = [];
+    for (let i = 0; i < fields.length; i++) {
+        const f = fields[i], el = $(`adt-${tab}-${i}`);
+        if (!el) continue;
+        let val = f.kind === "text" ? el.value.trim() : el.value;
+        if (f.kind === "json") {
+            if (!val.trim()) val = undefined;
+            else {
+                try { val = JSON.parse(val); } catch (err) {
+                    return showToast(`JSON hatası — ${f.label}: ${err.message}`);
+                }
+            }
+            if (f.path === "hadiths" && (!Array.isArray(val) || !val.length)) return showToast("Hadis listesi boş olmayan bir JSON dizisi olmalı.");
+        }
+        updates.push([f, val]);
+    }
+    updates.forEach(([f, val]) => adminPathSet(SITE_CONFIG, f.path, val));
+    try { applyLanguage(state.lang, false); } catch {}
+    const hadiths = updates.find(([f]) => f.path === "hadiths");
+    const extra = hadiths && hadiths[1].length !== 40 ? ` (uyarı: ${hadiths[1].length} hadis var, 40 bekleniyordu)` : "";
+    syncAllViewsAfterEdit(`${ADMIN_TEXT_TABS[tab]} kaydedildi${extra}.`);
+}
+
+function openAdminBlogShortcut() {
+    state.adminTab = "blog";
+    openAdminModal();
+    try { history.replaceState(null, "", location.pathname + location.search); } catch {}
 }
 
 function downloadConfigJson() {
@@ -3088,7 +3417,7 @@ const horizontalMetro = {
         const feedsHead = document.createElement("div");
         feedsHead.className = "row-between";
         feedsHead.style.marginBottom = "11px";
-        feedsHead.innerHTML = `<h2 class="metro-section-head" id="feeds-head-title" style="margin-bottom:0;">${escapeHtml(t("feedsHead"))}</h2><span class="metro-micro">GitHub · YouTube</span>`;
+        feedsHead.innerHTML = `<h2 class="metro-section-head" id="feeds-head-title" style="margin-bottom:0;">${escapeHtml(t("feedsHead"))}</h2><span class="metro-micro" id="feeds-sub-label">${escapeHtml(t("feedsSub"))}</span>`;
         g5.appendChild(feedsHead);
         if (feedsGrid) g5.appendChild(feedsGrid);
         if (nptechTile) g5.appendChild(nptechTile);
@@ -3185,7 +3514,9 @@ const horizontalMetro = {
    ===================================================================== */
 function syncRouteFromHash() {
     const hash = window.location.hash.replace(/^#/, "").trim().toLowerCase();
-    if (hash === "blog") {
+    if (hash === "admin-blog") {
+        openAdminBlogShortcut();
+    } else if (hash === "blog") {
         window.location.href = "blog.html";
     } else if (VALID_SUBPAGES.has(hash)) {
         navigateTo(hash, false);
@@ -3202,7 +3533,8 @@ function initApp() {
     state.weatherDesc = wmoToText(state.weatherCode);
     state.theme = store.get("seb_visual_theme", SITE_CONFIG.defaultTheme);
     state.accentHex = store.get("seb_metro_accent", SITE_CONFIG.defaultAccent);
-    state.todayHadithIdx = state.hadithIdx = (getIstanbulDayOfYear() - 1) % FORTY_HADITHS.length;
+    const hadithsLen = getHadiths().length;
+    state.todayHadithIdx = state.hadithIdx = (getIstanbulDayOfYear() - 1) % hadithsLen;
 
     const cmp = SITE_CONFIG.evCompare || {};
     state.evTripKm = cmp.defaultDistanceKm ?? 320;
@@ -3212,6 +3544,7 @@ function initApp() {
     canvasEngine.init();
     applyTheme(state.theme, false);
     applyAccent(state.accentHex, false);
+    applyDensity(store.get("seb_tile_density", "auto"), false);
 
     horizontalMetro.init();
     liveTilesEngine.init();
@@ -3250,6 +3583,7 @@ function initApp() {
         if (e.key === "seb_visual_theme" && e.newValue) applyTheme(e.newValue, false);
         if (e.key === "seb_metro_accent" && e.newValue) applyAccent(e.newValue, false);
         if (e.key === "seb_low_end_mode" && e.newValue !== null) setLowEndMode(e.newValue === "1", false);
+        if (e.key === "seb_tile_density" && e.newValue) applyDensity(e.newValue, false);
     });
 
     setInterval(updateLiveClock, 1000);

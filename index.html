@@ -25,7 +25,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@300;400;600&family=UnifrakturMaguntia&family=Work+Sans:wght@200;300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=7">
 </head>
-<body data-theme="harmony">
+<body data-theme="harmony" data-density="auto">
 
     <div id="bg-static" aria-hidden="true"></div>
     <canvas id="theme-canvas" aria-hidden="true"></canvas>
@@ -50,7 +50,7 @@
     <div class="aero-sheen" aria-hidden="true"></div>
     <div id="subpage-veil" aria-hidden="true"></div>
 
-    <button type="button" class="charms-handle" onclick="openCharms('theme')" title="Windows 8 Charms Bar (Alt+C)" aria-label="Charms Bar Aç">CHARMS</button>
+    <button type="button" class="charms-handle" onclick="openCharms('theme')" title="Windows 8 Charms Bar (Alt+C)" aria-label="Charms Bar Aç" data-i18n="charmsHandle">CHARMS</button>
     <div id="metro-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
     <div id="app-shell">
@@ -88,7 +88,7 @@
                         <span id="lang-pill-text">🌐 TR</span>
                     </button>
                     <button type="button" class="metro-bar-btn" onclick="openCharms('theme')" title="Charms Bar (Alt+C)">
-                        <span>Charms</span><span class="kbd-chip">Alt+C</span>
+                        <span data-i18n="charmsBtn">Charms</span><span class="kbd-chip">Alt+C</span>
                     </button>
                 </div>
             </header>
@@ -96,10 +96,10 @@
             <div class="hub-grid">
                 <!-- SOL SÜTUN -->
                 <section aria-label="Hakkımda, Hızlı Erişim ve Sosyal Ağlar">
-                    <h2 class="metro-section-head">whoami</h2>
+                    <h2 class="metro-section-head" data-i18n="whoamiHead">whoami</h2>
                     <div class="whoami-panel" id="whoami-bio-box"></div>
 
-                    <h2 class="metro-section-head">jump to...</h2>
+                    <h2 class="metro-section-head" data-i18n="jumpHead">jump to...</h2>
                     <div class="jump-grid wp-grid">
                         <!-- 1) BLOG — Geniş 4x2 Canlı Kutucuk (Dikey Kayma) -->
                         <a href="blog.html" class="metro-tile tile-accent wp-tile wp-wide live-tile" data-metro-tilt data-live-tile="blog" data-live-anim="slide">
@@ -171,7 +171,7 @@
                                     <span class="tile-footer-label"><span data-i18n="navSetup">setup</span><span class="corner-badge" data-i18n="badgeSetup">garaj</span></span>
                                 </span>
                                 <span class="live-face live-face-back" id="lt-back-setup">
-                                    <span class="lt-back-kicker">PC &amp; Garaj</span>
+                                    <span class="lt-back-kicker" data-i18n="setupBackKicker">PC &amp; Garaj</span>
                                     <span class="lt-back-title">Ryzen 5 5500 · Arc B580</span>
                                     <span class="lt-back-meta">Togg T10F · Rothko</span>
                                 </span>
@@ -183,7 +183,7 @@
                             <span class="wp-wide-static">
                                 <span class="row-between" style="width:100%;">
                                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>
-                                    <span class="corner-badge">ERÜ · Kayseri</span>
+                                    <span class="corner-badge" data-i18n="aboutTileBadge">ERÜ · Kayseri</span>
                                 </span>
                                 <span class="wp-wide-desc" id="about-tile-summary">Makine Mühendisliği · 3D CAD · Donanım &amp; @nptechtr</span>
                                 <span class="tile-footer-label" style="width:100%;"><span data-i18n="navAbout">hakkımda</span><span style="opacity:0.8;">→</span></span>
@@ -245,15 +245,15 @@
                     <div class="social-tiles-grid" id="home-social-grid"></div>
 
                     <div class="row-between flex-wrap hub-meta-line">
-                        <span>sabanefebenzil.dev · MDL 1.5</span>
-                        <button type="button" class="metro-flat-btn xs" onclick="openAdminModal()" title="Yönetim Paneli (Alt+A)" style="padding:4px 9px;">⚙ Admin (Alt+A)</button>
+                        <span id="hub-footer-text">sabanefebenzil.dev · MDL 1.5</span>
+                        <button type="button" class="metro-flat-btn xs" onclick="openAdminModal()" title="Yönetim Paneli (Alt+A)" style="padding:4px 9px;" data-i18n="adminBtnShort">⚙ Admin (Alt+A)</button>
                     </div>
                 </section>
 
                 <!-- SAĞ SÜTUN -->
                 <section aria-label="Canlı Kutucuklar">
                     <div class="row-between" style="margin-bottom:11px;">
-                        <h2 class="metro-section-head" style="margin-bottom:0;">what i'm up to</h2>
+                        <h2 class="metro-section-head" style="margin-bottom:0;" data-i18n="liveHead">what i'm up to</h2>
                         <div class="row-center" style="gap:7px;">
                             <button type="button" class="win-circle-btn" onclick="openCharms('theme')" title="Temalar &amp; Vurgu Rengi" aria-label="Temalar">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
@@ -269,7 +269,7 @@
                         <article class="metro-tile tile-clock" data-metro-tilt>
                             <div class="row-between">
                                 <span class="metro-micro" id="clock-greeting">İyi Günler</span>
-                                <span class="source-badge">UTC+3</span>
+                                <span class="source-badge" data-i18n="clockTz">UTC+3</span>
                             </div>
                             <div class="clock-digits">
                                 <span class="clock-hm" id="tile-clock-hm">--:--</span>
@@ -334,11 +334,11 @@
                         <div class="row-between flex-wrap" style="margin-bottom:9px;">
                             <div class="row-center" style="font-size:0.78rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;">
                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#fff"/><polygon points="10,8.5 16,12 10,15.5" fill="#941836"/></svg>
-                                <span>YouTube Music</span>
+                                <span data-i18n="ytmTitle">YouTube Music</span>
                             </div>
                             <div class="row-center flex-wrap" style="gap:6px;">
-                                <button type="button" class="metro-flat-btn" id="ytm-embed-toggle" onclick="toggleYtmEmbed()">Oynat</button>
-                                <a id="ytm-open-link" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">YT Music ↗</a>
+                                <button type="button" class="metro-flat-btn" id="ytm-embed-toggle" onclick="toggleYtmEmbed()" data-i18n="play">Oynat</button>
+                                <a id="ytm-open-link" href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="metro-flat-btn" data-i18n="ytmOpenBtn">YT Music ↗</a>
                             </div>
                         </div>
                         <div class="ytm-tabs" id="ytm-tabs"></div>
@@ -363,7 +363,7 @@
                         <article class="metro-tile tile-gh" data-metro-tilt>
                             <div class="tile-head">
                                 <div class="tile-head-title">
-                                    <span>GitHub</span>
+                                    <span data-i18n="ghTitle">GitHub</span>
                                     <span id="gh-mode-badge" class="source-badge">Yükleniyor</span>
                                 </div>
                                 <a id="gh-profile-link" href="https://github.com/sabanefebenzil" target="_blank" rel="noopener noreferrer" class="win-circle-btn sm" title="GitHub">↗</a>
@@ -388,7 +388,7 @@
                         <div class="tile-head">
                             <div class="tile-head-title">
                                 <span style="color:#ff6b6b;">▶</span>
-                                <span>nptech (@nptechtr)</span>
+                                <span data-i18n="nptechTitle">nptech (@nptechtr)</span>
                                 <span id="nptech-mode-badge" class="source-badge">Kanal Arşivi</span>
                             </div>
                             <a id="nptech-channel-link" href="https://www.youtube.com/@nptechtr" target="_blank" rel="noopener noreferrer" class="win-circle-btn sm" title="YouTube">↗</a>
@@ -405,7 +405,7 @@
                 <div class="row-center" style="gap:12px;">
                     <button type="button" class="win-backbutton" onclick="handleBackAction()" title="Geri dön / Back (Esc)" aria-label="Geri dön">←</button>
                     <div class="metro-micro">
-                        <button type="button" style="background:none;border:none;cursor:pointer;color:var(--text-secondary);" onclick="navigateTo('home')">SABANEFEBENZIL</button>
+                        <button type="button" style="background:none;border:none;cursor:pointer;color:var(--text-secondary);" onclick="navigateTo('home')" data-i18n="brandCrumb">SABANEFEBENZIL</button>
                         <span style="margin:0 5px;opacity:0.45;">/</span>
                         <span id="breadcrumb-section" style="color:var(--text-primary);">PROJELER</span>
                     </div>
@@ -415,7 +415,7 @@
                     <button type="button" class="metro-bar-btn" onclick="cycleTheme()"><span id="sub-theme-label">Harmony</span></button>
                     <button type="button" class="metro-bar-btn" onclick="toggleLowEndMode()"><span id="sub-lowend-label">⚡ Standart</span></button>
                     <button type="button" class="metro-bar-btn" id="sub-lang-btn" onclick="toggleLanguage()" title="Dil değiştir / Switch language"><span id="sub-lang-label">🌐 TR</span></button>
-                    <button type="button" class="metro-bar-btn" onclick="openCharms('theme')">Charms</button>
+                    <button type="button" class="metro-bar-btn" onclick="openCharms('theme')" data-i18n="charmsBtn">Charms</button>
                 </div>
             </div>
 
@@ -444,7 +444,7 @@
             <button type="button" class="charm-rail-btn active" data-charm="theme" onclick="switchCharmTab('theme')"><span>🎨</span><span data-i18n="charmTheme">Tema</span></button>
             <button type="button" class="charm-rail-btn" data-charm="perf" onclick="switchCharmTab('perf')"><span>⚡</span><span data-i18n="charmPerf">Hız</span></button>
             <button type="button" class="charm-rail-btn" data-charm="nav" onclick="switchCharmTab('nav')"><span>⊞</span><span data-i18n="charmNav">Gezin</span></button>
-            <button type="button" class="charm-rail-btn" data-charm="admin" onclick="closeCharms();openAdminModal()"><span>⚙</span><span>Admin</span></button>
+            <button type="button" class="charm-rail-btn" data-charm="admin" onclick="closeCharms();openAdminModal()"><span>⚙</span><span data-i18n="charmAdmin">Admin</span></button>
         </div>
         <div class="charms-pane">
             <div class="row-between" style="margin-bottom:16px;">

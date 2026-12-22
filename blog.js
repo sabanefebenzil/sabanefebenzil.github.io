@@ -34,53 +34,6 @@ const blogState = {
     charmTab: "theme"
 };
 
-const BLOG_I18N = {
-    tr: {
-        navBlog: "blog", navProjects: "projeler", navGames: "oyunlar", navAbout: "hakkımda", navSetup: "setup",
-        navHadis: "40 hadis", navSysinfo: "sistem & ip", navToolkit: "format & iso",
-        navAndroid: "android & adb", navEv: "ev şarj", navContact: "iletişim",
-        charmTheme: "Tema", charmPerf: "Hız", charmNav: "Gezin",
-        searchPh: "Yazılarda ara...", noPosts: "Bu kriterde yazı bulunamadı.",
-        allPosts: "Tüm Yazılar", copyLink: "Bağlantıyı Kopyala", closeReader: "Okuyucuyu Kapat",
-        linkCopied: "Makale bağlantısı panoya kopyalandı.", close: "kapat",
-        copyCode: "Kopyala", codeCopied: "Kod bloğu panoya kopyalandı.", codeLabel: "KOD",
-        lowOn: "⚡ Düşük Performans: AÇIK", lowOff: "⚡ Standart",
-        toastLowOn: "Düşük Performans Modu açıldı: Canvas, blur ve animasyonlar durduruldu.",
-        toastLowOff: "Standart Mod açıldı: Canlı arka plan ve Metro animasyonları aktif.",
-        toastTheme: "Tema değiştirildi:", toastAccent: "Vurgu rengi:",
-        toastLang: "Dil değiştirildi: Türkçe",
-        titleTheme: "Tema & Vurgu", visualThemes: "Görsel Temalar (6)", metroAccent: "Metro Vurgu Rengi (6)",
-        titlePerf: "Performans Modu",
-        perfDesc: "Düşük güçlü cihazlarda Canvas döngüsünü, bulanıklık (blur) filtrelerini ve CSS animasyonlarını tek tıkla kapatır.",
-        perfBtnOff: "⚡ Düşük Performans Modunu Kapat", perfBtnOn: "⚡ Düşük Performans Modunu Aç",
-        perfStatus: "Durum:", perfStateLow: "Animasyonsuz, sıfır Canvas & blur", perfStateStd: "Standart 60fps Canvas & Aero cam efektleri",
-        titleNav: "Hızlı Gezinme", homeHub: "Ana Sayfa (Start Hub)",
-        copyOk: "Panoya kopyalandı.", copyFail: "Kopyalama başarısız."
-    },
-    en: {
-        navBlog: "blog", navProjects: "projects", navGames: "games", navAbout: "about", navSetup: "setup",
-        navHadis: "40 hadiths", navSysinfo: "system & ip", navToolkit: "format & iso",
-        navAndroid: "android & adb", navEv: "ev charge", navContact: "contact",
-        charmTheme: "Theme", charmPerf: "Speed", charmNav: "Nav",
-        searchPh: "Search articles...", noPosts: "No articles matched this filter.",
-        allPosts: "All Articles", copyLink: "Copy Link", closeReader: "Close Reader",
-        linkCopied: "Article link copied to clipboard.", close: "close",
-        copyCode: "Copy", codeCopied: "Code block copied to clipboard.", codeLabel: "CODE",
-        lowOn: "⚡ Low-End Mode: ON", lowOff: "⚡ Standard",
-        toastLowOn: "Low-End Mode enabled: Canvas, blur and animations paused.",
-        toastLowOff: "Standard Mode enabled: Live background and Metro animations active.",
-        toastTheme: "Theme changed:", toastAccent: "Accent color:",
-        toastLang: "Language switched: English",
-        titleTheme: "Theme & Accent", visualThemes: "Visual Themes (6)", metroAccent: "Metro Accent Color (6)",
-        titlePerf: "Performance Mode",
-        perfDesc: "Disables Canvas loop, blur filters and CSS animations in one click on low-end devices.",
-        perfBtnOff: "⚡ Turn Off Low-End Mode", perfBtnOn: "⚡ Turn On Low-End Mode",
-        perfStatus: "Status:", perfStateLow: "No animations, zero Canvas & blur", perfStateStd: "Standard 60fps Canvas & Aero glass effects",
-        titleNav: "Quick Navigation", homeHub: "Home (Start Hub)",
-        copyOk: "Copied to clipboard.", copyFail: "Copy failed."
-    }
-};
-
 const CAT_LABELS_EN = {
     "Tümü": "All",
     "Makine & CAD": "Mechanical & CAD",
@@ -89,7 +42,19 @@ const CAT_LABELS_EN = {
     "Genel & Otomotiv": "General & Auto"
 };
 
-const tr = key => (BLOG_I18N[blogState.lang] || BLOG_I18N.tr)[key] || key;
+function getBlogText(key, fallback) {
+    const lang = blogState.lang === "en" ? "en" : "tr";
+    const cfgTexts = SITE_CONFIG.siteTexts || {};
+    const defTexts = DEFAULT_SITE_CONFIG.siteTexts || {};
+    return cfgTexts[lang]?.[key]
+        ?? defTexts[lang]?.[key]
+        ?? cfgTexts.tr?.[key]
+        ?? defTexts.tr?.[key]
+        ?? fallback
+        ?? key;
+}
+
+const tr = (key, fallback) => getBlogText(key, fallback);
 const catLabel = cat => blogState.lang === "en" ? (CAT_LABELS_EN[cat] || cat) : cat;
 
 function showToast(msg) {
@@ -126,15 +91,20 @@ function copyText(text, label) {
 function loadConfigFromStorage() {
     SITE_CONFIG = clone(DEFAULT_SITE_CONFIG);
     const raw = store.get("seb_metro_config_v1");
-    if (!raw || raw === "null") return;
-    try {
-        const parsed = JSON.parse(raw);
-        const defaultVer = DEFAULT_SITE_CONFIG.configVersion || 0;
-        const storedVer = parsed?.configVersion || 0;
-        if (parsed && parsed.fullName && Array.isArray(parsed.blogPosts) && storedVer >= defaultVer) {
-            SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), parsed);
-        }
-    } catch {}
+    if (raw && raw !== "null") {
+        try {
+            const parsed = JSON.parse(raw);
+            const defaultVer = DEFAULT_SITE_CONFIG.configVersion || 0;
+            const storedVer = parsed?.configVersion || 0;
+            if (parsed && parsed.fullName && Array.isArray(parsed.blogPosts) && storedVer > defaultVer) {
+                SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), parsed);
+            }
+        } catch {}
+    }
+    SITE_CONFIG.siteTexts = {
+        tr: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.tr, SITE_CONFIG.siteTexts?.tr),
+        en: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.en, SITE_CONFIG.siteTexts?.en)
+    };
 }
 
 /* =====================================================================
@@ -298,9 +268,12 @@ function applyLanguage(lang, notify = true) {
 
     $$("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
-        if (key && BLOG_I18N[blogState.lang][key]) el.textContent = BLOG_I18N[blogState.lang][key];
+        if (key) el.textContent = tr(key, el.textContent);
     });
 
+    if (!blogState.activePostId) {
+        document.title = tr("blogPageTitle", document.title);
+    }
     if ($("blog-lang-label")) $("blog-lang-label").textContent = blogState.lang === "en" ? "🌐 EN" : "🌐 TR";
     if ($("blog-search-input")) $("blog-search-input").placeholder = tr("searchPh");
     if ($("blog-lowend-label")) $("blog-lowend-label").textContent = blogState.lowEnd ? tr("lowOn") : tr("lowOff");
@@ -329,6 +302,28 @@ function setLowEndMode(enabled, notify = true) {
 }
 
 const toggleLowEndMode = () => setLowEndMode(!blogState.lowEnd, true);
+/* Faz 9A: kutucuk yoğunluğu (auto / compact / standard / large) */
+const TILE_DENSITIES = ["auto", "compact", "standard", "large"];
+const DENSITY_LABELS = {
+    tr: { title: "Kutucuk Yoğunluğu", auto: "Otomatik", compact: "Kompakt", standard: "Standart", large: "Geniş", desc: "Masaüstü Start Screen kutucuk boyutu.", toast: "Yoğunluk:" },
+    en: { title: "Tile Density", auto: "Auto", compact: "Compact", standard: "Standard", large: "Large", desc: "Desktop Start Screen tile size.", toast: "Density:" }
+};
+function applyDensity(value, notify = true) {
+    const d = TILE_DENSITIES.includes(value) ? value : "auto";
+    document.body.setAttribute("data-density", d);
+    store.set("seb_tile_density", d);
+    if (blogState.charmsOpen) renderCharmsPane();
+    if (notify) showToast(`${(DENSITY_LABELS[blogState.lang] || DENSITY_LABELS.tr).toast} ${(DENSITY_LABELS[blogState.lang] || DENSITY_LABELS.tr)[d]}`);
+}
+function densityPickerHtml() {
+    const L = DENSITY_LABELS[blogState.lang] || DENSITY_LABELS.tr;
+    const cur = document.body.getAttribute("data-density") || "auto";
+    return `<div class="metro-micro" style="margin:16px 0 8px;">${escapeHtml(L.title)}</div>
+        <p style="font-size:0.76rem;color:rgba(255,255,255,0.72);margin-bottom:8px;">${escapeHtml(L.desc)}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        ${TILE_DENSITIES.map(k => `<button type="button" class="wp-choice-btn ${cur === k ? "active" : ""}" style="justify-content:center;" onclick="applyDensity('${escapeHtml(k)}')">${escapeHtml(L[k])}</button>`).join("")}
+        </div>`;
+}
 
 function applyTheme(id, notify = true) {
     const found = VISUAL_THEMES.find(t => t.id === id) || VISUAL_THEMES[0];
@@ -379,8 +374,8 @@ function renderCharmsPane() {
         bEl.innerHTML = `
             <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(tr("visualThemes"))}</div>
             ${VISUAL_THEMES.map(th => `
-                <button type="button" class="wp-choice-btn ${blogState.theme === th.id ? "active" : ""}" onclick="applyTheme('${th.id}')">
-                    <div class="wp-preview-chip" style="background:${th.preview};"></div>
+                <button type="button" class="wp-choice-btn ${blogState.theme === th.id ? "active" : ""}" onclick="applyTheme('${escapeHtml(th.id)}')">
+                    <div class="wp-preview-chip" style="background:${escapeHtml(th.preview)};"></div>
                     <div>
                         <div style="font-size:0.83rem;font-weight:600;color:#fff;">${escapeHtml(th.name)}</div>
                         <div style="font-size:0.7rem;color:rgba(255,255,255,0.68);">${escapeHtml(th.desc)}</div>
@@ -389,8 +384,8 @@ function renderCharmsPane() {
             <div class="metro-micro" style="margin:14px 0 8px;">${escapeHtml(tr("metroAccent"))}</div>
             <div class="accent-grid">
                 ${METRO_ACCENTS.map(c => `
-                    <button type="button" class="accent-btn ${blogState.accentHex.toLowerCase() === c.hex.toLowerCase() ? "active" : ""}" style="background:${c.hex};" onclick="applyAccent('${c.hex}')">
-                        <span>${c.name}</span><span>${blogState.accentHex.toLowerCase() === c.hex.toLowerCase() ? "✓" : ""}</span>
+                    <button type="button" class="accent-btn ${blogState.accentHex.toLowerCase() === c.hex.toLowerCase() ? "active" : ""}" style="background:${escapeHtml(c.hex)};" onclick="applyAccent('${escapeHtml(c.hex)}')">
+                        <span>${escapeHtml(c.name)}</span><span>${blogState.accentHex.toLowerCase() === c.hex.toLowerCase() ? "✓" : ""}</span>
                     </button>`).join("")}
             </div>`;
         return;
@@ -399,11 +394,11 @@ function renderCharmsPane() {
     if (blogState.charmTab === "perf") {
         tEl.textContent = tr("titlePerf");
         bEl.innerHTML = `
-            <p style="font-size:0.83rem;color:rgba(255,255,255,0.82);margin-bottom:14px;">${escapeHtml(tr("perfDesc"))}</p>
+            <p style="font-size:0.83rem;color:rgba(255,255,255,0.82);margin-bottom:14px;">${escapeHtml(tr("perfDescBlog", tr("perfDesc")))}</p>
             <button type="button" class="metro-btn-primary" style="width:100%;margin-bottom:14px;" onclick="toggleLowEndMode()">
                 ${escapeHtml(blogState.lowEnd ? tr("perfBtnOff") : tr("perfBtnOn"))}
             </button>
-            <div class="info-stripe" style="font-size:0.78rem;"><strong>${escapeHtml(tr("perfStatus"))}</strong> ${escapeHtml(blogState.lowEnd ? tr("perfStateLow") : tr("perfStateStd"))}</div>`;
+            <div class="info-stripe" style="font-size:0.78rem;"><strong>${escapeHtml(tr("perfStatus"))}</strong> ${escapeHtml(blogState.lowEnd ? tr("perfStateLow") : tr("perfStateStd"))}</div>${densityPickerHtml()}`;
         return;
     }
 
@@ -486,7 +481,7 @@ function renderBlogList() {
                             <span class="blog-day-num">${escapeHtml(post.day)}</span>
                             <span class="blog-month-lbl">${escapeHtml(post.month)}</span>
                         </div>
-                        ${post.image ? `<div class="blog-thumb-box"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy" onerror="this.onerror=null;this.src='[https://placehold.co/320x200/0f172a/0078D7?text=SEB+Blog](https://placehold.co/320x200/0f172a/0078D7?text=SEB+Blog)'"></div>` : ""}
+                        ${post.image ? `<div class="blog-thumb-box"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy" onerror="this.onerror=null;this.src='https://placehold.co/320x200/0f172a/0078D7?text=SEB+Blog'"></div>` : ""}
                         <div class="min-w-0" style="flex:1;">
                             <h3 class="blog-row-title">${escapeHtml(post.title)}</h3>
                             <p style="font-size:0.89rem;color:var(--text-secondary);margin-bottom:5px;">${escapeHtml(post.excerpt)}</p>
@@ -590,7 +585,7 @@ function openArticle(id, pushUrl = true) {
             </div>
             <span class="mono-sm" style="opacity:0.82;">${escapeHtml(post.day)} ${escapeHtml(post.month)} ${escapeHtml(post.year)} · ${escapeHtml(catLabel(post.category))}${post.readTime ? " · " + escapeHtml(post.readTime) : ""}</span>
         </div>
-        ${post.image ? `<div class="article-cover-wrap"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" class="article-cover-img" onerror="this.onerror=null;this.src='[https://placehold.co/900x400/0f172a/0078D7?text=SEB+Blog](https://placehold.co/900x400/0f172a/0078D7?text=SEB+Blog)'"></div>` : ""}
+        ${post.image ? `<div class="article-cover-wrap"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" class="article-cover-img" onerror="this.onerror=null;this.src='https://placehold.co/900x400/0f172a/0078D7?text=SEB+Blog'"></div>` : ""}
         <h1 class="metro-display" style="font-size:clamp(1.7rem,3.6vw,2.5rem);margin-bottom:10px;">${escapeHtml(post.title)}</h1>
         <p style="color:var(--accent-light);font-size:1.02rem;margin-bottom:20px;">${escapeHtml(post.excerpt)}</p>
         <div class="article-prose">${blocks}</div>
@@ -615,8 +610,8 @@ function closeArticle() {
     if (fill) fill.style.width = "0%";
     $("blog-reader-overlay")?.classList.add("hidden");
     document.body.style.overflow = "";
-    document.title = "Blog — sabanefebenzil.dev | Şaban Efe Benzil";
-    if ($("blog-breadcrumb")) $("blog-breadcrumb").textContent = "BLOG";
+    document.title = tr("blogPageTitle", "Blog — sabanefebenzil.dev | Şaban Efe Benzil");
+    if ($("blog-breadcrumb")) $("blog-breadcrumb").textContent = tr("blogCrumb", "BLOG");
     if (history.replaceState) {
         const url = new URL(window.location.href);
         url.searchParams.delete("post");
@@ -648,6 +643,7 @@ function initBlogPage() {
     canvasEngine.init();
     applyTheme(blogState.theme, false);
     applyAccent(blogState.accentHex, false);
+    applyDensity(store.get("seb_tile_density", "auto"), false);
 
     const savedLow = store.get("seb_low_end_mode");
     const autoLow = matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
@@ -687,6 +683,7 @@ function initBlogPage() {
         if (e.key === "seb_visual_theme" && e.newValue) applyTheme(e.newValue, false);
         if (e.key === "seb_metro_accent" && e.newValue) applyAccent(e.newValue, false);
         if (e.key === "seb_low_end_mode" && e.newValue !== null) setLowEndMode(e.newValue === "1", false);
+        if (e.key === "seb_tile_density" && e.newValue) applyDensity(e.newValue, false);
         if (e.key === "seb_metro_config_v1") {
             loadConfigFromStorage();
             renderCategoryFilters();
