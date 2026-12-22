@@ -623,9 +623,39 @@ const DENSITY_LABELS = {
     tr: { title: "Kutucuk Yoğunluğu", auto: "Otomatik", compact: "Kompakt", standard: "Standart", large: "Geniş", desc: "Masaüstü Start Screen kutucuk boyutu.", toast: "Yoğunluk:" },
     en: { title: "Tile Density", auto: "Auto", compact: "Compact", standard: "Standard", large: "Large", desc: "Desktop Start Screen tile size.", toast: "Density:" }
 };
+/* Faz 9A rev.: --ui-scale = clamp(0.74, (innerHeight - header) / 780, 1) ; veriğí body sınıfları (kısa ekranda hava önerileri şeridi) */
+function updateUiScale() {
+    const root = document.documentElement;
+    const hdr = document.querySelector("#home-view .hub-header");
+    const hh = hdr ? Math.min(hdr.offsetHeight || 0, 120) : 64;
+    const h = window.innerHeight || 780;
+    const scale = Math.min(1, Math.max(0.74, (h - hh) / 780));
+    root.style.setProperty("--ui-scale", scale.toFixed(3));
+    const desktop = window.innerWidth > 980;
+    const compact = document.body.getAttribute("data-density") === "compact";
+    document.body.classList.toggle("adv-collapse", desktop && (h <= 780 || compact));
+}
+let uiScaleRaf = 0;
+function scheduleUiScale() {
+    if (uiScaleRaf) return;
+    uiScaleRaf = requestAnimationFrame(() => { uiScaleRaf = 0; updateUiScale(); });
+}
+window.addEventListener("resize", scheduleUiScale);
+if (typeof ResizeObserver !== "undefined") {
+    document.addEventListener("DOMContentLoaded", () => {
+        const hdr = document.querySelector("#home-view .hub-header");
+        if (hdr) new ResizeObserver(scheduleUiScale).observe(hdr);
+        updateUiScale();
+    });
+}
+function toggleWeatherAdvice() {
+    state.adviceOpen = !state.adviceOpen;
+    renderWeatherTile();
+}
 function applyDensity(value, notify = true) {
     const d = TILE_DENSITIES.includes(value) ? value : "auto";
     document.body.setAttribute("data-density", d);
+    updateUiScale();
     store.set("seb_tile_density", d);
     if (state.charmsOpen) renderCharmsPane();
     if (notify) showToast(`${(DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr).toast} ${(DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr)[d]}`);
@@ -972,7 +1002,10 @@ function renderWeatherTile() {
 
     const slot = $("weather-advice-slot");
     if (slot) {
-        slot.innerHTML = buildWeatherAdvice().map(it => `
+        const open = !!state.adviceOpen;
+        slot.classList.toggle("is-collapsed", !open);
+        const toggleLbl = open ? (isEn() ? "Hide tips ▴" : "Önerileri gizle ▴") : (isEn() ? "Show tips ▾" : "Önerileri göster ▾");
+        slot.innerHTML = `<button type="button" class="metro-flat-btn xs advice-toggle" aria-expanded="${open}" onclick="toggleWeatherAdvice()">${escapeHtml(toggleLbl)}</button>` + buildWeatherAdvice().map(it => `
             <div class="weather-advice-item">
                 <span aria-hidden="true">${escapeHtml(it.icon)}</span>
                 <span><strong>${escapeHtml(it.label)}:</strong> ${escapeHtml(it.text)}</span>
