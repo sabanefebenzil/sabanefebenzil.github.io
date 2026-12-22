@@ -51,11 +51,21 @@
         theme: "harmony",
         accentHex: "#0078D7",
         lowEnd: false,
+        highContrast: false,
+        favBarOpen: false,
+        favTools: [],
         density: "auto",
         charmsOpen: false,
         charmTab: "theme",
         searchQuery: "",
         activePivot: null,
+        aeroSounds: false,
+        droplets: false,
+        lockScreenEnabled: false,
+        customThemeActive: false,
+        customTheme: null,
+        terminalOpen: false,
+        bsodOpen: false,
         initialized: false
     };
 
@@ -340,6 +350,11 @@
             sheen.setAttribute("aria-hidden", "true");
             frag.appendChild(sheen);
 
+            const droplets = document.createElement("div");
+            droplets.id = "aero-droplets-overlay";
+            droplets.setAttribute("aria-hidden", "true");
+            frag.appendChild(droplets);
+
             const veil = document.createElement("div");
             veil.id = "subpage-veil";
             if (shellOpts.subpageVeil) veil.classList.add("active");
@@ -460,14 +475,27 @@
         ["lang-pill-text", "sub-lang-label", "blog-lang-label"].forEach(id => { if ($(id)) $(id).textContent = langLbl; });
     }
 
+    function isBlogPostPublic(post) {
+        if (!post || post.draft === true) return false;
+        if (post.publishAt) {
+            const ts = Date.parse(post.publishAt);
+            if (!Number.isNaN(ts) && ts > Date.now()) return false;
+        }
+        return true;
+    }
+
     /* =================================================================
        PIVOT SEKMELERİ KAYIT DEFTERİ (TEK SATIRDA YENİ SAYFA EKLEME)
        ================================================================= */
     const pivotRegistry = [
-        { id: "blog",     href: "blog.html",          i18n: "navBlog",     label: "blog",          labelEn: "blog",          count: () => (getConfig().blogPosts || []).length },
+        { id: "blog",     href: "blog.html",          i18n: "navBlog",     label: "blog",          labelEn: "blog",          count: () => (getConfig().blogPosts || []).filter(isBlogPostPublic).length },
         { id: "news",     href: "news.html",                               label: "haberler",      labelEn: "news",          count: () => (window.NewsProvider?.cachedDoc ? window.NewsProvider.getPublishedItems().length : null) },
         { id: "projects", view: "projects", href: "index.html#projects", i18n: "navProjects", label: "projeler", labelEn: "projects", count: () => (getConfig().projects || []).length },
+        { id: "releases", view: "releases", href: "index.html#releases", i18n: "navReleases", label: "sürümler", labelEn: "releases", count: () => (getConfig().githubReleases || []).length, visible: () => (getConfig().githubReleases || []).length > 0 },
         { id: "games",    href: "games.html",         i18n: "navGames",    label: "oyunlar",       labelEn: "games",         count: () => (getConfig().games || []).length },
+        { id: "tools",    href: "tools.html",                              label: "araçlar",       labelEn: "tools",         count: () => 17 },
+        { id: "now",      href: "now.html",           i18n: "navNow",      label: "now",           labelEn: "now" },
+        { id: "cv",       href: "cv.html",            i18n: "navCv",       label: "cv",            labelEn: "cv" },
         { id: "about",    view: "about",    href: "index.html#about",    i18n: "navAbout",    label: "hakkımda", labelEn: "about" },
         { id: "setup",    view: "setup",    href: "index.html#setup",    i18n: "navSetup",    label: "setup",    labelEn: "setup" },
         { id: "hadis",    view: "hadis",    href: "index.html#hadis",    i18n: "navHadis",    label: "40 hadis", labelEn: "40 hadiths" },
@@ -475,6 +503,8 @@
         { id: "toolkit",  view: "toolkit",  href: "index.html#toolkit",  i18n: "navToolkit",  label: "format & iso", labelEn: "format & iso" },
         { id: "android",  view: "android",  href: "index.html#android",  i18n: "navAndroid",  label: "android & adb", labelEn: "android & adb" },
         { id: "evcharge", view: "evcharge", href: "index.html#evcharge", i18n: "navEv",       label: "ev şarj",  labelEn: "ev charge" },
+        { id: "hwtest",   view: "hwtest",   href: "index.html#hwtest",                        label: "donanım lab", labelEn: "hw lab" },
+        { id: "cadlab",   view: "cadlab",   href: "index.html#cadlab",                        label: "atölye & cad", labelEn: "workshop & cad" },
         { id: "contact",  view: "contact",  href: "index.html#contact",  i18n: "navContact",  label: "iletişim", labelEn: "contact" }
     ];
 
@@ -513,7 +543,9 @@
         const isSpa = shellOpts.mode === "spa" && typeof shellOpts.onNavigate === "function";
         const activeId = shellState.activePivot ?? shellOpts.activePage;
 
-        bar.innerHTML = pivotRegistry.map(item => {
+        bar.innerHTML = pivotRegistry
+            .filter(item => typeof item.visible !== "function" || item.visible())
+            .map(item => {
             const label = resolvePivotLabel(item);
             const active = activeId === item.id;
             const i18nAttr = item.i18n ? ` data-i18n="${escapeHtml(item.i18n)}"` : "";
@@ -587,6 +619,7 @@
     }
 
     function applyTheme(id, notify = true) {
+        if (shellState.customThemeActive) clearCustomThemeCss(false);
         const themes = typeof VISUAL_THEMES !== "undefined" ? VISUAL_THEMES : [{ id: "harmony", short: "Harmony", name: "Harmony" }];
         const found = themes.find(x => x.id === id) || themes[0];
         shellState.theme = found.id;
@@ -637,6 +670,330 @@
 
     const toggleLowEndMode = () => setLowEndMode(!shellState.lowEnd, true);
 
+    function setHighContrast(enabled, notify = true) {
+        shellState.highContrast = Boolean(enabled);
+        document.body.classList.toggle("high-contrast", shellState.highContrast);
+        store.set("seb_high_contrast", shellState.highContrast ? "1" : "0");
+        if (shellState.charmsOpen) renderCharmsPane();
+        if (notify) {
+            showToast(shellState.highContrast
+                ? (isEn() ? "High Contrast enabled (Gothic & Lale Devri)." : "Yüksek Kontrast açıldı (Gotik & Lale Devri).")
+                : (isEn() ? "High Contrast disabled." : "Yüksek Kontrast kapatıldı."));
+        }
+    }
+
+    const toggleHighContrast = () => setHighContrast(!shellState.highContrast, true);
+
+    /* =================================================================
+       İSTEĞE BAĞLI FAVORİ ARAÇLAR ÇUBUĞU (localStorage)
+       ================================================================= */
+    const FAV_TOOLS_CATALOG = [
+        { id: "toolkit",   icon: "⬇",  tr: "Format & ISO",  en: "Format & ISO",  href: "index.html#toolkit",  view: "toolkit" },
+        { id: "android",   icon: "📱", tr: "Android ADB",   en: "Android ADB",   href: "index.html#android",  view: "android" },
+        { id: "evcharge",  icon: "⚡", tr: "EV Şarj",       en: "EV Charge",     href: "index.html#evcharge", view: "evcharge" },
+        { id: "sysinfo",   icon: "🌐", tr: "Sistem & IP",   en: "System & IP",   href: "index.html#sysinfo",  view: "sysinfo" },
+        { id: "hwtest",    icon: "🖥", tr: "Donanım Lab",   en: "HW Lab",        href: "index.html#hwtest",   view: "hwtest" },
+        { id: "cadlab",    icon: "📐", tr: "Atölye & CAD",  en: "CAD Lab",       href: "index.html#cadlab",   view: "cadlab" },
+        { id: "pdf-edit",  icon: "📑", tr: "PDF Araçları",  en: "PDF Tools",     href: "tools.html?tool=pdf-edit" },
+        { id: "json-pdf",  icon: "🧾", tr: "JSON Doğrula",  en: "JSON Tool",     href: "tools.html?tool=json-pdf" },
+        { id: "img-batch", icon: "🗜", tr: "Görsel Sıkıştır", en: "Image Compress", href: "tools.html?tool=img-batch" },
+        { id: "qr-barcode",icon: "🏁", tr: "QR & Barkod",   en: "QR & Barcode",  href: "tools.html?tool=qr-barcode" },
+        { id: "diff-checker", icon: "⚖", tr: "Diff Checker", en: "Diff Checker", href: "tools.html?tool=diff-checker" },
+        { id: "games",     icon: "🎮", tr: "51 Oyun",       en: "51 Games",      href: "games.html" }
+    ];
+    const DEFAULT_FAV_TOOLS = ["toolkit", "android", "evcharge", "pdf-edit", "json-pdf"];
+
+    function loadFavTools() {
+        try {
+            const raw = store.get("seb_fav_tools");
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    const valid = parsed.filter(id => FAV_TOOLS_CATALOG.some(item => item.id === id));
+                    shellState.favTools = valid;
+                    return;
+                }
+            }
+        } catch {}
+        shellState.favTools = DEFAULT_FAV_TOOLS.slice();
+    }
+
+    function saveFavTools() {
+        store.set("seb_fav_tools", JSON.stringify(shellState.favTools));
+    }
+
+    function setFavBarOpen(enabled, notify = true) {
+        shellState.favBarOpen = Boolean(enabled);
+        store.set("seb_fav_bar_enabled", shellState.favBarOpen ? "1" : "0");
+        renderFavToolsBar();
+        if (shellState.charmsOpen) renderCharmsPane();
+        if (notify) {
+            showToast(shellState.favBarOpen
+                ? (isEn() ? "Favorite Tools bar shown." : "Favori Araçlar çubuğu açıldı.")
+                : (isEn() ? "Favorite Tools bar hidden." : "Favori Araçlar çubuğu gizlendi."));
+        }
+    }
+
+    const toggleFavBar = () => setFavBarOpen(!shellState.favBarOpen, true);
+
+    function toggleFavTool(id) {
+        if (!FAV_TOOLS_CATALOG.some(item => item.id === id)) return;
+        const idx = shellState.favTools.indexOf(id);
+        if (idx >= 0) shellState.favTools.splice(idx, 1);
+        else shellState.favTools.push(id);
+        saveFavTools();
+        renderFavToolsBar();
+        if (shellState.charmsOpen) renderCharmsPane();
+    }
+
+    function renderFavToolsBar() {
+        const appShell = $("app-shell");
+        if (!appShell) return;
+        let bar = $("seb-fav-tools-bar");
+        if (!shellState.favBarOpen) {
+            if (bar) bar.classList.add("hidden");
+            return;
+        }
+        if (!bar) {
+            bar = document.createElement("nav");
+            bar.id = "seb-fav-tools-bar";
+            bar.className = "fav-tools-bar";
+            bar.setAttribute("aria-label", isEn() ? "Favorite Tools" : "Favori Araçlar");
+            appShell.insertBefore(bar, appShell.firstChild);
+        }
+        bar.classList.remove("hidden");
+        const isSpa = shellOpts.mode === "spa" && typeof shellOpts.onNavigate === "function";
+        const items = shellState.favTools
+            .map(id => FAV_TOOLS_CATALOG.find(item => item.id === id))
+            .filter(Boolean);
+
+        const chips = items.length
+            ? items.map(item => {
+                const label = isEn() ? item.en : item.tr;
+                if (isSpa && item.view) {
+                    return `<button type="button" class="fav-tool-chip" onclick="SEB_SHELL._navigateView('${escapeHtml(item.view)}')"><span>${escapeHtml(item.icon)}</span><span>${escapeHtml(label)}</span></button>`;
+                }
+                return `<a href="${escapeHtml(item.href)}" class="fav-tool-chip"><span>${escapeHtml(item.icon)}</span><span>${escapeHtml(label)}</span></a>`;
+            }).join("")
+            : `<span class="mono-sm" style="opacity:0.75;">${escapeHtml(isEn() ? "Pin tools from Charms → Nav." : "Charms → Gezin sekmesinden araç sabitleyin.")}</span>`;
+
+        bar.innerHTML = `
+            <div class="fav-tools-inner">
+                <span class="metro-micro fav-tools-label">★ ${escapeHtml(isEn() ? "FAVORITES" : "FAVORİ ARAÇLAR")}</span>
+                <div class="fav-tools-list">${chips}</div>
+                <div class="row-center" style="gap:5px;flex-shrink:0;">
+                    <button type="button" class="metro-flat-btn xs" onclick="openCharms('nav')" title="${escapeHtml(isEn() ? "Customize favorites" : "Favorileri düzenle")}">✎</button>
+                    <button type="button" class="metro-flat-btn xs" onclick="toggleFavBar()" aria-label="${escapeHtml(isEn() ? "Hide favorite bar" : "Favori çubuğunu gizle")}">✕</button>
+                </div>
+            </div>`;
+    }
+
+    /* =================================================================
+       MODALLARDA KLAVYE ODAK KİLİDİ (FOCUS TRAP) + ESC ODAK DÖNÜŞÜ
+       ================================================================= */
+    const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusTrap = {
+        stack: [],
+        observed: new WeakSet(),
+
+        isVisible(el) {
+            if (!el || !el.isConnected) return false;
+            if (el.classList.contains("hidden")) return false;
+            if (el.id === "charms-drawer" && !el.classList.contains("open")) return false;
+            if (el.getAttribute("aria-hidden") === "true" && el.id !== "metro-modal-backdrop") return false;
+            const style = window.getComputedStyle(el);
+            return style.display !== "none" && style.visibility !== "hidden";
+        },
+
+        getFocusables(container) {
+            return Array.from(container.querySelectorAll(FOCUSABLE_SEL)).filter(el => {
+                if (el.offsetParent === null && window.getComputedStyle(el).position !== "fixed") return false;
+                return !el.closest(".hidden");
+            });
+        },
+
+        activate(container) {
+            if (!container) return;
+            const existing = this.stack.find(entry => entry.el === container);
+            if (existing) return;
+            const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            this.stack.push({ el: container, prev });
+            requestAnimationFrame(() => {
+                if (!this.isVisible(container)) return;
+                if (container.contains(document.activeElement)) return;
+                const list = this.getFocusables(container);
+                if (list.length) list[0].focus();
+                else {
+                    if (!container.hasAttribute("tabindex")) container.setAttribute("tabindex", "-1");
+                    container.focus();
+                }
+            });
+        },
+
+        deactivate(container) {
+            const idx = this.stack.findIndex(entry => entry.el === container);
+            if (idx < 0) return;
+            const [removed] = this.stack.splice(idx, 1);
+            if (this.stack.length === 0 && removed?.prev && removed.prev.isConnected) {
+                try { removed.prev.focus(); } catch {}
+            }
+        },
+
+        syncContainer(container) {
+            if (!container) return;
+            if (this.isVisible(container)) this.activate(container);
+            else this.deactivate(container);
+        },
+
+        handleTab(e) {
+            if (e.key !== "Tab" || !this.stack.length) return;
+            const top = this.stack[this.stack.length - 1];
+            if (!top || !this.isVisible(top.el)) {
+                this.stack.pop();
+                return;
+            }
+            const list = this.getFocusables(top.el);
+            if (!list.length) { e.preventDefault(); return; }
+            const first = list[0];
+            const last = list[list.length - 1];
+            const active = document.activeElement;
+            if (e.shiftKey) {
+                if (active === first || !top.el.contains(active)) {
+                    e.preventDefault();
+                    last.focus();
+                }
+            } else {
+                if (active === last || !top.el.contains(active)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        },
+
+        observeKnownModals() {
+            const ids = ["metro-modal-backdrop", "charms-drawer", "ai-drawer-backdrop", "blog-reader-overlay", "blog-lightbox", "game-player-overlay"];
+            const attach = el => {
+                if (!el || this.observed.has(el)) return;
+                this.observed.add(el);
+                if (typeof MutationObserver !== "undefined") {
+                    new MutationObserver(() => this.syncContainer(el)).observe(el, {
+                        attributes: true,
+                        attributeFilter: ["class", "aria-hidden", "style"]
+                    });
+                }
+            };
+            ids.forEach(id => attach($(id)));
+        }
+    };
+
+    /* =================================================================
+       OPSİYONEL ANALİTİK (BOŞKEN SIFIR HARİCİ İSTEK)
+       ================================================================= */
+    function initAnalytics() {
+        const cfg = getConfig().analytics || {};
+        const cfToken = String(cfg.cloudflareToken || "").trim();
+        const gcCode = String(cfg.goatcounterCode || "").trim();
+        if (!cfToken && !gcCode) return;
+
+        if (cfToken && !document.querySelector('script[data-seb-analytics="cf"]')) {
+            const s = document.createElement("script");
+            s.defer = true;
+            s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+            s.setAttribute("data-cf-beacon", JSON.stringify({ token: cfToken }));
+            s.setAttribute("data-seb-analytics", "cf");
+            document.head.appendChild(s);
+        }
+        if (gcCode && /^[a-z0-9-]+$/i.test(gcCode) && !document.querySelector('script[data-seb-analytics="gc"]')) {
+            const s = document.createElement("script");
+            s.async = true;
+            s.src = "https://gc.zgo.at/count.js";
+            s.setAttribute("data-goatcounter", `https://${gcCode}.goatcounter.com/count`);
+            s.setAttribute("data-seb-analytics", "gc");
+            document.head.appendChild(s);
+        }
+    }
+
+    /* =================================================================
+       TABLET/MOBİL YATAY START SCREEN SWIPE & YT MUSIC KAPAK ÖNİZLEME
+       ================================================================= */
+    function initMobileStartSwipe() {
+        const home = $("home-view");
+        if (!home) return;
+        const grid = home.querySelector(".hub-grid");
+        if (!grid || $("mobile-start-pager")) return;
+
+        const pager = document.createElement("div");
+        pager.id = "mobile-start-pager";
+        pager.className = "mobile-start-pager";
+        pager.setAttribute("role", "tablist");
+        pager.setAttribute("aria-label", isEn() ? "Start Screen Panels" : "Start Screen Panelleri");
+        pager.innerHTML = `
+            <button type="button" class="mobile-pager-btn active" data-pane="0" role="tab" aria-selected="true">${escapeHtml(isEn() ? "Start & Tiles" : "Başlat & Kutucuklar")}</button>
+            <button type="button" class="mobile-pager-btn" data-pane="1" role="tab" aria-selected="false">${escapeHtml(isEn() ? "Live Feed" : "Canlı Akış")}</button>`;
+        grid.parentNode.insertBefore(pager, grid);
+
+        const btns = Array.from(pager.querySelectorAll(".mobile-pager-btn"));
+        const setActiveDot = idx => {
+            btns.forEach((b, i) => {
+                b.classList.toggle("active", i === idx);
+                b.setAttribute("aria-selected", String(i === idx));
+            });
+        };
+
+        const scrollToPane = idx => {
+            if (window.innerWidth > 980) return;
+            const target = grid.children[idx];
+            if (target) grid.scrollTo({ left: target.offsetLeft, behavior: shellState.lowEnd ? "auto" : "smooth" });
+            setActiveDot(idx);
+        };
+
+        btns.forEach((b, i) => b.addEventListener("click", () => scrollToPane(i)));
+
+        let scrollRaf = 0;
+        grid.addEventListener("scroll", () => {
+            if (window.innerWidth > 980 || scrollRaf) return;
+            scrollRaf = requestAnimationFrame(() => {
+                scrollRaf = 0;
+                const idx = grid.scrollLeft > grid.clientWidth * 0.42 ? 1 : 0;
+                setActiveDot(idx);
+            });
+        }, { passive: true });
+
+        let sx = 0, sy = 0;
+        grid.addEventListener("touchstart", e => {
+            if (window.innerWidth > 980 || !e.touches.length) return;
+            sx = e.touches[0].clientX;
+            sy = e.touches[0].clientY;
+        }, { passive: true });
+
+        grid.addEventListener("touchend", e => {
+            if (window.innerWidth > 980 || !e.changedTouches.length) return;
+            const dx = e.changedTouches[0].clientX - sx;
+            const dy = e.changedTouches[0].clientY - sy;
+            if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+                scrollToPane(dx < 0 ? 1 : 0);
+            }
+        }, { passive: true });
+    }
+
+    function initYtmCoverPreview() {
+        const titleEl = $("ytm-active-title");
+        const strip = $("ytm-strip");
+        const badge = $("ytm-cover-badge");
+        if (!titleEl || !strip) return;
+
+        const syncCover = () => {
+            const txt = (titleEl.textContent || "").toLowerCase();
+            const isBergen = txt.includes("bergen");
+            strip.setAttribute("data-ytm-artist", isBergen ? "bergen" : "tame");
+            if (badge) badge.textContent = isBergen ? "BERGEN" : "TAME IMPALA";
+        };
+        syncCover();
+        if (typeof MutationObserver !== "undefined") {
+            new MutationObserver(syncCover).observe(titleEl, { childList: true, characterData: true, subtree: true });
+        }
+    }
+
     function applyLanguage(lang, notify = true) {
         shellState.lang = lang === "en" ? "en" : "tr";
         document.documentElement.lang = shellState.lang;
@@ -649,6 +1006,7 @@
 
         renderPivotBar();
         syncTopBarLabels();
+        renderFavToolsBar();
         shellOpts.onLangChange?.(shellState.lang);
         if (shellState.charmsOpen) renderCharmsPane();
         if (notify) showToast(t("toastLang", "Dil güncellendi."));
@@ -665,6 +1023,7 @@
         $("charms-backdrop")?.classList.toggle("open", shellState.charmsOpen);
         $("charms-drawer")?.classList.toggle("open", shellState.charmsOpen);
         $("charms-drawer")?.setAttribute("aria-hidden", String(!shellState.charmsOpen));
+        focusTrap.syncContainer($("charms-drawer"));
         shellOpts.onCharmsChange?.(shellState.charmsOpen);
         if (shellState.charmsOpen) renderCharmsPane();
     }
@@ -692,6 +1051,29 @@
                             <div style="font-size:0.7rem;color:rgba(255,255,255,0.68);">${escapeHtml(th.desc)}</div>
                         </div>
                     </button>`).join("")}
+                <div class="metro-micro" style="margin:14px 0 8px;">${escapeHtml(isEn() ? "Custom Theme & Glass" : "Özel Tema & Cam Efekti")}</div>
+                <button type="button" class="wp-choice-btn ${shellState.customThemeActive ? "active" : ""}" style="justify-content:space-between;" onclick="openCustomThemeMaker()">
+                    <div>
+                        <div style="font-size:0.83rem;font-weight:600;color:#fff;">🎨 ${escapeHtml(isEn() ? "Custom Theme Maker" : "Özel Tema Oluşturucu")}</div>
+                        <div style="font-size:0.7rem;color:rgba(255,255,255,0.72);">${escapeHtml(isEn() ? "Gradient, opacity, blur, accent & JSON" : "Gradyan, saydamlık, bulanıklık, vurgu & JSON")}</div>
+                    </div>
+                    <span class="source-badge">${escapeHtml(shellState.customThemeActive ? (isEn() ? "ACTIVE" : "AKTİF") : "→")}</span>
+                </button>
+                <button type="button" class="wp-choice-btn ${shellState.droplets ? "active" : ""}" style="justify-content:space-between;" onclick="toggleDroplets()" aria-pressed="${shellState.droplets ? "true" : "false"}">
+                    <div>
+                        <div style="font-size:0.83rem;font-weight:600;color:#fff;">💧 ${escapeHtml(isEn() ? "Aero Glass Droplets" : "Cam / Su Damlası Katmanı")}</div>
+                        <div style="font-size:0.7rem;color:rgba(255,255,255,0.72);">${escapeHtml(isEn() ? "Subtle Frutiger Aero water droplets overlay" : "Hafif Frutiger Aero su damlası dokusu")}</div>
+                    </div>
+                    <span class="source-badge">${escapeHtml(shellState.droplets ? (isEn() ? "ON" : "AÇIK") : (isEn() ? "OFF" : "KAPALI"))}</span>
+                </button>
+                <div class="metro-micro" style="margin:14px 0 8px;">${escapeHtml(isEn() ? "Accessibility (Gothic & Lale Devri)" : "Erişilebilirlik (Gotik & Lale Devri)")}</div>
+                <button type="button" class="wp-choice-btn ${shellState.highContrast ? "active" : ""}" style="justify-content:space-between;" onclick="toggleHighContrast()" aria-pressed="${shellState.highContrast ? "true" : "false"}">
+                    <div>
+                        <div style="font-size:0.83rem;font-weight:600;color:#fff;">◐ ${escapeHtml(isEn() ? "High Contrast Mode" : "Yüksek Kontrast Modu")}</div>
+                        <div style="font-size:0.7rem;color:rgba(255,255,255,0.72);">${escapeHtml(isEn() ? "Boosts legibility in Gothic & Lale Devri themes" : "Gotik ve Lale Devri temalarında okunabilirliği artırır")}</div>
+                    </div>
+                    <span class="source-badge">${escapeHtml(shellState.highContrast ? (isEn() ? "ON" : "AÇIK") : (isEn() ? "OFF" : "KAPALI"))}</span>
+                </button>
                 <div class="metro-micro" style="margin:14px 0 8px;">${escapeHtml(t("metroAccent", "Vurgu Rengi"))}</div>
                 <div class="accent-grid">
                     ${accents.map(c => `
@@ -710,7 +1092,27 @@
                 <button type="button" class="metro-btn-primary" style="width:100%;margin-bottom:14px;" onclick="toggleLowEndMode()">
                     ${escapeHtml(shellState.lowEnd ? t("perfBtnOff", "Standart Moda Geç") : t("perfBtnOn", "Düşük Performans Modunu Aç"))}
                 </button>
-                <div class="info-stripe" style="font-size:0.78rem;"><strong>${escapeHtml(t("perfStatus", "Durum:"))}</strong> ${escapeHtml(shellState.lowEnd ? t("perfStateLow", "Düşük Güç") : t("perfStateStd", "Standart"))}</div>${densityPickerHtml()}`;
+                <div class="info-stripe" style="font-size:0.78rem;"><strong>${escapeHtml(t("perfStatus", "Durum:"))}</strong> ${escapeHtml(shellState.lowEnd ? t("perfStateLow", "Düşük Güç") : t("perfStateStd", "Standart"))}</div>${densityPickerHtml()}
+                <div class="metro-micro" style="margin:16px 0 8px;">${escapeHtml(isEn() ? "Windows 8 Experience" : "Windows 8 Deneyimi")}</div>
+                <button type="button" class="wp-choice-btn ${shellState.aeroSounds && !shellState.lowEnd ? "active" : ""}" style="justify-content:space-between;" onclick="toggleAeroSounds()" aria-pressed="${shellState.aeroSounds ? "true" : "false"}">
+                    <div>
+                        <div style="font-size:0.82rem;font-weight:600;color:#fff;">🔊 ${escapeHtml(isEn() ? "Aero Click Sounds" : "Aero Tıklama Sesleri")}</div>
+                        <div style="font-size:0.7rem;color:rgba(255,255,255,0.7);">${escapeHtml(shellState.lowEnd ? (isEn() ? "Auto-muted in Low-End mode" : "Low-End modunda otomatik kapalı") : (isEn() ? "Subtle Web Audio feedback (default off)" : "Hafif Web Audio geri bildirimi (varsayılan kapalı)"))}</div>
+                    </div>
+                    <span class="source-badge">${escapeHtml(shellState.aeroSounds && !shellState.lowEnd ? (isEn() ? "ON" : "AÇIK") : (isEn() ? "OFF" : "KAPALI"))}</span>
+                </button>
+                <button type="button" class="wp-choice-btn ${shellState.lockScreenEnabled ? "active" : ""}" style="justify-content:space-between;" onclick="toggleLockScreenSetting()" aria-pressed="${shellState.lockScreenEnabled ? "true" : "false"}">
+                    <div>
+                        <div style="font-size:0.82rem;font-weight:600;color:#fff;">🔒 ${escapeHtml(isEn() ? "Win8 Lock Screen on Load" : "Win8 Kilit Ekranı (Açılışta)")}</div>
+                        <div style="font-size:0.7rem;color:rgba(255,255,255,0.7);">${escapeHtml(isEn() ? "Swipe-up lock screen with clock" : "Yukarı kaydırmalı saatli kilit ekranı")}</div>
+                    </div>
+                    <span class="source-badge">${escapeHtml(shellState.lockScreenEnabled ? (isEn() ? "ON" : "AÇIK") : (isEn() ? "OFF" : "KAPALI"))}</span>
+                </button>
+                <div class="row-center" style="gap:6px;margin-top:6px;">
+                    <button type="button" class="metro-flat-btn xs" style="flex:1;" onclick="closeCharms();openWin8LockScreen()">🔒 ${escapeHtml(isEn() ? "Lock Now" : "Şimdi Kilitle")}</button>
+                    <button type="button" class="metro-flat-btn xs" style="flex:1;" onclick="closeCharms();openTerminal()">⌨ ${escapeHtml(isEn() ? "Terminal (Alt+T)" : "Terminal (Alt+T)")}</button>
+                    <button type="button" class="metro-flat-btn xs" style="flex:1;" onclick="closeCharms();openShortcutsModal()">? ${escapeHtml(isEn() ? "Shortcuts" : "Kısayollar")}</button>
+                </div>`;
             return;
         }
 
@@ -720,7 +1122,9 @@
             ? `<button type="button" class="wp-choice-btn" style="justify-content:space-between;" onclick="SEB_SHELL._navigateView('home');closeCharms()"><span style="font-size:0.85rem;font-weight:600;text-transform:capitalize;">${escapeHtml(t("homeHub", "Ana Sayfa"))}</span><span>→</span></button>`
             : `<a href="index.html" class="wp-choice-btn" style="justify-content:space-between;"><span style="font-size:0.85rem;font-weight:600;text-transform:capitalize;">${escapeHtml(t("homeHub", "Ana Sayfa"))}</span><span>→</span></a>`;
 
-        const itemsHtml = pivotRegistry.map(item => {
+        const itemsHtml = pivotRegistry
+            .filter(item => typeof item.visible !== "function" || item.visible())
+            .map(item => {
             const base = resolvePivotLabel(item);
             const cnt = typeof item.count === "function" ? item.count() : null;
             const label = cnt !== null && cnt !== undefined ? `${base} (${cnt})` : base;
@@ -730,23 +1134,41 @@
             return `<a href="${escapeHtml(item.href)}" class="wp-choice-btn" style="justify-content:space-between;"><span style="font-size:0.85rem;font-weight:600;text-transform:capitalize;">${escapeHtml(label)}</span><span>→</span></a>`;
         }).join("");
 
+        const ambientBtn = `<button type="button" class="wp-choice-btn" style="justify-content:space-between;border-left:3px solid var(--accent-light);" onclick="SEB_SHELL._openAmbient()"><span style="font-size:0.85rem;font-weight:600;">🕒 ${escapeHtml(isEn() ? "Ambient Desk Clock" : "Ambient Masa Saati")}</span><span class="kbd-chip">#ambient</span></button>`;
+
         const adminBtn = typeof shellOpts.onAdmin === "function"
             ? `<button type="button" class="metro-btn-primary" style="width:100%;margin-top:10px;" onclick="SEB_SHELL._triggerAdmin()">${escapeHtml(t("adminBtn", "⚙ Yönetim Paneli"))}</button>`
             : "";
 
-        bEl.innerHTML = homeBtn + itemsHtml + adminBtn;
+        const favSection = `
+            <div class="metro-micro" style="margin:14px 0 7px;">★ ${escapeHtml(isEn() ? "Favorite Tools Bar" : "Favori Araçlar Çubuğu")}</div>
+            <button type="button" class="wp-choice-btn ${shellState.favBarOpen ? "active" : ""}" style="justify-content:space-between;" onclick="toggleFavBar()" aria-pressed="${shellState.favBarOpen ? "true" : "false"}">
+                <span style="font-size:0.82rem;font-weight:600;">${escapeHtml(isEn() ? "Show Top Favorites Bar" : "Üstte Favori Çubuğunu Göster")}</span>
+                <span class="source-badge">${escapeHtml(shellState.favBarOpen ? (isEn() ? "ON" : "AÇIK") : (isEn() ? "OFF" : "KAPALI"))}</span>
+            </button>
+            <div class="fav-picker-grid">
+                ${FAV_TOOLS_CATALOG.map(item => {
+                    const pinned = shellState.favTools.includes(item.id);
+                    const lbl = isEn() ? item.en : item.tr;
+                    return `<button type="button" class="fav-pick-btn${pinned ? " active" : ""}" onclick="toggleFavTool('${escapeHtml(item.id)}')" aria-pressed="${pinned ? "true" : "false"}">${escapeHtml(item.icon)} ${escapeHtml(lbl)}</button>`;
+                }).join("")}
+            </div>`;
+
+        bEl.innerHTML = homeBtn + ambientBtn + favSection + `<div class="metro-micro" style="margin:14px 0 7px;">${escapeHtml(isEn() ? "Sections" : "Bölümler")}</div>` + itemsHtml + adminBtn;
     }
 
     /* =================================================================
        MODAL & CTRL+K SEARCH CHARM (KAYITLI ARAMA KAYNAKLARI)
        ================================================================= */
     function closeModal() {
-        $("metro-modal-backdrop")?.classList.add("hidden");
+        const mb = $("metro-modal-backdrop");
+        mb?.classList.add("hidden");
         const box = $("metro-modal-body");
         if (box) {
             box.classList.remove("game-modal", "cinema-mode");
             box.innerHTML = "";
         }
+        focusTrap.deactivate(mb);
         shellOpts.onModalClose?.();
     }
 
@@ -769,6 +1191,57 @@
                 window.location.href = `index.html#${view}`;
             }
         };
+
+        registerSearchSource({
+            id: "smart-commands",
+            search(q) {
+                const norm = s => String(s || "")
+                    .toLocaleLowerCase("tr-TR")
+                    .replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u")
+                    .replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+                    .trim();
+                const qn = norm(q);
+                if (!qn) return [];
+                const cmds = [
+                    { keys: ["tema lale", "theme lale", "lale devri"], badge: "Komut", title: "🎨 Tema: Lale Devri (Osmanlı)", sub: "applyTheme('lale')", run: () => { closeModal(); applyTheme("lale", true); } },
+                    { keys: ["tema harmony", "theme harmony"], badge: "Komut", title: "🎨 Tema: Harmony (Win7 Mavi)", sub: "applyTheme('harmony')", run: () => { closeModal(); applyTheme("harmony", true); } },
+                    { keys: ["tema aurora", "theme aurora"], badge: "Komut", title: "🎨 Tema: Aurora (Zümrüt)", sub: "applyTheme('aurora')", run: () => { closeModal(); applyTheme("aurora", true); } },
+                    { keys: ["tema meadow", "theme meadow"], badge: "Komut", title: "🎨 Tema: Meadow (Doğa)", sub: "applyTheme('meadow')", run: () => { closeModal(); applyTheme("meadow", true); } },
+                    { keys: ["tema twilight", "theme twilight"], badge: "Komut", title: "🎨 Tema: Twilight (Akşam Aero)", sub: "applyTheme('twilight')", run: () => { closeModal(); applyTheme("twilight", true); } },
+                    { keys: ["tema gotik", "tema gothic", "theme gothic"], badge: "Komut", title: "🎨 Tema: Gotik (Blackletter)", sub: "applyTheme('gothic')", run: () => { closeModal(); applyTheme("gothic", true); } },
+                    { keys: ["ozel tema", "custom theme", "tema olustur"], badge: "Komut", title: "🎨 Özel Tema Oluşturucu (Custom Theme Maker)", sub: "Gradyan, saydamlık, bulanıklık, JSON", run: () => { closeModal(); openCustomThemeMaker(); } },
+                    { keys: ["yogunluk kompakt", "density compact", "kompakt"], badge: "Komut", title: "⊞ Yoğunluk: Kompakt", sub: "applyDensity('compact')", run: () => { closeModal(); applyDensity("compact", true); } },
+                    { keys: ["yogunluk otomatik", "density auto"], badge: "Komut", title: "⊞ Yoğunluk: Otomatik", sub: "applyDensity('auto')", run: () => { closeModal(); applyDensity("auto", true); } },
+                    { keys: ["yogunluk standart", "density standard"], badge: "Komut", title: "⊞ Yoğunluk: Standart", sub: "applyDensity('standard')", run: () => { closeModal(); applyDensity("standard", true); } },
+                    { keys: ["yogunluk genis", "density large"], badge: "Komut", title: "⊞ Yoğunluk: Geniş", sub: "applyDensity('large')", run: () => { closeModal(); applyDensity("large", true); } },
+                    {
+                        keys: ["oyun rastgele", "random game", "rastgele oyun"],
+                        badge: "Komut",
+                        title: "🎲 Rastgele Oyun Başlat",
+                        sub: "51 tarayıcı oyunundan rastgele birini aç",
+                        run: () => {
+                            closeModal();
+                            const games = getConfig().games || [];
+                            if (!games.length) { window.location.href = "games.html"; return; }
+                            const pick = games[Math.floor(Math.random() * games.length)];
+                            if (typeof window.openGamesHubPlayer === "function") window.openGamesHubPlayer(pick.id);
+                            else if (typeof window.openGameModal === "function") window.openGameModal(pick.id);
+                            else window.location.href = `games.html?play=${encodeURIComponent(pick.id)}`;
+                        }
+                    },
+                    { keys: ["git haberler", "go news", "haberler"], badge: "Komut", title: "📰 Git: Günlük Haberler (news.html)", sub: "Günlük Brifing Merkezi", run: () => { closeModal(); window.location.href = "news.html"; } },
+                    { keys: ["git araclar", "go tools", "araclar"], badge: "Komut", title: "🧰 Git: Tarayıcı Araçları (tools.html)", sub: "17 istemci tarafı araç", run: () => { closeModal(); window.location.href = "tools.html"; } },
+                    { keys: ["ambient", "masa saati"], badge: "Komut", title: "🕒 Ambient Masa Saati (#ambient)", sub: "Tam ekran saat & Pomodoro", run: () => { closeModal(); api._openAmbient(); } },
+                    { keys: ["lowend", "low-end", "dusuk guc", "performans"], badge: "Komut", title: "⚡ Low-End Performans Modunu Aç/Kapa", sub: shellState.lowEnd ? "Şu an AÇIK → Standart moda geç" : "Şu an KAPALI → Düşük güç modunu aç", run: () => { closeModal(); toggleLowEndMode(); } },
+                    { keys: ["terminal", "konsol", "cmd", "alt+t"], badge: "Komut", title: "⌨ İnteraktif Terminal Aç (Alt+T / ~)", sub: "help, neofetch, ls, open, theme, density", run: () => { closeModal(); openTerminal(); } },
+                    { keys: ["kilit", "lock", "lockscreen"], badge: "Komut", title: "🔒 Windows 8 Kilit Ekranını Aç", sub: "Yukarı kaydırmalı kilit ekranı", run: () => { closeModal(); openWin8LockScreen(); } },
+                    { keys: ["kisayol", "shortcuts", "yardim"], badge: "Komut", title: "⌨ Klavye Kısayol Kılavuzu (?)", sub: "Tüm klavye kısayollarını görüntüle", run: () => { closeModal(); openShortcutsModal(); } }
+                ];
+                return cmds
+                    .filter(c => c.keys.some(k => k.includes(qn) || qn.includes(k)))
+                    .map(c => ({ badge: c.badge, title: c.title, sub: c.sub, onSelect: c.run }));
+            }
+        });
 
         registerSearchSource({
             id: "games",
@@ -811,10 +1284,10 @@
         registerSearchSource({
             id: "blog",
             search(q) {
-                const posts = getConfig().blogPosts || [];
+                const posts = (getConfig().blogPosts || []).filter(isBlogPostPublic);
                 const out = [];
                 for (const b of posts) {
-                    if (`${b.title} ${b.excerpt} ${b.category}`.toLowerCase().includes(q)) {
+                    if (`${b.title} ${b.excerpt} ${b.category} ${b.seriesId || ""}`.toLowerCase().includes(q)) {
                         out.push({
                             badge: "Blog",
                             title: b.title,
@@ -828,6 +1301,25 @@
                     }
                 }
                 return out;
+            }
+        });
+
+        registerSearchSource({
+            id: "ambient",
+            search(q) {
+                const qTr = q.toLocaleLowerCase("tr-TR");
+                if ("ambient masa saati desk clock pomodoro oled ekran".includes(qTr) || qTr.includes("ambient") || qTr.includes("pomodoro") || qTr.includes("saat")) {
+                    return [{
+                        badge: "Ambient",
+                        title: isEn() ? "🕒 Ambient Desk Clock Mode (#ambient)" : "🕒 Ambient Masa Saati Modu (#ambient)",
+                        sub: isEn() ? "Fullscreen Clock · Kayseri Weather · Pomodoro · Daily Headlines" : "Tam Ekran Saat · Kayseri Hava · Pomodoro · Günün Başlıkları",
+                        onSelect: () => {
+                            closeModal();
+                            api._openAmbient();
+                        }
+                    }];
+                }
+                return [];
             }
         });
 
@@ -921,6 +1413,115 @@
         });
 
         registerSearchSource({
+            id: "lab",
+            search(q) {
+                const qTr = q.toLocaleLowerCase("tr-TR");
+                const out = [];
+                const hwHay = "donanım donanim hwtest ekran piksel ölü olu hz ghosting klavye nkro fare mouse polling çift cift ses audio stereo frekans gamepad kol drift titreşim titresim";
+                if (hwHay.includes(qTr) || qTr.includes("hwtest") || qTr.includes("piksel") || qTr.includes("polling") || qTr.includes("gamepad") || qTr.includes("nkro")) {
+                    out.push({
+                        badge: isEn() ? "HW Lab" : "Donanım Lab",
+                        title: isEn() ? "🖥 Hardware Test Lab (#hwtest)" : "🖥 Donanım Test Laboratuvarı (#hwtest)",
+                        sub: isEn() ? "Display Pixel/Hz/Ghosting · Keyboard NKRO · Mouse Polling · Audio & Gamepad" : "Ekran Piksel/Hz/Ghosting · Klavye NKRO · Fare Polling · Ses & Gamepad",
+                        onSelect: () => goView("hwtest")
+                    });
+                }
+                const cadHay = "atölye atolye cadlab sac metal s235 304 316 paslanmaz alüminyum aluminyum büküm bukum kalıp kalip k-faktörü kesim maliyet metrik vida matkap m3 m24 dxf stl 3d";
+                if (cadHay.includes(qTr) || qTr.includes("cad") || qTr.includes("dxf") || qTr.includes("stl") || qTr.includes("sac") || qTr.includes("matkap") || qTr.includes("büküm")) {
+                    out.push({
+                        badge: isEn() ? "CAD Lab" : "Atölye & CAD",
+                        title: isEn() ? "📐 Workshop, Sheet Metal & CAD (#cadlab)" : "📐 Atölye, Sac Metal & CAD (#cadlab)",
+                        sub: isEn() ? "Plate Weight · V-Die/K-Factor · Cut Cost · M3-M24 Table · DXF/STL Viewer" : "Sac Ağırlığı · V-Kalıp/K-Faktörü · Kesim Maliyeti · M3-M24 · DXF/STL",
+                        onSelect: () => goView("cadlab")
+                    });
+                }
+                return out;
+            }
+        });
+
+        registerSearchSource({
+            id: "tools",
+            search(q) {
+                const qTr = q.toLocaleLowerCase("tr-TR");
+                const catalog = [
+                    { id: "html-pdf",      icon: "📄", tr: "HTML → PDF",                  en: "HTML → PDF",                  kw: "html pdf print html2pdf jspdf sandbox vektörel belge" },
+                    { id: "json-pdf",      icon: "🧾", tr: "JSON Doğrulayıcı & PDF",      en: "JSON Validator & PDF",        kw: "json dogrula bicimlendir format minify pdf jspdf" },
+                    { id: "md-pdf",        icon: "📝", tr: "Markdown → PDF",              en: "Markdown → PDF",              kw: "markdown md marked pdf html2pdf onizleme" },
+                    { id: "pdf-edit",      icon: "📑", tr: "PDF Birleştir / Böl / Döndür", en: "PDF Merge / Split / Rotate", kw: "pdf birlestir bol sil dondur pdflib sayfa merge split rotate" },
+                    { id: "pdf-extract",   icon: "🔍", tr: "PDF → PNG/JPG & Metin / OCR", en: "PDF → Image & Text / OCR",    kw: "pdf png jpg metin ocr tesseract turkce pdfjs" },
+                    { id: "sheet-convert", icon: "📊", tr: "Excel/CSV ↔ JSON/HTML/MD",    en: "Excel/CSV ↔ JSON/HTML/MD",    kw: "excel xlsx xls csv json html markdown tablo sheetjs" },
+                    { id: "csv-chart",     icon: "📈", tr: "CSV → Grafik PNG",            en: "CSV → Chart PNG",             kw: "csv grafik chart chartjs cizgi sutun bar line png" },
+                    { id: "img-to-pdf",    icon: "🖼", tr: "Çoklu Görsel → Tek PDF",      en: "Multi-Image → Single PDF",    kw: "gorsel resim foto coklu pdf jspdf" },
+                    { id: "img-batch",     icon: "🗜", tr: "Toplu Görsel Sıkıştırıcı",    en: "Batch Image Compressor",      kw: "gorsel sikistir boyut format webp jpg png canvas toplu" },
+                    { id: "favicon-gen",   icon: "⭐", tr: "Favicon.ico + PNG Seti",      en: "Favicon.ico + PNG Set",       kw: "favicon ico logo png apple touch manifest zip" },
+                    { id: "svg-tool",      icon: "✒", tr: "SVG ↔ PNG / JSX & Temizle",   en: "SVG ↔ PNG / JSX & Cleaner",   kw: "svg png jsx react temizle vektor" },
+                    { id: "exif-clean",    icon: "🧭", tr: "EXIF / GPS Oku & Temizle",    en: "EXIF / GPS Reader & Stripper", kw: "exif gps konum metadata temizle canvas kamera" },
+                    { id: "zip-tool",      icon: "📦", tr: "Toplu .zip Paketle & Listele", en: "Batch .zip Pack & Inspect",  kw: "zip arsiv paketle listele cikar jszip" },
+                    { id: "qr-barcode",    icon: "🏁", tr: "QR Kod & Barkod (EAN/128)",   en: "QR Code & Barcode",           kw: "qr kod barkod barcode ean13 code128 jsbarcode png svg" },
+                    { id: "latex-render",  icon: "∑",  tr: "LaTeX → PNG / SVG",           en: "LaTeX → PNG / SVG",           kw: "latex katex matematik formul denklem png svg" },
+                    { id: "tr-text",       icon: "🇹🇷", tr: "Türkçe tr-TR Metin Temizleyici", en: "Turkish tr-TR Text Cleaner", kw: "turkce tr-tr metin temizle tekrar slug kelime okuma suresi buyuk kucuk harf" },
+                    { id: "diff-checker",  icon: "⚖",  tr: "Yan Yana Renkli Diff Checker", en: "Side-by-Side Diff Checker",  kw: "diff karsilastir fark yan yana renkli kod" }
+                ];
+                const out = [];
+                for (const item of catalog) {
+                    const hay = `${item.id} ${item.tr} ${item.en} ${item.kw} araçlar araclar tools`.toLocaleLowerCase("tr-TR");
+                    if (hay.includes(qTr)) {
+                        out.push({
+                            badge: isEn() ? "Tools" : "Araçlar",
+                            title: `${item.icon} ${isEn() ? item.en : item.tr}`,
+                            sub: `tools.html?tool=${item.id}`,
+                            onSelect: () => {
+                                closeModal();
+                                if (typeof window.openToolById === "function") window.openToolById(item.id);
+                                else window.location.href = `tools.html?tool=${encodeURIComponent(item.id)}`;
+                            }
+                        });
+                    }
+                }
+                return out;
+            }
+        });
+
+        registerSearchSource({
+            id: "releases-indie",
+            search(q) {
+                const qTr = q.toLocaleLowerCase("tr-TR");
+                const out = [];
+                const rels = getConfig().githubReleases || [];
+                if (rels.length) {
+                    for (const r of rels) {
+                        const hay = `${r.title} ${r.repo} ${r.platform || ""} ${r.summary || ""} release sürüm exe apk`.toLocaleLowerCase("tr-TR");
+                        if (hay.includes(qTr)) {
+                            out.push({
+                                badge: isEn() ? "Release" : "Sürüm",
+                                title: `📦 ${r.title}`,
+                                sub: `${r.repo} · ${r.platform || "GitHub Release"}`,
+                                onSelect: () => goView("releases")
+                            });
+                        }
+                    }
+                }
+                if ("now indie web til yer imleri bookmarks 88x31 changelog medya raf".includes(qTr) || qTr.includes("now") || qTr.includes("til") || qTr.includes("changelog")) {
+                    out.push({
+                        badge: "Indie Web",
+                        title: isEn() ? "🧭 /now, TIL & Indie Web Shelf" : "🧭 /now, TIL & Indie Web Rafı",
+                        sub: "now.html · /now, TIL, Bookmarks, 88x31, Changelog",
+                        onSelect: () => { closeModal(); window.location.href = "now.html"; }
+                    });
+                }
+                if ("cv özgeçmiş ozgecmis resume pdf yazdır yazdir".includes(qTr) || qTr.includes("cv") || qTr.includes("resume") || qTr.includes("özgeçmiş")) {
+                    out.push({
+                        badge: "CV / PDF",
+                        title: isEn() ? "📄 Printable Resume (CV — A4 PDF)" : "📄 Yazdırılabilir Özgeçmiş (CV — A4 PDF)",
+                        sub: "cv.html · Metro UI & @media print A4",
+                        onSelect: () => { closeModal(); window.location.href = "cv.html"; }
+                    });
+                }
+                return out;
+            }
+        });
+
+        registerSearchSource({
             id: "hadis",
             search(q) {
                 const out = [];
@@ -966,7 +1567,9 @@
         const box = $("metro-modal-body");
         if (!box) return;
         box.classList.remove("game-modal", "cinema-mode");
-        $("metro-modal-backdrop")?.classList.remove("hidden");
+        const mb = $("metro-modal-backdrop");
+        mb?.classList.remove("hidden");
+        focusTrap.activate(mb);
         box.innerHTML = `
             <div class="row-between" style="margin-bottom:12px;">
                 <div class="row-center">
@@ -975,8 +1578,9 @@
                 </div>
                 <button type="button" class="win-circle-btn sm" onclick="closeMetroModal()">✕</button>
             </div>
-            <input type="search" id="global-search-input" class="metro-input" placeholder="${escapeHtml(t("searchPlaceholder", "Ara..."))}" value="${escapeHtml(shellState.searchQuery)}" oninput="SEB_SHELL._onSearchInput(this.value)" autofocus>
-            <div id="global-search-results" style="margin-top:14px;"></div>`;
+            <input type="search" id="global-search-input" class="metro-input" placeholder="${escapeHtml(t("searchPlaceholder", "Ara veya komut yaz: tema lale, yogunluk kompakt, oyun rastgele, lowend..."))}" value="${escapeHtml(shellState.searchQuery)}" oninput="SEB_SHELL._onSearchInput(this.value)" onkeydown="if(event.key==='Enter'&&SEB_SHELL._hasSearchHits()){event.preventDefault();SEB_SHELL._pickSearchHit(0);}" autofocus>
+            <div class="mono-sm" style="opacity:0.65;margin-top:6px;">${escapeHtml(isEn() ? "Smart commands: tema lale · yogunluk kompakt · oyun rastgele · git haberler · git araclar · ambient · lowend" : "Akıllı komutlar: tema lale · yogunluk kompakt · oyun rastgele · git haberler · git araclar · ambient · lowend")}</div>
+            <div id="global-search-results" style="margin-top:12px;"></div>`;
         renderSearchResults();
         setTimeout(() => $("global-search-input")?.focus(), 20);
     }
@@ -989,10 +1593,13 @@
         if (!q) {
             const jumps = [
                 { icon: "📰", label: isEn() ? "news & briefing" : "günlük haberler", view: "news" },
+                { icon: "🧰", label: isEn() ? "tools (17)" : "araçlar (17)", view: "tools" },
                 { icon: "🎮", label: `${t("navGames", "oyunlar")} (${(getConfig().games || []).length})`, view: "games" },
                 { icon: "⬇",  label: t("navToolkit", "format & iso"), view: "toolkit" },
                 { icon: "📱", label: t("navAndroid", "android & adb"), view: "android" },
-                { icon: "⚡", label: t("navEv", "ev şarj"), view: "evcharge" }
+                { icon: "⚡", label: t("navEv", "ev şarj"), view: "evcharge" },
+                { icon: "🖥", label: isEn() ? "hardware lab" : "donanım lab", view: "hwtest" },
+                { icon: "📐", label: isEn() ? "workshop & cad" : "atölye & cad", view: "cadlab" }
             ];
             slot.innerHTML = `
                 <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(t("quickJumps", "Hızlı Erişim"))}</div>
@@ -1072,28 +1679,59 @@
             if (e.key === "seb_visual_theme" && e.newValue) applyTheme(e.newValue, false);
             if (e.key === "seb_metro_accent" && e.newValue) applyAccent(e.newValue, false);
             if (e.key === "seb_low_end_mode" && e.newValue !== null) setLowEndMode(e.newValue === "1", false);
+            if (e.key === "seb_high_contrast" && e.newValue !== null) setHighContrast(e.newValue === "1", false);
+            if (e.key === "seb_fav_bar_enabled" && e.newValue !== null) setFavBarOpen(e.newValue === "1", false);
+            if (e.key === "seb_fav_tools") { loadFavTools(); renderFavToolsBar(); }
             if (e.key === "seb_tile_density" && e.newValue) applyDensity(e.newValue, false);
             if (e.key === "seb_metro_config_v1") shellOpts.onStorageConfig?.();
         });
 
         document.addEventListener("keydown", e => {
+            if (shellState.bsodOpen) {
+                e.preventDefault();
+                closeFakeBsod();
+                return;
+            }
+            focusTrap.handleTab(e);
             const key = e.key.toLowerCase();
+            const typing = isTypingTarget(e.target);
+
+            if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                trackKonamiKey(e.key);
+            }
+
             if ((e.ctrlKey || e.metaKey) && key === "k") {
                 e.preventDefault();
                 openSearchCharm();
             } else if (e.altKey && key === "c") {
                 e.preventDefault();
                 shellState.charmsOpen ? closeCharms() : openCharms("theme");
+            } else if (e.altKey && key === "t") {
+                e.preventDefault();
+                shellState.terminalOpen ? closeTerminal() : openTerminal();
             } else if (e.altKey && key === "a" && typeof shellOpts.onAdmin === "function") {
                 e.preventDefault();
                 shellOpts.onAdmin();
+            } else if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey && (e.key === "~" || e.key === "`")) {
+                e.preventDefault();
+                shellState.terminalOpen ? closeTerminal() : openTerminal();
+            } else if (!typing && !e.ctrlKey && !e.altKey && !e.metaKey && e.key === "?") {
+                e.preventDefault();
+                openShortcutsModal();
             } else if (e.key === "Escape") {
+                if (shellState.terminalOpen) { closeTerminal(); return; }
                 const mb = $("metro-modal-backdrop");
                 if (mb && !mb.classList.contains("hidden")) closeModal();
                 else if (shellState.charmsOpen) closeCharms();
                 else shellOpts.onEscape?.();
             }
         });
+
+        document.addEventListener("click", e => {
+            if (!shellState.aeroSounds || shellState.lowEnd) return;
+            const target = e.target?.closest?.("button, a, .metro-tile, .pivot-tab, .wp-choice-btn, .filter-pill");
+            if (target) playAeroClick();
+        }, { passive: true });
     }
 
     function init(options = {}) {
@@ -1119,17 +1757,886 @@
             (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
             (navigator.deviceMemory && navigator.deviceMemory <= 4);
         setLowEndMode(savedLow === "1" || savedLow === "0" ? savedLow === "1" : Boolean(autoLow), false);
+        setHighContrast(store.get("seb_high_contrast") === "1", false);
+        setAeroSounds(store.get("seb_aero_sounds") === "1", false);
+        setDroplets(store.get("seb_droplets_enabled") === "1", false);
+        shellState.lockScreenEnabled = store.get("seb_lockscreen_enabled") === "1";
+        loadSavedCustomTheme();
+        loadFavTools();
+        setFavBarOpen(store.get("seb_fav_bar_enabled") === "1", false);
 
         applyLanguage(shellState.lang, false);
+        focusTrap.observeKnownModals();
+        initMobileStartSwipe();
+        initYtmCoverPreview();
+        initAnalytics();
+        initPwaServiceWorker();
+        if (shellState.lockScreenEnabled && !sessionStorage.getItem("seb_lock_dismissed")) {
+            openWin8LockScreen();
+        }
         bindGlobalEvents();
         shellState.initialized = true;
         return window.SEB_SHELL;
+    }
+
+    /* =================================================================
+       TARAYICI İÇİ "SESLİ DİNLE" MİNİ OYNATICISI (WEB SPEECH API)
+       ================================================================= */
+    const ttsEngine = {
+        sections: [],
+        idx: 0,
+        rate: Number(store.get("seb_tts_rate", "1")) || 1,
+        voiceUri: store.get("seb_tts_voice", "") || "",
+        playing: false,
+        paused: false,
+        mountId: null,
+        voicesLoaded: false,
+
+        isSupported() {
+            return typeof window !== "undefined" &&
+                "speechSynthesis" in window &&
+                typeof window.SpeechSynthesisUtterance !== "undefined";
+        },
+
+        getVoices() {
+            if (!this.isSupported()) return [];
+            const all = window.speechSynthesis.getVoices() || [];
+            const trVoices = all.filter(v => /^tr\b/i.test(v.lang || ""));
+            const otherVoices = all.filter(v => !/^tr\b/i.test(v.lang || ""));
+            return [...trVoices, ...otherVoices];
+        },
+
+        pickVoice() {
+            const list = this.getVoices();
+            if (!list.length) return null;
+            if (this.voiceUri) {
+                const saved = list.find(v => v.voiceURI === this.voiceUri);
+                if (saved) return saved;
+            }
+            const trExact = list.find(v => /^tr[-_]TR$/i.test(v.lang || ""));
+            const trAny = list.find(v => /^tr\b/i.test(v.lang || ""));
+            return trExact || trAny || list[0];
+        },
+
+        mount(mountId, sections) {
+            this.stop(false);
+            this.mountId = mountId;
+            this.sections = (Array.isArray(sections) ? sections : [])
+                .map(s => ({
+                    label: String(s?.label || "").trim(),
+                    text: String(s?.text || "").replace(/\s+/g, " ").trim()
+                }))
+                .filter(s => s.text.length > 0);
+            this.idx = 0;
+
+            if (this.isSupported() && !this.voicesLoaded) {
+                this.voicesLoaded = true;
+                try {
+                    window.speechSynthesis.getVoices();
+                    window.speechSynthesis.addEventListener?.("voiceschanged", () => this.render());
+                } catch {}
+            }
+            this.render();
+        },
+
+        render() {
+            if (!this.mountId) return;
+            const host = $(this.mountId);
+            if (!host) return;
+            if (!this.isSupported() || !this.sections.length) {
+                host.innerHTML = "";
+                host.classList.add("hidden");
+                return;
+            }
+            host.classList.remove("hidden");
+            const en = isEn();
+            const voices = this.getVoices();
+            const activeVoice = this.pickVoice();
+            const curSec = this.sections[this.idx] || this.sections[0];
+            const rates = [0.8, 1, 1.2, 1.5];
+
+            const voiceOpts = voices.length
+                ? voices.slice(0, 24).map(v => {
+                    const sel = activeVoice && v.voiceURI === activeVoice.voiceURI ? "selected" : "";
+                    return `<option value="${escapeHtml(v.voiceURI)}" ${sel}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`;
+                }).join("")
+                : `<option value="">${escapeHtml(en ? "Default (tr-TR)" : "Varsayılan (tr-TR)")}</option>`;
+
+            const playLbl = this.playing && !this.paused
+                ? (en ? "⏸ Pause" : "⏸ Duraklat")
+                : (this.paused ? (en ? "▶ Resume" : "▶ Devam") : (en ? "▶ Listen" : "▶ Sesli Dinle"));
+
+            host.innerHTML = `
+                <div class="tts-mini-bar" role="region" aria-label="${escapeHtml(en ? "Read Aloud Player" : "Sesli Dinle Oynatıcısı")}">
+                    <div class="tts-mini-top">
+                        <div class="row-center" style="gap:6px;flex-wrap:wrap;">
+                            <span class="metro-micro" style="color:var(--accent-light);">🔊 ${escapeHtml(en ? "LISTEN" : "SESLİ DİNLE")}</span>
+                            <button type="button" class="metro-btn-primary tts-btn" onclick="SEB_SHELL.tts.togglePlay()">${escapeHtml(playLbl)}</button>
+                            <button type="button" class="metro-flat-btn xs" onclick="SEB_SHELL.tts.stop(true)" ${!this.playing && !this.paused ? "disabled" : ""}>⏹ ${escapeHtml(en ? "Stop" : "Durdur")}</button>
+                            <button type="button" class="metro-flat-btn xs" onclick="SEB_SHELL.tts.step(-1)" ${this.idx <= 0 ? "disabled" : ""} title="${escapeHtml(en ? "Previous section" : "Önceki bölüm")}">⏮</button>
+                            <button type="button" class="metro-flat-btn xs" onclick="SEB_SHELL.tts.step(1)" ${this.idx >= this.sections.length - 1 ? "disabled" : ""} title="${escapeHtml(en ? "Next section" : "Sonraki bölüm")}">⏭</button>
+                        </div>
+                        <div class="row-center" style="gap:6px;flex-wrap:wrap;">
+                            <select class="metro-select tts-select" aria-label="${escapeHtml(en ? "Speed" : "Okuma hızı")}" onchange="SEB_SHELL.tts.setRate(this.value)">
+                                ${rates.map(r => `<option value="${r}" ${Math.abs(this.rate - r) < 0.05 ? "selected" : ""}>${r.toFixed(1)}x</option>`).join("")}
+                            </select>
+                            <select class="metro-select tts-select tts-voice-select" aria-label="${escapeHtml(en ? "Voice" : "Ses seçimi")}" onchange="SEB_SHELL.tts.setVoice(this.value)">
+                                ${voiceOpts}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="tts-mini-meta mono-sm">
+                        <span>${escapeHtml(en ? "Section" : "Bölüm")} ${this.idx + 1}/${this.sections.length}${curSec?.label ? " · " + escapeHtml(curSec.label) : ""}</span>
+                        <span style="opacity:0.75;">${this.playing ? (this.paused ? (en ? "Paused" : "Duraklatıldı") : (en ? "Reading..." : "Okunuyor...")) : (en ? "Ready" : "Hazır")}</span>
+                    </div>
+                </div>`;
+        },
+
+        speakCurrent() {
+            if (!this.isSupported() || !this.sections.length) return;
+            try { window.speechSynthesis.cancel(); } catch {}
+            const sec = this.sections[this.idx];
+            if (!sec) { this.stop(true); return; }
+
+            const utter = new SpeechSynthesisUtterance(sec.text);
+            const voice = this.pickVoice();
+            if (voice) utter.voice = voice;
+            utter.lang = voice?.lang || "tr-TR";
+            utter.rate = Math.min(1.5, Math.max(0.8, Number(this.rate) || 1));
+
+            const myIdx = this.idx;
+            utter.onend = () => {
+                if (!this.playing || this.idx !== myIdx) return;
+                if (this.idx + 1 < this.sections.length) {
+                    this.idx++;
+                    this.speakCurrent();
+                } else {
+                    this.playing = false;
+                    this.paused = false;
+                    this.idx = 0;
+                    this.render();
+                }
+            };
+            utter.onerror = () => {
+                this.playing = false;
+                this.paused = false;
+                this.render();
+            };
+
+            this.playing = true;
+            this.paused = false;
+            window.speechSynthesis.speak(utter);
+            this.render();
+        },
+
+        togglePlay() {
+            if (!this.isSupported() || !this.sections.length) return;
+            if (this.playing && !this.paused) {
+                try { window.speechSynthesis.pause(); } catch {}
+                this.paused = true;
+                this.render();
+            } else if (this.playing && this.paused) {
+                try { window.speechSynthesis.resume(); } catch {}
+                this.paused = false;
+                this.render();
+            } else {
+                this.speakCurrent();
+            }
+        },
+
+        stop(rerender = true) {
+            this.playing = false;
+            this.paused = false;
+            if (this.isSupported()) {
+                try { window.speechSynthesis.cancel(); } catch {}
+            }
+            if (rerender) this.render();
+        },
+
+        step(delta) {
+            if (!this.sections.length) return;
+            const next = Math.max(0, Math.min(this.sections.length - 1, this.idx + Number(delta || 0)));
+            if (next === this.idx) return;
+            this.idx = next;
+            if (this.playing) this.speakCurrent();
+            else this.render();
+        },
+
+        setRate(val) {
+            const num = Math.min(1.5, Math.max(0.8, Number(val) || 1));
+            this.rate = num;
+            store.set("seb_tts_rate", String(num));
+            if (this.playing && !this.paused) this.speakCurrent();
+            else this.render();
+        },
+
+        setVoice(uri) {
+            this.voiceUri = String(uri || "");
+            store.set("seb_tts_voice", this.voiceUri);
+            if (this.playing && !this.paused) this.speakCurrent();
+            else this.render();
+        }
+    };
+
+    window.addEventListener("beforeunload", () => ttsEngine.stop(false));
+
+    /* =================================================================
+       FAZ 6 + 12B: TERMİNAL (Alt+T / ~), KONAMİ BSOD, KISAYOLLAR (?),
+       AERO SES, SU DAMLASI, WIN8 KİLİT EKRANI, ÖZEL TEMA & PWA SW
+       ================================================================= */
+    function isTypingTarget(el) {
+        if (!el) return false;
+        const tag = (el.tagName || "").toUpperCase();
+        return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(el.isContentEditable);
+    }
+
+    // --- Web Audio Aero Tıklama Sesleri (Varsayılan Kapalı, Low-End'de Otomatik Kapalı) ---
+    let aeroAudioCtx = null;
+    function playAeroClick() {
+        if (!shellState.aeroSounds || shellState.lowEnd) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!aeroAudioCtx) aeroAudioCtx = new Ctx();
+            if (aeroAudioCtx.state === "suspended") aeroAudioCtx.resume().catch(() => {});
+            const now = aeroAudioCtx.currentTime;
+            const osc = aeroAudioCtx.createOscillator();
+            const gain = aeroAudioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(920, now);
+            osc.frequency.exponentialRampToValueAtTime(480, now + 0.032);
+            gain.gain.setValueAtTime(0.045, now);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.036);
+            osc.connect(gain);
+            gain.connect(aeroAudioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.04);
+        } catch {}
+    }
+
+    function setAeroSounds(enabled, notify = true) {
+        shellState.aeroSounds = Boolean(enabled);
+        store.set("seb_aero_sounds", shellState.aeroSounds ? "1" : "0");
+        if (shellState.charmsOpen) renderCharmsPane();
+        if (notify) {
+            if (shellState.lowEnd && shellState.aeroSounds) {
+                showToast(isEn() ? "Aero sounds saved, but auto-muted in Low-End mode." : "Aero sesleri kaydedildi ancak Low-End modunda otomatik kapalı.");
+            } else {
+                showToast(shellState.aeroSounds
+                    ? (isEn() ? "Aero click sounds enabled." : "Aero tıklama sesleri açıldı.")
+                    : (isEn() ? "Aero click sounds disabled." : "Aero tıklama sesleri kapatıldı."));
+            }
+        }
+    }
+    const toggleAeroSounds = () => setAeroSounds(!shellState.aeroSounds, true);
+
+    // --- Cam / Su Damlası Katmanı ---
+    function setDroplets(enabled, notify = true) {
+        shellState.droplets = Boolean(enabled);
+        document.body.classList.toggle("aero-droplets-on", shellState.droplets);
+        store.set("seb_droplets_enabled", shellState.droplets ? "1" : "0");
+        if (shellState.charmsOpen) renderCharmsPane();
+        if (notify) {
+            showToast(shellState.droplets
+                ? (isEn() ? "Aero glass droplets enabled." : "Cam / su damlası katmanı açıldı.")
+                : (isEn() ? "Aero glass droplets disabled." : "Cam / su damlası katmanı kapatıldı."));
+        }
+    }
+    const toggleDroplets = () => setDroplets(!shellState.droplets, true);
+
+    // --- İsteğe Bağlı Yukarı Kaydırmalı Windows 8 Kilit Ekranı ---
+    function toggleLockScreenSetting() {
+        shellState.lockScreenEnabled = !shellState.lockScreenEnabled;
+        store.set("seb_lockscreen_enabled", shellState.lockScreenEnabled ? "1" : "0");
+        if (!shellState.lockScreenEnabled) sessionStorage.removeItem("seb_lock_dismissed");
+        if (shellState.charmsOpen) renderCharmsPane();
+        showToast(shellState.lockScreenEnabled
+            ? (isEn() ? "Win8 Lock Screen enabled on load." : "Açılışta Win8 Kilit Ekranı açıldı.")
+            : (isEn() ? "Win8 Lock Screen disabled." : "Açılışta Win8 Kilit Ekranı kapatıldı."));
+    }
+
+    let lockClockTimer = null;
+    function updateLockScreenClock() {
+        const hmEl = $("win8-lock-hm"), dateEl = $("win8-lock-date"), wEl = $("win8-lock-weather");
+        if (!hmEl) return;
+        const now = new Date();
+        try {
+            hmEl.textContent = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+            const dStr = new Intl.DateTimeFormat(isEn() ? "en-US" : "tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long" }).format(now);
+            if (dateEl) dateEl.textContent = dStr.charAt(0).toUpperCase() + dStr.slice(1);
+        } catch {
+            hmEl.textContent = now.toTimeString().slice(0, 5);
+        }
+        if (wEl) {
+            const pill = $("weather-pill-text")?.textContent;
+            wEl.textContent = pill || (isEn() ? "Kayseri · Metro Shell" : "Kayseri · Metro Kabuğu");
+        }
+    }
+
+    function openWin8LockScreen() {
+        if ($("win8-lockscreen")) return;
+        const el = document.createElement("div");
+        el.id = "win8-lockscreen";
+        el.className = "win8-lockscreen";
+        el.setAttribute("role", "dialog");
+        el.setAttribute("aria-modal", "true");
+        el.setAttribute("aria-label", isEn() ? "Windows 8 Lock Screen" : "Windows 8 Kilit Ekranı");
+        el.innerHTML = `
+            <div class="win8-lock-bg"></div>
+            <div class="win8-lock-content">
+                <div class="win8-lock-top">
+                    <span class="source-badge">sabanefebenzil.dev</span>
+                    <span class="mono-sm" style="opacity:0.78;">Windows 8 Metro Lock</span>
+                </div>
+                <div class="win8-lock-bottom">
+                    <div class="win8-lock-hm" id="win8-lock-hm">--:--</div>
+                    <div class="win8-lock-date" id="win8-lock-date"></div>
+                    <div class="win8-lock-meta">
+                        <span id="win8-lock-weather">Kayseri</span>
+                        <span>·</span>
+                        <span>${escapeHtml(isEn() ? "Swipe up, click, or press Space to unlock" : "Kilidi açmak için yukarı kaydır, tıkla veya Boşluk'a bas")}</span>
+                    </div>
+                </div>
+                <div class="win8-lock-hint" aria-hidden="true">⌃</div>
+            </div>`;
+        document.body.appendChild(el);
+        updateLockScreenClock();
+        clearInterval(lockClockTimer);
+        lockClockTimer = setInterval(updateLockScreenClock, 1000);
+
+        let startY = null, dragging = false;
+        const dismiss = () => closeWin8LockScreen();
+        el.addEventListener("pointerdown", e => { startY = e.clientY; dragging = true; el.style.transition = "none"; });
+        el.addEventListener("pointermove", e => {
+            if (!dragging || startY === null) return;
+            const dy = e.clientY - startY;
+            if (dy < 0) el.style.transform = `translateY(${dy}px)`;
+        });
+        el.addEventListener("pointerup", e => {
+            if (!dragging) return;
+            const dy = e.clientY - (startY ?? e.clientY);
+            dragging = false; startY = null;
+            el.style.transition = "";
+            if (dy < -70 || Math.abs(dy) < 10) dismiss();
+            else el.style.transform = "";
+        });
+        const onKey = e => {
+            if (!$("win8-lockscreen")) { document.removeEventListener("keydown", onKey); return; }
+            if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp" || e.key === "Escape") {
+                e.preventDefault();
+                document.removeEventListener("keydown", onKey);
+                dismiss();
+            }
+        };
+        document.addEventListener("keydown", onKey);
+    }
+
+    function closeWin8LockScreen() {
+        const el = $("win8-lockscreen");
+        clearInterval(lockClockTimer);
+        try { sessionStorage.setItem("seb_lock_dismissed", "1"); } catch {}
+        if (!el) return;
+        if (shellState.lowEnd) { el.remove(); return; }
+        el.classList.add("unlocking");
+        setTimeout(() => el.remove(), 380);
+    }
+
+    // --- Konami Kodu (↑ ↑ ↓ ↓ ← → ← → B A) → Sahte Windows 8 BSOD ---
+    const KONAMI_SEQ = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
+    let konamiIdx = 0;
+    let bsodTimer = null;
+
+    function trackKonamiKey(rawKey) {
+        const k = String(rawKey || "").toLowerCase();
+        if (k === KONAMI_SEQ[konamiIdx]) {
+            konamiIdx++;
+            if (konamiIdx === KONAMI_SEQ.length) {
+                konamiIdx = 0;
+                openFakeBsod();
+            }
+        } else {
+            konamiIdx = k === KONAMI_SEQ[0] ? 1 : 0;
+        }
+    }
+
+    function openFakeBsod() {
+        if ($("win8-bsod")) return;
+        shellState.bsodOpen = true;
+        const el = document.createElement("div");
+        el.id = "win8-bsod";
+        el.className = "win8-bsod";
+        el.setAttribute("role", "alertdialog");
+        el.setAttribute("aria-modal", "true");
+        el.innerHTML = `
+            <div class="win8-bsod-inner">
+                <div class="win8-bsod-face">:(</div>
+                <p class="win8-bsod-msg">${escapeHtml(isEn()
+                    ? "Your Metro UI ran into too much Frutiger Aero nostalgia and needs to chill for a second. We're just collecting some Tame Impala vibes, and then we'll resume."
+                    : "Metro arayüzünüz aşırı dozda Frutiger Aero ve Windows 8 nostaljisi ile karşılaştı. Kayseri hava verileri ve Tame Impala ritimleri toplanıyor, hemen ardından devam edebilirsiniz.")}</p>
+                <div class="win8-bsod-pct"><span id="win8-bsod-num">0</span>% ${escapeHtml(isEn() ? "complete" : "tamamlandı")}</div>
+                <div class="win8-bsod-foot">
+                    <div class="win8-bsod-qr" aria-hidden="true"></div>
+                    <div class="win8-bsod-codes">
+                        <div>${escapeHtml(isEn() ? "For more information about this Easter Egg, press any key or click anywhere." : "Bu esprili ekranı kapatmak için herhangi bir tuşa basın veya ekrana tıklayın.")}</div>
+                        <div style="margin-top:8px;opacity:0.88;">Stop code: <strong>METRO_KONAMI_OVERCLOCK_0x8B580</strong></div>
+                        <div style="opacity:0.76;">What failed: <code>frutiger_aero_gloss.sys</code></div>
+                    </div>
+                </div>
+            </div>`;
+        el.addEventListener("click", closeFakeBsod);
+        document.body.appendChild(el);
+        let pct = 0;
+        clearInterval(bsodTimer);
+        bsodTimer = setInterval(() => {
+            pct = Math.min(100, pct + Math.floor(7 + Math.random() * 14));
+            if ($("win8-bsod-num")) $("win8-bsod-num").textContent = String(pct);
+            if (pct >= 100) clearInterval(bsodTimer);
+        }, 420);
+    }
+
+    function closeFakeBsod() {
+        shellState.bsodOpen = false;
+        clearInterval(bsodTimer);
+        $("win8-bsod")?.remove();
+    }
+
+    // --- İnteraktif Terminal (Alt+T veya input dışındayken ~) ---
+    const termHistory = [];
+    let termHistIdx = -1;
+
+    function openTerminal() {
+        closeCharms();
+        let wrap = $("seb-terminal-backdrop");
+        if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.id = "seb-terminal-backdrop";
+            wrap.className = "seb-terminal-backdrop";
+            wrap.addEventListener("click", e => { if (e.target === wrap) closeTerminal(); });
+            wrap.innerHTML = `
+                <div class="seb-terminal-win" role="dialog" aria-modal="true" aria-label="Metro Terminal">
+                    <div class="seb-terminal-bar">
+                        <div class="row-center" style="gap:8px;">
+                            <span class="mono-sm" style="color:var(--accent-light);font-weight:700;">C:\\sabanefebenzil.dev&gt;</span>
+                            <span class="corner-badge">Alt+T / ~</span>
+                        </div>
+                        <button type="button" class="win-circle-btn sm" onclick="closeTerminal()" aria-label="Kapat">✕</button>
+                    </div>
+                    <div class="seb-terminal-out" id="seb-terminal-out"></div>
+                    <form class="seb-terminal-form" id="seb-terminal-form">
+                        <span class="seb-terminal-prompt">seb@metro:~$</span>
+                        <input type="text" id="seb-terminal-input" class="seb-terminal-input" autocomplete="off" spellcheck="false" placeholder="help, whoami, neofetch, ls, open <bölüm>, theme <ad>, density <mod>, clear, exit">
+                    </form>
+                </div>`;
+            document.body.appendChild(wrap);
+            $("seb-terminal-form").addEventListener("submit", e => {
+                e.preventDefault();
+                const inp = $("seb-terminal-input");
+                const val = (inp?.value || "").trim();
+                if (inp) inp.value = "";
+                if (!val) return;
+                termHistory.push(val);
+                if (termHistory.length > 40) termHistory.shift();
+                termHistIdx = termHistory.length;
+                runTerminalCmd(val);
+            });
+            $("seb-terminal-input").addEventListener("keydown", e => {
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    if (!termHistory.length) return;
+                    termHistIdx = Math.max(0, termHistIdx - 1);
+                    e.target.value = termHistory[termHistIdx] || "";
+                } else if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    if (!termHistory.length) return;
+                    termHistIdx = Math.min(termHistory.length, termHistIdx + 1);
+                    e.target.value = termHistory[termHistIdx] || "";
+                }
+            });
+            termPrint("sabanefebenzil.dev Metro Shell [v6.12B] — 'help' yazarak komutları görün.", "term-muted");
+        }
+        wrap.classList.remove("hidden");
+        shellState.terminalOpen = true;
+        setTimeout(() => $("seb-terminal-input")?.focus(), 20);
+    }
+
+    function closeTerminal() {
+        $("seb-terminal-backdrop")?.classList.add("hidden");
+        shellState.terminalOpen = false;
+    }
+
+    function termPrint(text, cls = "") {
+        const out = $("seb-terminal-out");
+        if (!out) return;
+        const line = document.createElement("div");
+        line.className = `term-line ${cls}`.trim();
+        line.textContent = text;
+        out.appendChild(line);
+        out.scrollTop = out.scrollHeight;
+    }
+
+    function runTerminalCmd(raw) {
+        termPrint(`seb@metro:~$ ${raw}`, "term-cmd");
+        const parts = raw.trim().split(/\s+/);
+        const cmd = (parts[0] || "").toLowerCase();
+        const arg = parts.slice(1).join(" ").trim().toLowerCase();
+        const cfg = getConfig();
+
+        if (cmd === "help") {
+            [
+                "Kullanılabilir komutlar:",
+                "  help              Bu yardım listesini gösterir",
+                "  whoami            Kullanıcı ve sistem profili",
+                "  neofetch          ASCII Metro sistem özeti",
+                "  ls                Tüm bölüm ve sayfaları listeler",
+                "  open <bölüm>      Bölüme git (ör. open haberler, open evcharge, open tools)",
+                "  theme <ad>        Tema değiştir (harmony, aurora, meadow, twilight, gothic, lale)",
+                "  density <mod>     Yoğunluk (auto, compact, standard, large)",
+                "  clear             Ekranı temizle",
+                "  exit              Terminali kapat"
+            ].forEach(l => termPrint(l));
+            return;
+        }
+        if (cmd === "whoami") {
+            termPrint(`${cfg.fullName || "Şaban Efe Benzil"} (@${cfg.username || "sabanefebenzil"})`);
+            termPrint(`${cfg.subtitle || "Makine Mühendisliği Öğrencisi, 3D CAD, Donanım Modifikasyonu & @nptechtr"}`);
+            termPrint(`Konum: ${cfg.district || "Kayseri, TR"} · Dil: ${shellState.lang.toUpperCase()}`);
+            return;
+        }
+        if (cmd === "neofetch") {
+            const art = [
+                "  ██████╗  ██████╗    seb@sabanefebenzil.dev",
+                "  ██╔══██╗ ██╔══██╗   ----------------------",
+                `  ██████╔╝ ██████╔╝   Tema     : ${shellState.customThemeActive ? "Custom" : shellState.theme}`,
+                `  ██╔══██╗ ██╔══██╗   Yoğunluk : ${shellState.density}`,
+                `  ██████╔╝ ██████╔╝   Low-End  : ${shellState.lowEnd ? "AÇIK" : "KAPALI"}`,
+                `  ╚═════╝  ╚═════╝    Ekran    : ${window.innerWidth}x${window.innerHeight} (${window.devicePixelRatio || 1}x)`,
+                `                      Dil      : ${shellState.lang.toUpperCase()} · Oyunlar: ${(cfg.games || []).length}`,
+                `                      Shell    : Windows 8 Metro UI & Frutiger Aero`
+            ];
+            art.forEach(l => termPrint(l, "term-accent"));
+            return;
+        }
+        if (cmd === "ls") {
+            const list = ["home", ...pivotRegistry.map(p => p.id), "ambient"];
+            termPrint(list.join("   "), "term-accent");
+            return;
+        }
+        if (cmd === "open") {
+            if (!arg) { termPrint("Kullanım: open <bölüm> (ör. open blog, open haberler, open evcharge)", "term-warn"); return; }
+            const alias = {
+                anasayfa: "home", baslat: "home",
+                haber: "news", haberler: "news",
+                arac: "tools", araclar: "tools",
+                oyun: "games", oyunlar: "games",
+                proje: "projects", projeler: "projects",
+                surum: "releases", surumler: "releases",
+                hakkimda: "about", hadisler: "hadis",
+                sistem: "sysinfo", ip: "sysinfo",
+                format: "toolkit", iso: "toolkit",
+                adb: "android", ev: "evcharge", sarj: "evcharge",
+                donanim: "hwtest", cad: "cadlab", atolye: "cadlab",
+                iletisim: "contact"
+            };
+            const normArg = arg.replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c");
+            const target = alias[normArg] || normArg;
+            if (target === "ambient") { closeTerminal(); api._openAmbient(); return; }
+            if (target === "blog") { closeTerminal(); window.location.href = "blog.html"; return; }
+            if (target === "home" || pivotRegistry.some(p => p.id === target)) {
+                termPrint(`Açılıyor: ${target}...`, "term-ok");
+                closeTerminal();
+                api._navigateView(target);
+                return;
+            }
+            termPrint(`Bilinmeyen bölüm: '${arg}'. 'ls' yazarak listeyi görün.`, "term-err");
+            return;
+        }
+        if (cmd === "theme") {
+            const tMap = { gotik: "gothic", osmanli: "lale", laledevri: "lale", win7: "harmony" };
+            const tNorm = arg.replace(/\s+/g, "").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s");
+            const target = tMap[tNorm] || tNorm;
+            const themes = typeof VISUAL_THEMES !== "undefined" ? VISUAL_THEMES : [];
+            if (target === "custom" || target === "ozel") { closeTerminal(); openCustomThemeMaker(); return; }
+            if (themes.some(x => x.id === target)) {
+                applyTheme(target, true);
+                termPrint(`Tema uygulandı: ${target}`, "term-ok");
+            } else {
+                termPrint("Geçerli temalar: harmony, aurora, meadow, twilight, gothic, lale, custom", "term-warn");
+            }
+            return;
+        }
+        if (cmd === "density") {
+            const dMap = { otomatik: "auto", kompakt: "compact", standart: "standard", genis: "large" };
+            const dNorm = arg.replace(/ı/g, "i").replace(/ş/g, "s");
+            const target = dMap[dNorm] || dNorm;
+            if (TILE_DENSITIES.includes(target)) {
+                applyDensity(target, true);
+                termPrint(`Yoğunluk ayarlandı: ${target}`, "term-ok");
+            } else {
+                termPrint("Geçerli yoğunluklar: auto, compact, standard, large", "term-warn");
+            }
+            return;
+        }
+        if (cmd === "clear") {
+            if ($("seb-terminal-out")) $("seb-terminal-out").innerHTML = "";
+            return;
+        }
+        if (cmd === "exit" || cmd === "quit") {
+            closeTerminal();
+            return;
+        }
+        termPrint(`Komut bulunamadı: '${cmd}'. 'help' yazın.`, "term-err");
+    }
+
+    // --- ? Klavye Kısayol Kılavuzu Modalı ---
+    function openShortcutsModal() {
+        closeCharms();
+        ensureChrome();
+        const box = $("metro-modal-body");
+        if (!box) return;
+        box.classList.remove("game-modal", "cinema-mode");
+        const mb = $("metro-modal-backdrop");
+        mb?.classList.remove("hidden");
+        focusTrap.activate(mb);
+        const en = isEn();
+        const rows = [
+            ["Ctrl + K", en ? "Search Charm & Smart Commands (tema lale, oyun rastgele, lowend...)" : "Arama & Akıllı Komutlar (tema lale, yogunluk kompakt, oyun rastgele, lowend...)"],
+            ["Alt + C", en ? "Toggle Windows 8 Charms Bar" : "Windows 8 Charms Bar'ı aç / kapat"],
+            ["Alt + T / ~", en ? "Open Interactive Metro Terminal" : "İnteraktif Metro Terminalini aç / kapat"],
+            ["?", en ? "Open this Keyboard Shortcuts Guide" : "Bu Klavye Kısayol Kılavuzunu aç"],
+            ["Alt + A", en ? "Admin Panel (Home page)" : "Yönetim Paneli (Ana sayfa)"],
+            ["Esc", en ? "Close modal / terminal / charms or go back" : "Modal / terminal / charms kapat veya geri dön"],
+            ["↑ ↑ ↓ ↓ ← → ← → B A", en ? "Konami Easter Egg (Win8 BSOD — any key closes)" : "Konami Kodu (Esprili Win8 BSOD — tek tuşla kapanır)"]
+        ];
+        box.innerHTML = `
+            <div class="row-between" style="margin-bottom:14px;">
+                <div>
+                    <div class="metro-micro" style="color:var(--accent-light);">${escapeHtml(en ? "Keyboard Shortcuts" : "Klavye Kısayol Kılavuzu")}</div>
+                    <h3 class="metro-display" style="font-size:1.5rem;margin-top:2px;">${escapeHtml(en ? "Quick Navigation & Commands" : "Hızlı Gezinme & Komutlar")}</h3>
+                </div>
+                <button type="button" class="win-circle-btn sm" onclick="closeMetroModal()" aria-label="Kapat">✕</button>
+            </div>
+            <div class="shortcuts-list">
+                ${rows.map(([k, desc]) => `
+                    <div class="shortcut-row">
+                        <span class="kbd-chip shortcut-kbd">${escapeHtml(k)}</span>
+                        <span class="shortcut-desc">${escapeHtml(desc)}</span>
+                    </div>`).join("")}
+            </div>
+            <div class="row-between flex-wrap divider-top" style="margin-top:14px;padding-top:10px;">
+                <span class="mono-sm" style="opacity:0.72;">${escapeHtml(en ? "Tip: '?' and '~' are ignored while typing in inputs." : "İpucu: '?' ve '~' metin alanlarına yazarken tetiklenmez.")}</span>
+                <button type="button" class="metro-btn-primary" style="padding:6px 14px;font-size:0.78rem;" onclick="closeMetroModal();openTerminal()">⌨ Terminal</button>
+            </div>`;
+    }
+
+    // --- Özel Tema Oluşturucu (Custom Theme Maker — CSS Doğrulamalı JSON Dışa/İçe Aktarım) ---
+    const CUSTOM_THEME_KEY = "seb_custom_theme_v1";
+    const CUSTOM_THEME_ACTIVE_KEY = "seb_custom_theme_active";
+    const DEFAULT_CUSTOM_THEME = { c1: "#091b38", c2: "#0f4c64", angle: 135, opacity: 0.62, blur: 14, accent: "#0078D7" };
+
+    function isValidHex6(v) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim()); }
+    function hexToRgbTuple(hex) {
+        const h = hex.replace("#", "");
+        return `${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}`;
+    }
+    function lightenHex(hex) {
+        const h = hex.replace("#", "");
+        const ch = i => Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) + (255 - parseInt(h.slice(i, i + 2), 16)) * 0.42));
+        return `#${[ch(0), ch(2), ch(4)].map(n => n.toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    function validateCustomThemeObj(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        if (!isValidHex6(raw.c1) || !isValidHex6(raw.c2) || !isValidHex6(raw.accent)) return null;
+        const angle = Number(raw.angle);
+        const opacity = Number(raw.opacity);
+        const blur = Number(raw.blur);
+        if (!Number.isFinite(angle) || angle < 0 || angle > 360) return null;
+        if (!Number.isFinite(opacity) || opacity < 0.15 || opacity > 0.98) return null;
+        if (!Number.isFinite(blur) || blur < 0 || blur > 32) return null;
+        return {
+            c1: raw.c1.trim(),
+            c2: raw.c2.trim(),
+            angle: Math.round(angle),
+            opacity: Number(opacity.toFixed(2)),
+            blur: Math.round(blur),
+            accent: raw.accent.trim()
+        };
+    }
+
+    function applyCustomTheme(cfg, notify = true) {
+        const valid = validateCustomThemeObj(cfg);
+        if (!valid) { if (notify) showToast("Geçersiz özel tema CSS değerleri reddedildi."); return false; }
+        shellState.customTheme = valid;
+        shellState.customThemeActive = true;
+        const root = document.documentElement.style;
+        root.setProperty("--custom-bg-gradient", `linear-gradient(${valid.angle}deg, ${valid.c1} 0%, ${valid.c2} 100%)`);
+        root.setProperty("--panel-bg", `rgba(8, 16, 32, ${valid.opacity})`);
+        root.setProperty("--glass-blur", `blur(${valid.blur}px)`);
+        root.setProperty("--accent", valid.accent);
+        root.setProperty("--accent-rgb", hexToRgbTuple(valid.accent));
+        root.setProperty("--accent-light", lightenHex(valid.accent));
+        document.body.classList.add("custom-theme-active");
+        store.set(CUSTOM_THEME_KEY, JSON.stringify(valid));
+        store.set(CUSTOM_THEME_ACTIVE_KEY, "1");
+        if (shellState.charmsOpen) renderCharmsPane();
+        if (notify) showToast(isEn() ? "Custom theme applied & saved." : "Özel tema uygulandı ve kaydedildi.");
+        return true;
+    }
+
+    function clearCustomThemeCss(notify = true) {
+        shellState.customThemeActive = false;
+        const root = document.documentElement.style;
+        root.removeProperty("--custom-bg-gradient");
+        root.removeProperty("--panel-bg");
+        root.removeProperty("--glass-blur");
+        document.body.classList.remove("custom-theme-active");
+        store.set(CUSTOM_THEME_ACTIVE_KEY, "0");
+        applyAccent(shellState.accentHex, false);
+        if (shellState.charmsOpen) renderCharmsPane();
+        if (notify) showToast(isEn() ? "Returned to built-in theme." : "Yerleşik temaya dönüldü.");
+    }
+
+    function loadSavedCustomTheme() {
+        try {
+            const raw = store.get(CUSTOM_THEME_KEY);
+            if (raw) {
+                const parsed = validateCustomThemeObj(JSON.parse(raw));
+                if (parsed) shellState.customTheme = parsed;
+            }
+            if (store.get(CUSTOM_THEME_ACTIVE_KEY) === "1" && shellState.customTheme) {
+                applyCustomTheme(shellState.customTheme, false);
+            }
+        } catch {}
+    }
+
+    function openCustomThemeMaker() {
+        closeCharms();
+        ensureChrome();
+        const box = $("metro-modal-body");
+        if (!box) return;
+        box.classList.remove("game-modal", "cinema-mode");
+        const mb = $("metro-modal-backdrop");
+        mb?.classList.remove("hidden");
+        focusTrap.activate(mb);
+        const cur = shellState.customTheme || DEFAULT_CUSTOM_THEME;
+        const en = isEn();
+        box.innerHTML = `
+            <div class="row-between" style="margin-bottom:12px;">
+                <div>
+                    <div class="metro-micro" style="color:var(--accent-light);">${escapeHtml(en ? "Custom Theme Maker" : "Özel Tema Oluşturucu")}</div>
+                    <h3 class="metro-display" style="font-size:1.45rem;margin-top:2px;">${escapeHtml(en ? "Gradient, Glass & Accent Studio" : "Gradyan, Cam & Vurgu Stüdyosu")}</h3>
+                </div>
+                <button type="button" class="win-circle-btn sm" onclick="closeMetroModal()" aria-label="Kapat">✕</button>
+            </div>
+            <div class="two-col-grid" style="gap:10px;margin-bottom:12px;">
+                <label class="ctm-field"><span class="metro-micro">${escapeHtml(en ? "Gradient Color 1" : "Gradyan Rengi 1")}</span><input type="color" id="ctm-c1" value="${escapeHtml(cur.c1)}" oninput="SEB_SHELL._previewCustomTheme()"></label>
+                <label class="ctm-field"><span class="metro-micro">${escapeHtml(en ? "Gradient Color 2" : "Gradyan Rengi 2")}</span><input type="color" id="ctm-c2" value="${escapeHtml(cur.c2)}" oninput="SEB_SHELL._previewCustomTheme()"></label>
+                <label class="ctm-field"><span class="metro-micro">${escapeHtml(en ? "Accent Color" : "Vurgu Rengi")}</span><input type="color" id="ctm-accent" value="${escapeHtml(cur.accent)}" oninput="SEB_SHELL._previewCustomTheme()"></label>
+                <label class="ctm-field"><span class="metro-micro">${escapeHtml(en ? "Angle" : "Açı")}: <strong id="ctm-angle-val">${cur.angle}°</strong></span><input type="range" id="ctm-angle" min="0" max="360" value="${cur.angle}" oninput="SEB_SHELL._previewCustomTheme()"></label>
+                <label class="ctm-field"><span class="metro-micro">${escapeHtml(en ? "Glass Opacity" : "Cam Saydamlığı")}: <strong id="ctm-op-val">${Math.round(cur.opacity * 100)}%</strong></span><input type="range" id="ctm-opacity" min="15" max="95" value="${Math.round(cur.opacity * 100)}" oninput="SEB_SHELL._previewCustomTheme()"></label>
+                <label class="ctm-field"><span class="metro-micro">${escapeHtml(en ? "Glass Blur" : "Bulanıklık")}: <strong id="ctm-blur-val">${cur.blur}px</strong></span><input type="range" id="ctm-blur" min="0" max="28" value="${cur.blur}" oninput="SEB_SHELL._previewCustomTheme()"></label>
+            </div>
+            <div class="row-center flex-wrap" style="gap:7px;margin-bottom:12px;">
+                <button type="button" class="metro-btn-primary" onclick="SEB_SHELL._saveCustomThemeFromForm()">💾 ${escapeHtml(en ? "Apply & Save" : "Uygula & Kaydet")}</button>
+                <button type="button" class="metro-flat-btn" onclick="SEB_SHELL._revertBuiltInTheme()">↩ ${escapeHtml(en ? "Back to Built-in Theme" : "Yerleşik Temaya Dön")}</button>
+                <button type="button" class="metro-flat-btn xs" onclick="SEB_SHELL._exportCustomThemeJson()">⬇ JSON Dışa Aktar</button>
+                <label class="metro-flat-btn xs" style="cursor:pointer;">📂 JSON İçe Aktar<input type="file" accept=".json,application/json" style="display:none;" onchange="SEB_SHELL._importCustomThemeJson(event)"></label>
+            </div>
+            <div class="mono-sm" style="opacity:0.72;">${escapeHtml(en ? "All 6 built-in themes remain untouched. Imported JSON is strictly validated against safe CSS ranges." : "6 yerleşik tema korunur. İçe aktarılan JSON dosyaları güvenli CSS değer aralıklarına göre doğrulanır.")}</div>`;
+    }
+
+    function readCustomThemeForm() {
+        const c1 = $("ctm-c1")?.value || DEFAULT_CUSTOM_THEME.c1;
+        const c2 = $("ctm-c2")?.value || DEFAULT_CUSTOM_THEME.c2;
+        const accent = $("ctm-accent")?.value || DEFAULT_CUSTOM_THEME.accent;
+        const angle = Number($("ctm-angle")?.value ?? 135);
+        const opacity = Number($("ctm-opacity")?.value ?? 62) / 100;
+        const blur = Number($("ctm-blur")?.value ?? 14);
+        if ($("ctm-angle-val")) $("ctm-angle-val").textContent = `${angle}°`;
+        if ($("ctm-op-val")) $("ctm-op-val").textContent = `${Math.round(opacity * 100)}%`;
+        if ($("ctm-blur-val")) $("ctm-blur-val").textContent = `${blur}px`;
+        return { c1, c2, angle, opacity, blur, accent };
+    }
+
+    function exportCustomThemeJson() {
+        const cfg = validateCustomThemeObj(readCustomThemeForm()) || shellState.customTheme || DEFAULT_CUSTOM_THEME;
+        const blob = new Blob([JSON.stringify({ schema: "seb-custom-theme-v1", ...cfg }, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = Object.assign(document.createElement("a"), { href: url, download: "sabanefebenzil-custom-theme.json" });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(isEn() ? "Custom theme JSON downloaded." : "Özel tema JSON indirildi.");
+    }
+
+    function importCustomThemeJson(e) {
+        const file = e.target?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            try {
+                const parsed = JSON.parse(String(ev.target?.result || "{}"));
+                const valid = validateCustomThemeObj(parsed);
+                if (!valid) throw new Error("Invalid CSS values");
+                applyCustomTheme(valid, true);
+                openCustomThemeMaker();
+            } catch {
+                showToast(isEn() ? "Invalid theme JSON (CSS validation failed)." : "Geçersiz tema JSON'u (CSS doğrulaması başarısız).");
+            } finally {
+                e.target.value = "";
+            }
+        };
+        reader.readAsText(file, "utf-8");
+    }
+
+    // --- PWA Service Worker Kaydı & "Güncelleme hazır — Yenile" Bildirimi ---
+    function showPwaUpdateBanner(reg) {
+        if ($("pwa-update-banner")) return;
+        const banner = document.createElement("div");
+        banner.id = "pwa-update-banner";
+        banner.className = "pwa-update-banner";
+        banner.setAttribute("role", "status");
+        banner.innerHTML = `
+            <span>✨ ${escapeHtml(isEn() ? "Update ready — Refresh" : "Güncelleme hazır — Yenile")}</span>
+            <button type="button" class="metro-btn-primary" style="padding:4px 11px;font-size:0.74rem;" id="pwa-update-btn">${escapeHtml(isEn() ? "Refresh" : "Yenile")}</button>
+            <button type="button" class="metro-flat-btn xs" onclick="this.parentElement.remove()" aria-label="Kapat">✕</button>`;
+        document.body.appendChild(banner);
+        $("pwa-update-btn")?.addEventListener("click", () => {
+            if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+            else window.location.reload();
+        });
+    }
+
+    function initPwaServiceWorker() {
+        if (!("serviceWorker" in navigator)) return;
+        if (!/^https?:$/i.test(window.location.protocol)) return;
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+        });
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("sw.js").then(reg => {
+                if (reg.waiting) showPwaUpdateBanner(reg);
+                reg.addEventListener("updatefound", () => {
+                    const nw = reg.installing;
+                    if (!nw) return;
+                    nw.addEventListener("statechange", () => {
+                        if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                            showPwaUpdateBanner(reg);
+                        }
+                    });
+                });
+            }).catch(() => {});
+        });
     }
 
     registerDefaultSearchSources();
 
     const api = {
         init,
+        isBlogPostPublic,
+        tts: ttsEngine,
         registerPivot,
         registerSearchSource,
         getPivots: () => pivotRegistry.slice(),
@@ -1140,6 +2647,24 @@
         applyAccent,
         setLowEndMode,
         toggleLowEndMode,
+        setHighContrast,
+        toggleHighContrast,
+        setAeroSounds,
+        toggleAeroSounds,
+        setDroplets,
+        toggleDroplets,
+        toggleLockScreenSetting,
+        openWin8LockScreen,
+        closeWin8LockScreen,
+        openTerminal,
+        closeTerminal,
+        openShortcutsModal,
+        openCustomThemeMaker,
+        applyCustomTheme,
+        clearCustomThemeCss,
+        setFavBarOpen,
+        toggleFavBar,
+        toggleFavTool,
         applyDensity,
         densityPickerHtml,
         updateUiScale,
@@ -1162,6 +2687,9 @@
         _navigateView(view) {
             if (view === "news") { window.location.href = "news.html"; return; }
             if (view === "games") { window.location.href = "games.html"; return; }
+            if (view === "tools") { window.location.href = "tools.html"; return; }
+            if (view === "now") { window.location.href = "now.html"; return; }
+            if (view === "cv") { window.location.href = "cv.html"; return; }
             if (typeof shellOpts.onNavigate === "function") shellOpts.onNavigate(view);
             else window.location.href = view === "home" ? "index.html" : `index.html#${view}`;
         },
@@ -1169,12 +2697,26 @@
             closeCharms();
             shellOpts.onAdmin?.();
         },
+        _openAmbient() {
+            closeCharms();
+            if (typeof window.openAmbientClock === "function") {
+                window.openAmbientClock(true);
+            } else {
+                window.location.href = "index.html#ambient";
+            }
+        },
         _onSearchInput(val) {
             shellState.searchQuery = val;
             if (typeof window.state === "object" && window.state) window.state.searchQuery = val;
             renderSearchResults();
         },
+        _hasSearchHits: () => lastSearchHits.length > 0,
         _pickSearchHit: pickSearchHit,
+        _previewCustomTheme() { applyCustomTheme(readCustomThemeForm(), false); },
+        _saveCustomThemeFromForm() { applyCustomTheme(readCustomThemeForm(), true); closeModal(); },
+        _revertBuiltInTheme() { clearCustomThemeCss(true); closeModal(); },
+        _exportCustomThemeJson: exportCustomThemeJson,
+        _importCustomThemeJson: importCustomThemeJson,
         _quickJump(view) {
             closeModal();
             api._navigateView(view);
@@ -1196,6 +2738,18 @@
     window.applyAccent = applyAccent;
     window.setLowEndMode = setLowEndMode;
     window.toggleLowEndMode = toggleLowEndMode;
+    window.setHighContrast = setHighContrast;
+    window.toggleHighContrast = toggleHighContrast;
+    window.toggleAeroSounds = toggleAeroSounds;
+    window.toggleDroplets = toggleDroplets;
+    window.toggleLockScreenSetting = toggleLockScreenSetting;
+    window.openWin8LockScreen = openWin8LockScreen;
+    window.openTerminal = openTerminal;
+    window.closeTerminal = closeTerminal;
+    window.openShortcutsModal = openShortcutsModal;
+    window.openCustomThemeMaker = openCustomThemeMaker;
+    window.toggleFavBar = toggleFavBar;
+    window.toggleFavTool = toggleFavTool;
     window.applyDensity = applyDensity;
     window.densityPickerHtml = densityPickerHtml;
     window.applyLanguage = applyLanguage;

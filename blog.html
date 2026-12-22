@@ -19,11 +19,46 @@
     <meta name="twitter:description" content="3D CAD, donanım modifikasyonu, Android ROM ve mühendislik yazıları.">
     <meta name="twitter:image" content="https://sabanefebenzil.github.io/profil.jpg">
     <meta name="theme-color" content="#0078D7">
+    <link rel="canonical" href="https://sabanefebenzil.github.io/blog.html">
+    <link rel="alternate" type="application/rss+xml" title="sabanefebenzil.dev RSS" href="rss.xml">
+    <script type="application/ld+json" id="blog-jsonld">
+    {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      "name": "sabanefebenzil.dev Blog",
+      "url": "https://sabanefebenzil.github.io/blog.html",
+      "description": "Makine Mühendisliği, SolidWorks 3D CAD, donanım modifikasyonu, Android ROM ve teknik yazılar.",
+      "inLanguage": "tr-TR",
+      "author": {
+        "@type": "Person",
+        "name": "Şaban Efe Benzil",
+        "url": "https://sabanefebenzil.github.io/"
+      },
+      "blogPost": [
+        {
+          "@type": "BlogPosting",
+          "headline": "sabanefebenzil.dev Teknik Blog",
+          "url": "https://sabanefebenzil.github.io/blog.html",
+          "inLanguage": "tr-TR",
+          "author": {
+            "@type": "Person",
+            "name": "Şaban Efe Benzil",
+            "url": "https://sabanefebenzil.github.io/"
+          },
+          "publisher": {
+            "@type": "Person",
+            "name": "Şaban Efe Benzil"
+          },
+          "image": "https://sabanefebenzil.github.io/profil.jpg"
+        }
+      ]
+    }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@300;400;600&family=UnifrakturMaguntia&family=Work+Sans:wght@200;300;400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body data-theme="harmony" data-density="auto">
 
@@ -39,6 +74,7 @@
                     </div>
                 </div>
                 <div class="top-quick-bar" data-shell-topbar="page">
+                    <a href="rss.xml" target="_blank" rel="noopener noreferrer" class="metro-bar-btn" style="text-decoration:none;display:inline-flex;align-items:center;" title="RSS 2.0 Feed">📡 <span data-i18n="rssFeedLbl">RSS</span></a>
                     <a href="index.html#admin-blog" class="metro-bar-btn" style="text-decoration:none;display:inline-flex;align-items:center;" title="Yazı Yönet (yönetici şifresi gerekir)">✎ Yazı Yönet</a>
                 </div>
             </div>
@@ -55,6 +91,9 @@
 
             <!-- Blog Yazı Listesi -->
             <section id="blog-list-container" aria-label="Blog Yazıları"></section>
+
+            <!-- Topluluk & Indie Web (Giscus, Retro Sayaç, Piksel Duvarı, GitHub Isı Haritası) -->
+            <section id="blog-community-section" class="community-section" aria-label="Topluluk ve Etkileşim"></section>
         </main>
     </div>
 
@@ -66,8 +105,17 @@
         <div class="blog-reader-shell metro-enter" id="blog-reader-body"></div>
     </div>
 
-    <script src="data.js?v=8"></script>
-    <script src="ui-shell.js?v=2"></script>
-    <script src="blog.js?v=8"></script>
+    <!-- GÖRSEL BÜYÜTME (LIGHTBOX) -->
+    <div id="blog-lightbox" class="blog-lightbox hidden" role="dialog" aria-modal="true" aria-label="Görsel Önizleme" onclick="if(event.target===this)closeBlogLightbox()">
+        <button type="button" class="win-circle-btn blog-lightbox-close" onclick="closeBlogLightbox()" aria-label="Kapat (Esc)">✕</button>
+        <figure class="blog-lightbox-figure">
+            <img id="blog-lightbox-img" src="" alt="">
+            <figcaption id="blog-lightbox-cap" class="mono-sm"></figcaption>
+        </figure>
+    </div>
+
+    <script src="data.js?v=10"></script>
+    <script src="ui-shell.js?v=6"></script>
+    <script src="blog.js?v=10"></script>
 </body>
 </html>

@@ -1,0 +1,146 @@
+name: Site Build (Cache Version, Sitemap & RSS)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-meta:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bump ?v= cache versions and regenerate sitemap.xml & rss.xml
+        env:
+          BUILD_VER: ${{ github.run_number }}
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+          const vm = require("vm");
+
+          const SITE = "https://sabanefebenzil.github.io";
+          const TODAY = new Date().toISOString().slice(0, 10);
+          const VER = process.env.BUILD_VER || String(Math.floor(Date.now() / 1000));
+
+          const HTML_FILES = [
+            "index.html", "blog.html", "news.html", "tools.html",
+            "games.html", "now.html", "cv.html", "404.html"
+          ];
+          const ASSET_RE = /((?:href|src)="\/?(?:style|news|tools|games|now|cv|lab)\.css|(?:src)="\/?(?:data|ui-shell|app|blog|news|tools|games|now|cv|lab)\.js)\?v=[^"]+"/g;
+
+          for (const file of HTML_FILES) {
+            if (!fs.existsSync(file)) continue;
+            const prev = fs.readFileSync(file, "utf8");
+            const next = prev.replace(ASSET_RE, `$1?v=${VER}"`);
+            if (next !== prev) fs.writeFileSync(file, next, "utf8");
+          }
+
+          let posts = [];
+          if (fs.existsSync("data.js")) {
+            const code = fs.readFileSync("data.js", "utf8");
+            const sandbox = {};
+            vm.createContext(sandbox);
+            vm.runInContext(`${code}\nthis.__CFG = typeof DEFAULT_SITE_CONFIG !== "undefined" ? DEFAULT_SITE_CONFIG : {};`, sandbox);
+            const raw = Array.isArray(sandbox.__CFG?.blogPosts) ? sandbox.__CFG.blogPosts : [];
+            const now = Date.now();
+            posts = raw.filter(p => {
+              if (!p || p.draft === true) return false;
+              if (p.publishAt) {
+                const ts = Date.parse(p.publishAt);
+                if (!Number.isNaN(ts) && ts > now) return false;
+              }
+              return true;
+            });
+          }
+
+          const escXml = s => String(s ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&apos;");
+
+          const staticPages = [
+            { path: "/", freq: "weekly", prio: "1.0" },
+            { path: "/blog.html", freq: "weekly", prio: "0.9" },
+            { path: "/news.html", freq: "daily", prio: "0.8" },
+            { path: "/tools.html", freq: "monthly", prio: "0.8" },
+            { path: "/games.html", freq: "monthly", prio: "0.8" },
+            { path: "/now.html", freq: "weekly", prio: "0.7" },
+            { path: "/cv.html", freq: "monthly", prio: "0.7" }
+          ];
+
+          const urlEntries = staticPages.map(p =>
+            `  <url>\n    <loc>${SITE}${p.path}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <changefreq>${p.freq}</changefreq>\n    <priority>${p.prio}</priority>\n  </url>`
+          );
+
+          for (const p of posts) {
+            if (!p.id) continue;
+            const loc = `${SITE}/blog.html?post=${encodeURIComponent(p.id)}`;
+            urlEntries.push(
+              `  <url>\n    <loc>${escXml(loc)}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>`
+            );
+          }
+
+          const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries.join("\n")}\n</urlset>\n`;
+          fs.writeFileSync("sitemap.xml", sitemap, "utf8");
+
+          const rssItems = posts.slice(0, 30).map(p => {
+            const link = `${SITE}/blog.html?post=${encodeURIComponent(p.id || "")}`;
+            const pubDate = p.publishAt && !Number.isNaN(Date.parse(p.publishAt))
+              ? new Date(p.publishAt).toUTCString()
+              : new Date().toUTCString();
+            return [
+              "    <item>",
+              `      <title>${escXml(p.title || "Blog Yazısı")}</title>`,
+              `      <link>${escXml(link)}</link>`,
+              `      <guid isPermaLink="true">${escXml(link)}</guid>`,
+              `      <pubDate>${pubDate}</pubDate>`,
+              `      <category>${escXml(p.category || "Genel")}</category>`,
+              `      <description>${escXml(p.excerpt || p.title || "")}</description>`,
+              "    </item>"
+            ].join("\n");
+          }).join("\n");
+
+          const rss = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+            "  <channel>",
+            "    <title>sabanefebenzil.dev — Blog &amp; Teknik Notlar</title>",
+            `    <link>${SITE}/blog.html</link>`,
+            `    <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml"/>`,
+            "    <description>Şaban Efe Benzil — Makine Mühendisliği, 3D CAD, Donanım &amp; Yazılım</description>",
+            "    <language>tr-tr</language>",
+            `    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>`,
+            rssItems,
+            "  </channel>",
+            "</rss>",
+            ""
+          ].join("\n");
+          fs.writeFileSync("rss.xml", rss, "utf8");
+          EOF
+
+      - name: Commit & push generated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add index.html blog.html news.html tools.html games.html now.html cv.html 404.html sitemap.xml rss.xml
+            git commit -m "chore(site): update ?v= cache, sitemap.xml & rss.xml [skip ci]"
+            git push
+          else
+            echo "No changes to commit."
+          fi

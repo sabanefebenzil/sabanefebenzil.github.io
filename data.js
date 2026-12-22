@@ -384,7 +384,20 @@ const DEFAULT_SITE_CONFIG = {
             "contactCopy": "Kopyala",
             "contactEmailCopied": "E-posta kopyalandı",
             "contactCopied": "kopyalandı",
-            "contactMsgSent": "Mesajın alındı! Teşekkürler."
+            "contactMsgSent": "Mesajın alındı! Teşekkürler.",
+            "navReleases": "sürümler",
+            "navNow": "now",
+            "navCv": "cv",
+            "crumbReleases": "GITHUB SÜRÜMLERİ",
+            "nowPageTitle": "/now & Indie Web — sabanefebenzil.dev",
+            "cvPageTitle": "Özgeçmiş (CV) — sabanefebenzil.dev",
+            "nowCrumb": "/NOW & INDIE WEB",
+            "cvCrumb": "ÖZGEÇMİŞ (CV)",
+            "rssFeedLbl": "RSS Akışı",
+            "printCvBtn": "🖨 A4 PDF / Yazdır",
+            "likeBtn": "Beğen",
+            "helpfulBtn": "Faydalı Oldu",
+            "likedToast": "Geri bildirimin yerel olarak kaydedildi!"
         },
         "en": {
             "homePageTitle": "sabanefebenzil.dev — Şaban Efe Benzil | Metro UI & Frutiger Aero",
@@ -546,7 +559,20 @@ const DEFAULT_SITE_CONFIG = {
             "contactCopy": "Copy",
             "contactEmailCopied": "Email copied",
             "contactCopied": "copied",
-            "contactMsgSent": "Message received! Thank you."
+            "contactMsgSent": "Message received! Thank you.",
+            "navReleases": "releases",
+            "navNow": "now",
+            "navCv": "cv",
+            "crumbReleases": "GITHUB RELEASES",
+            "nowPageTitle": "/now & Indie Web — sabanefebenzil.dev",
+            "cvPageTitle": "Resume (CV) — sabanefebenzil.dev",
+            "nowCrumb": "/NOW & INDIE WEB",
+            "cvCrumb": "RESUME (CV)",
+            "rssFeedLbl": "RSS Feed",
+            "printCvBtn": "🖨 Print / A4 PDF",
+            "likeBtn": "Like",
+            "helpfulBtn": "Helpful",
+            "likedToast": "Your feedback was saved locally!"
         }
     },
     "androidTexts": {
@@ -1151,6 +1177,16 @@ const DEFAULT_SITE_CONFIG = {
                 "url": "https://telegram.org/dl/desktop/win64",
                 "defaultChecked": false
             }
+        ],
+        "postFormatChecklist": [
+            { "id": "bios-xmp", "tr": "BIOS: XMP / EXPO bellek profilini etkinleştir", "en": "BIOS: Enable XMP / EXPO memory profile", "cat": "BIOS" },
+            { "id": "bios-rebar", "tr": "BIOS: Resizable BAR (ReBAR) & Above 4G Decoding aç", "en": "BIOS: Enable Resizable BAR (ReBAR) & Above 4G Decoding", "cat": "BIOS" },
+            { "id": "drv-chipset", "tr": "Anakart / Chipset sürücülerini kur (AMD / Intel)", "en": "Install motherboard / chipset drivers (AMD / Intel)", "cat": "Sürücü" },
+            { "id": "drv-gpu", "tr": "GPU sürücüsünü kur ve yenileme hızını (Hz) kontrol et", "en": "Install GPU driver and verify display refresh rate (Hz)", "cat": "Sürücü" },
+            { "id": "power-plan", "tr": "Güç planını ve uyku ayarlarını düzenle", "en": "Configure power plan and sleep settings", "cat": "Sistem" },
+            { "id": "win-update", "tr": "Windows Update ve güvenlik yamalarını tamamla", "en": "Complete Windows Update and security patches", "cat": "Sistem" },
+            { "id": "firewall", "tr": "Güvenlik duvarı (Defender / simplewall) ve ağ profilini doğrula", "en": "Verify firewall (Defender / simplewall) and network profile", "cat": "Güvenlik" },
+            { "id": "backup-verify", "tr": "Yedekleri, önemli dosyaları ve geri yükleme noktasını doğrula", "en": "Verify backups, important files, and restore point", "cat": "Yedek" }
         ]
     },
     "androidModding": {
@@ -1312,6 +1348,11 @@ const DEFAULT_SITE_CONFIG = {
                 "device": "Xiaomi 14T Pro (256 GB)",
                 "codename": "rothko",
                 "rom": "HyperOS Tayvan (TW) ROM",
+                "androidVer": "Android 15",
+                "kernel": "Stock GKI 6.1 (Dimensity 9300+)",
+                "root": "Rootsuz (Shizuku + ADB)",
+                "rootState": "unrooted",
+                "batteryThermal": "5000 mAh · 120W HyperCharge; günlük 7-8 saat SoT, oyun yükünde 41-43°C stabil.",
                 "status": "Ana Cihaz",
                 "modules": [
                     "Debloat (Güvenli Liste)",
@@ -1330,6 +1371,11 @@ const DEFAULT_SITE_CONFIG = {
                 "device": "Xiaomi Redmi Pad 2 (256 GB)",
                 "codename": "taiko",
                 "rom": "HyperOS + Smart Pen",
+                "androidVer": "Android 15",
+                "kernel": "Stock Kernel",
+                "root": "Rootsuz (ADB Tweaks)",
+                "rootState": "unrooted",
+                "batteryThermal": "PDF/ders notu kullanımda 2-3 gün bekleme; 34-36°C serin çalışma.",
                 "status": "Tablet & Ders",
                 "modules": [
                     "Smart Pen",
@@ -1347,6 +1393,11 @@ const DEFAULT_SITE_CONFIG = {
                 "device": "Samsung Galaxy S8 (TV Box / Modem)",
                 "codename": "dreamlte",
                 "rom": "Rooted Stock + Magisk",
+                "androidVer": "Android 9",
+                "kernel": "Stock Exynos 8895 + Magisk",
+                "root": "Magisk + AccA",
+                "rootState": "rooted",
+                "batteryThermal": "AccA %45-%55 idle-charging; 7/24 HDMI altında 36-39°C, şişme riski sıfırlandı.",
                 "status": "7/24 Medya İstasyonu",
                 "modules": [
                     "Magisk",
@@ -1366,6 +1417,11 @@ const DEFAULT_SITE_CONFIG = {
                 "device": "2× Redmi Note 9",
                 "codename": "merlinx",
                 "rom": "Project Matrixx A15 / MIUI 12.5",
+                "androidVer": "Android 15 / 11",
+                "kernel": "OSS 4.14 (Helio G85)",
+                "root": "Magisk / KernelSU Test",
+                "rootState": "custom-rom",
+                "batteryThermal": "5020 mAh · AOSP'ta boşta %0.4/saat tüketim; MIUI 12.5'e kıyasla 3-4°C daha serin.",
                 "status": "Custom ROM Test",
                 "modules": [
                     "Custom Recovery",
@@ -1379,10 +1435,37 @@ const DEFAULT_SITE_CONFIG = {
                 "quickCmd": "fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img"
             },
             {
+                "id": "dev-seed",
+                "device": "General Mobile 4G (Android One)",
+                "codename": "seed",
+                "rom": "LineageOS / Minimal AOSP",
+                "androidVer": "Android 11 (Go/Light)",
+                "kernel": "CAF 3.10 (Snapdragon 410)",
+                "root": "Magisk (Legacy)",
+                "rootState": "custom-rom",
+                "batteryThermal": "2500 mAh çıkarılabilir pil · hafif GApps/MicroG ile düşük RAM ve 35°C altı kararlı sıcaklık.",
+                "status": "Custom ROM Arşiv",
+                "modules": [
+                    "TWRP",
+                    "MicroG",
+                    "ZRAM Tuning"
+                ],
+                "steps": [
+                    "Snapdragon 410 (msm8916) cihazda temiz AOSP + MicroG ile akıcı ikincil test ortamı kur.",
+                    "ZRAM oranını optimize ederek 2 GB RAM sınırında uygulama kapanmalarını azalt."
+                ],
+                "quickCmd": "fastboot flash recovery twrp-seed.img && fastboot reboot recovery"
+            },
+            {
                 "id": "dev-legacy",
                 "device": "Galaxy J7 Prime & Wileyfox Swift",
                 "codename": "on7xelte / crackling",
                 "rom": "One UI 6.1 Dev / Project Kasumi A11",
+                "androidVer": "Android 14 Port / A11",
+                "kernel": "Custom Port / CAF 3.10",
+                "root": "TWRP + Magisk",
+                "rootState": "custom-rom",
+                "batteryThermal": "Hafif GApps & arka plan kısıtlamasıyla 37°C altı stabil test sıcaklığı.",
                 "status": "Geliştirme & Arşiv",
                 "modules": [
                     "TWRP",
@@ -1992,6 +2075,200 @@ const DEFAULT_SITE_CONFIG = {
                 "actionUrl": "#contact"
             }
         ]
+    },
+    "githubReleases": [
+        {
+            "id": "rel-meet",
+            "repo": "sabanefebenzil/meet_otomasyon",
+            "title": "Meet Otomasyon",
+            "platform": "Windows (.exe)",
+            "summary": "Tek tıkla Google Meet başlatan, bağlantıyı WhatsApp Web'e ileten ve katılımcıları otomatik onaylayan kurulumsuz masaüstü aracı.",
+            "summaryEn": "Portable Windows desktop utility that starts Google Meet, shares via WhatsApp Web, and auto-admits participants.",
+            "fallbackTag": "v1.0.0",
+            "fallbackNotes": "Playwright + CustomTkinter ile tek dosya .exe dağıtımı, zamanlayıcı ve !kapat sohbet komutu."
+        },
+        {
+            "id": "rel-gaugedeck",
+            "repo": "sabanefebenzil/GaugeDeck",
+            "title": "GaugeDeck",
+            "platform": "Windows / Android (.exe / .apk)",
+            "summary": "İkincil ekran / tablet için gerçek zamanlı sistem telemetri ve sensör gösterge paneli.",
+            "summaryEn": "Real-time system telemetry and sensor dashboard for secondary displays and tablets.",
+            "fallbackTag": "—",
+            "fallbackNotes": "GitHub Releases üzerinden güncel .exe / .apk paketleri yayınlandığında burada otomatik listelenir."
+        },
+        {
+            "id": "rel-quorumdesk",
+            "repo": "sabanefebenzil/QuorumDesk",
+            "title": "QuorumDesk",
+            "platform": "Windows (.exe)",
+            "summary": "Çoklu araç ve yerel otomasyon akışlarını tek masaüstü arayüzünde toplayan yardımcı uygulama.",
+            "summaryEn": "Desktop workspace helper bundling multi-tool and local automation workflows.",
+            "fallbackTag": "—",
+            "fallbackNotes": "GitHub Releases üzerinden güncel paketler yayınlandığında burada otomatik listelenir."
+        }
+    ],
+    "nowPage": {
+        "updatedAt": "2026-12-22",
+        "location": "Melikgazi, Kayseri",
+        "focus": [
+            {
+                "title": "Erciyes Üniversitesi — Makine Mühendisliği",
+                "titleEn": "Erciyes University — Mechanical Engineering",
+                "desc": "1. sınıf lisans dersleri, statik/dinamik temelleri ve first-principles öğrenme rutini.",
+                "descEn": "Freshman undergraduate coursework, statics/dynamics fundamentals, and first-principles study routine."
+            },
+            {
+                "title": "3D CAD & Fiber Lazer CNC",
+                "titleEn": "3D CAD & Fiber Laser CNC",
+                "desc": "SolidWorks sac metal tasarımları, DXF nesting ve Bodor 3 kW fiber lazer imalat notları.",
+                "descEn": "SolidWorks sheet metal designs, DXF nesting, and Bodor 3 kW fiber laser fabrication notes."
+            },
+            {
+                "title": "sabanefebenzil.dev & @nptechtr",
+                "titleEn": "sabanefebenzil.dev & @nptechtr",
+                "desc": "Metro UI & Frutiger Aero kişisel web platformu, açık kaynak araçlar ve donanım/Android rehberleri.",
+                "descEn": "Metro UI & Frutiger Aero personal web platform, open-source tools, and hardware/Android guides."
+            },
+            {
+                "title": "Spor, Kahve & Kediler",
+                "titleEn": "Fitness, Coffee & Cats",
+                "desc": "Haftada 4+ gün 17 kg dumbbell antrenmanı, 1:17 filtre kahve ve evdeki 4 kediyle yaşam.",
+                "descEn": "4+ days/week 17 kg dumbbell training, 1:17 filter coffee, and life with 4 indoor cats."
+            }
+        ],
+        "tils": [
+            {
+                "id": "til-vbmeta",
+                "date": "2026-12-10",
+                "cat": "Android",
+                "title": "MediaTek (merlinx) cihazlarda vbmeta doğrulamasını kapatma",
+                "note": "Custom ROM veya Magisk boot.img sonrası bootloop almamak için vbmeta'yı verity/verification kapalı flashlamak gerekir.",
+                "lang": "bash",
+                "code": "fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img"
+            },
+            {
+                "id": "til-winget",
+                "date": "2026-11-28",
+                "cat": "Windows",
+                "title": "Winget ile sessiz ve onaysız toplu kurulum",
+                "note": "Format sonrası kurulum scriptlerinde etkileşimli onay istemlerini geçmek için iki bayrak yeterlidir.",
+                "lang": "powershell",
+                "code": "winget install --id 7zip.7zip --exact --silent --accept-package-agreements --accept-source-agreements"
+            },
+            {
+                "id": "til-solidworks-k",
+                "date": "2026-11-15",
+                "cat": "CAD / CNC",
+                "title": "Sac metal bükümde K-faktörü hızlı kuralı",
+                "note": "Yumuşak çelik (S235) hava bükümde 1–3 mm sac için K=0.33–0.40 aralığı açınım boyunda milimetrik doğruluk verir.",
+                "lang": "text",
+                "code": "BA = pi * (R + K * T) * (Angle / 180)"
+            },
+            {
+                "id": "til-acca",
+                "date": "2026-10-20",
+                "cat": "Donanım",
+                "title": "7/24 şarjda kalan Galaxy S8 için ACC eşiği",
+                "note": "Batarya şişmesini önlemek için şarjı %55'te kesip %45'te yeniden başlatmak pil ömrünü katlar.",
+                "lang": "bash",
+                "code": "acc 55 45"
+            }
+        ],
+        "mediaShelf": [
+            { "type": "Müzik", "title": "Tame Impala — Currents & Lonerism", "status": "Döngüde", "note": "Gece CAD ve kodlama oturumlarının vazgeçilmezi." },
+            { "type": "Müzik", "title": "Bergen — Klasikler", "status": "Gece Modu", "note": "Sakin akşam dinletisi." },
+            { "type": "Oyun", "title": "Forza Horizon 6 & Cyberpunk 2077", "status": "Aktif", "note": "Arc B580 12GB + ReBAR ile yüksek akıcılık." },
+            { "type": "Oyun", "title": "Minecraft & Clash Royale (9000 Kupa)", "status": "Aktif", "note": "Teknik yapılar ve hızlı maçlar." },
+            { "type": "Okuma", "title": "Mühendislik Mekaniği & İlk İlkeler Notları", "status": "Devam Ediyor", "note": "Statik, malzeme bilimi ve termodinamik temelleri." }
+        ],
+        "bookmarks": [
+            { "name": "Open-Meteo API", "url": "https://open-meteo.com/", "cat": "API", "note": "Anahtarsız, hızlı ve açık kaynak hava durumu verisi." },
+            { "name": "Rufus", "url": "https://rufus.ie/tr/", "cat": "Windows", "note": "En temiz ve güvenilir bootable USB aracı." },
+            { "name": "scrcpy (Genymobile)", "url": "https://github.com/Genymobile/scrcpy", "cat": "Android", "note": "Düşük gecikmeli açık kaynak ekran yansıtma." },
+            { "name": "FreeCAD", "url": "https://www.freecad.org/", "cat": "CAD", "note": "Açık kaynak parametrik 3D modelleme." },
+            { "name": "UUP dump", "url": "https://uupdump.net/", "cat": "Windows", "note": "Güncel Windows derlemelerinden temiz ISO oluşturma." },
+            { "name": "nptech (@nptechtr)", "url": "https://www.youtube.com/@nptechtr", "cat": "YouTube", "note": "Kendi donanım & Android modifikasyon kanalım." }
+        ],
+        "badges88x31": [
+            { "label": "SEB.DEV", "sub": "METRO UI", "bg": "#0078D7", "fg": "#ffffff", "href": "index.html" },
+            { "label": "FRUTIGER", "sub": "AERO 7", "bg": "#0a6875", "fg": "#a7f3d0", "href": "index.html" },
+            { "label": "NO TRACK", "sub": "VANILLA JS", "bg": "#1e293b", "fg": "#38bdf8", "href": "now.html" },
+            { "label": "RSS 2.0", "sub": "VALID FEED", "bg": "#d97706", "fg": "#ffffff", "href": "rss.xml" },
+            { "label": "NPTECH", "sub": "YOUTUBE", "bg": "#b91c1c", "fg": "#ffffff", "href": "https://www.youtube.com/@nptechtr" },
+            { "label": "51 GAMES", "sub": "ARCADE", "bg": "#4f46e5", "fg": "#e0e7ff", "href": "games.html" },
+            { "label": "SOLIDWORKS", "sub": "3D CAD", "bg": "#991b1b", "fg": "#fef2f2", "href": "index.html#cadlab" },
+            { "label": "ANDROID", "sub": "ADB / ROM", "bg": "#15803d", "fg": "#dcfce7", "href": "index.html#android" }
+        ],
+        "changelog": [
+            { "ver": "v2.7", "date": "2026-12-22", "title": "Faz 7C + 5: Indie Web, CV, Releases, RSS & Topluluk", "items": ["GitHub Releases (#releases) canlı .exe/.apk takipçisi", "Filtrelenebilir Cihaz/ROM arşivi tablosu (rothko, merlinx, seed)", "/now Indie Web sayfası ve A4 yazdırılabilir Metro CV (cv.html)", "Blog Giscus, Beğen/Faydalı Oldu, Piksel Duvarı, Retro Sayaç ve rss.xml"] },
+            { "ver": "v2.6", "date": "2026-11-30", "title": "Ortak UI Kabuğu, Donanım Lab & Atölye/CAD", "items": ["ui-shell.js ortak kabuk ve büyüyen Pivot sekmeleri", "Donanım Test Lab (#hwtest) & Atölye/CAD (#cadlab)", "Ambient Masa Saati (#ambient) ve Sesli Dinle (TTS)"] },
+            { "ver": "v2.5", "date": "2026-11-10", "title": "6 Görsel Tema & Yatay Metro Start Screen", "items": ["Harmony, Aurora, Meadow, Twilight, Gotik ve Lale Devri Osmanlı temaları", "980px üstü yatay Metro Start Screen ve Low-End performans modu", "51 tarayıcı oyunu ve Hibrit AI kutucuğu"] }
+        ]
+    },
+    "cvData": {
+        "headline": "Makine Mühendisliği Öğrencisi · 3D CAD / Fiber Lazer CNC · Donanım & Gömülü Sistemler",
+        "headlineEn": "Mechanical Engineering Student · 3D CAD / Fiber Laser CNC · Hardware & Embedded Systems",
+        "education": [
+            {
+                "period": "2025 – Devam",
+                "periodEn": "2025 – Present",
+                "school": "Erciyes Üniversitesi",
+                "degree": "Makine Mühendisliği (Lisans)",
+                "degreeEn": "B.Sc. in Mechanical Engineering",
+                "location": "Kayseri, Türkiye",
+                "notes": "First-principles mühendislik yaklaşımı, 3B modelleme, sac metal imalat ve enerji hasadı (TENG) araştırmaları.",
+                "notesEn": "First-principles engineering focus, 3D CAD modeling, sheet metal fabrication, and energy harvesting (TENG) research."
+            }
+        ],
+        "experience": [
+            {
+                "period": "2026",
+                "role": "TÜBİTAK 2209-A Araştırmacısı — TENG Motor Aşınma Sinyali",
+                "roleEn": "TÜBİTAK 2209-A Researcher — TENG Engine Wear Signal Analysis",
+                "org": "Erciyes Üniversitesi · Ar-Ge",
+                "desc": "Triboelektrik Nanogeneratör (TENG) prototipleriyle mekanik titreşim ve aşınma sinyallerinin gerilim/akım ölçümü ve web tabanlı CSV analiz arayüzü.",
+                "descEn": "Voltage/current measurement of mechanical vibration and wear signals via Triboelectric Nanogenerator (TENG) prototypes with web-based CSV analysis."
+            },
+            {
+                "period": "2024 – Devam",
+                "periodEn": "2024 – Present",
+                "role": "3D CAD Tasarım & CNC Fiber Lazer Uygulamaları",
+                "roleEn": "3D CAD Design & CNC Fiber Laser Fabrication",
+                "org": "Bağımsız / Atölye",
+                "desc": "SolidWorks & AutoCAD ile mekanik parça ve sac metal açınım tasarımı; 3 kW Bodor fiber lazer tezgâhında DXF nesting ve özel şasi imalatı.",
+                "descEn": "Mechanical part and sheet metal flat-pattern design in SolidWorks & AutoCAD; DXF nesting and custom chassis production on a 3 kW Bodor fiber laser."
+            },
+            {
+                "period": "2023 – Devam",
+                "periodEn": "2023 – Present",
+                "role": "Teknik İçerik Üreticisi & Açık Kaynak Geliştirici",
+                "roleEn": "Tech Content Creator & Open-Source Developer",
+                "org": "nptech (@nptechtr) · sabanefebenzil.dev",
+                "desc": "Donanım soğutma modifikasyonları, Android Custom ROM/Kernel rehberleri, Python masaüstü otomasyonu ve sıfır bağımlılıklı web araçları.",
+                "descEn": "PC thermal modding, Android Custom ROM/Kernel guides, Python desktop automation, and zero-dependency web utilities."
+            }
+        ],
+        "languages": [
+            { "name": "Türkçe", "nameEn": "Turkish", "level": "Anadil (C2)", "levelEn": "Native (C2)" },
+            { "name": "İngilizce", "nameEn": "English", "level": "İleri Orta (B2)", "levelEn": "Upper-Intermediate (B2)" },
+            { "name": "Japonca & Arapça", "nameEn": "Japanese & Arabic", "level": "Temel Düzey", "levelEn": "Basic" }
+        ]
+    },
+    "community": {
+        "giscus": {
+            "repo": "sabanefebenzil/sabanefebenzil.github.io",
+            "repoId": "",
+            "category": "General",
+            "categoryId": "",
+            "mapping": "pathname",
+            "theme": "transparent_dark"
+        },
+        "counterUrl": ""
+    },
+    "analytics": {
+        "cloudflareToken": "",
+        "goatcounterCode": ""
     },
     "customPinHash": "6e254b59"
 };

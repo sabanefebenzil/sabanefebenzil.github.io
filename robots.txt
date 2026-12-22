@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /yt/
+Disallow: /gh/
+Disallow: /cv/
+
+Sitemap: https://sabanefebenzil.github.io/sitemap.xml

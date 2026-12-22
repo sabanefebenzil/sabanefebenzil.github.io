@@ -39,6 +39,8 @@ const state = {
     toolkitCat: "Tümü", selectedToolkitIds: null,
     androidCmdCat: "Tümü", adbFile: "magisk_patched.img", adbPkg: "com.miui.analytics",
     adbRes: "1920x1080", adbDpi: "240", webUsbInfo: "",
+    deviceArchiveSearch: "", deviceArchiveFilter: "all",
+    releasesCache: {}, releasesLoading: false,
     evPresetId: "togg-ac", evCapacity: 88.5, evSocStart: 20, evSocTarget: 80,
     evPowerKw: 11, evEfficiency: 92, evConsumption: 16.8, evTariff: 2.85,
     evTripKm: 320, evIceL100: 5.8, evFuelPrice: 46.50,
@@ -64,7 +66,14 @@ const state = {
     newsDoc: null, adminEditNewsId: null, adminNewsDraftForm: null,
     adminNewsRawOpen: false, adminNewsServerOpen: false, newsServerStatus: "",
     aiHistory: [], aiDrawerOpen: false,
-    uploadedBlogImage: "", confirmResetStep: false, ghBusy: false
+    uploadedBlogImage: "", confirmResetStep: false, ghBusy: false,
+    adminLastActivity: Date.now(),
+    adminRemoteSync: { checking: false, dataNewer: false, newsNewer: false, remoteDataSha: "", remoteNewsSha: "", checkedAt: "" },
+    adminConfigImportPreview: null,
+    adminCommits: [], adminCommitsLoading: false, adminRollbackPreview: null,
+    adminOrphanImages: null, adminOrphanLoading: false, adminConfirmDeletePath: "",
+    adminHealthReport: null, adminPublishPendingHealth: false,
+    ambientOpen: false
 };
 
 const GAME_CAT_EN = {
@@ -171,6 +180,10 @@ function loadConfigFromStorage() {
     SITE_CONFIG.aiAssistant = Object.assign(defAi, SITE_CONFIG.aiAssistant || {});
     SITE_CONFIG.aiAssistant.quickChips = Array.isArray(SITE_CONFIG.aiAssistant.quickChips) ? SITE_CONFIG.aiAssistant.quickChips : clone(DEFAULT_SITE_CONFIG.aiAssistant?.quickChips || []);
     SITE_CONFIG.aiAssistant.rules = Array.isArray(SITE_CONFIG.aiAssistant.rules) ? SITE_CONFIG.aiAssistant.rules : clone(DEFAULT_SITE_CONFIG.aiAssistant?.rules || []);
+    SITE_CONFIG.githubReleases = Array.isArray(SITE_CONFIG.githubReleases) ? SITE_CONFIG.githubReleases : clone(DEFAULT_SITE_CONFIG.githubReleases || []);
+    SITE_CONFIG.nowPage = Object.assign(clone(DEFAULT_SITE_CONFIG.nowPage || {}), SITE_CONFIG.nowPage || {});
+    SITE_CONFIG.cvData = Object.assign(clone(DEFAULT_SITE_CONFIG.cvData || {}), SITE_CONFIG.cvData || {});
+    SITE_CONFIG.community = Object.assign(clone(DEFAULT_SITE_CONFIG.community || {}), SITE_CONFIG.community || {});
 }
 
 function saveConfigToStorage() {
@@ -239,7 +252,7 @@ const liveTilesEngine = {
         if (!back) return;
 
         if (key === "blog") {
-            const posts = SITE_CONFIG.blogPosts || [];
+            const posts = (SITE_CONFIG.blogPosts || []).filter(p => SEB_SHELL.isBlogPostPublic ? SEB_SHELL.isBlogPostPublic(p) : p.draft !== true);
             if (!posts.length) return;
             const post = posts[this.blogCursor % posts.length];
             this.blogCursor++;
@@ -535,7 +548,7 @@ function renderWhoamiAndBrand() {
     }
 
     if ($("tile-count-projects")) $("tile-count-projects").textContent = String(SITE_CONFIG.projects.length);
-    if ($("tile-count-blog")) $("tile-count-blog").textContent = String(SITE_CONFIG.blogPosts.length);
+    if ($("tile-count-blog")) $("tile-count-blog").textContent = String((SITE_CONFIG.blogPosts || []).filter(p => SEB_SHELL.isBlogPostPublic ? SEB_SHELL.isBlogPostPublic(p) : p.draft !== true).length);
     if ($("tile-count-games")) $("tile-count-games").textContent = String((SITE_CONFIG.games || []).length);
     renderSocialTiles("home-social-grid");
     renderWeatherTile();
@@ -952,6 +965,7 @@ function refreshAllLiveTiles() {
     loadHomeNewsBriefTile();
     fetchVisitorIpInfo(false);
     measureVisitorLatency(false);
+    refreshPresenceAndUptime(false);
     liveTilesEngine.refreshAllContent();
     showToast(t("toastRefreshed"));
 }
@@ -1177,7 +1191,7 @@ function copySystemReport() {
 /* =====================================================================
    7. NAVİGASYON, ALT SAYFALAR, OYUNLAR, FORMAT/ISO, ANDROID & EV ŞARJ
    ===================================================================== */
-const VALID_SUBPAGES = new Set(["projects", "games", "about", "setup", "hadis", "sysinfo", "toolkit", "android", "evcharge", "contact"]);
+const VALID_SUBPAGES = new Set(["projects", "releases", "games", "about", "setup", "hadis", "sysinfo", "toolkit", "android", "evcharge", "hwtest", "cadlab", "contact"]);
 
 function navigateTo(view, updateHash = true, navOpts = null) {
     if (view === "blog") {
@@ -1193,6 +1207,7 @@ function navigateTo(view, updateHash = true, navOpts = null) {
     const target = VALID_SUBPAGES.has(view) ? view : "home";
     state.view = target;
     target === "sysinfo" ? startSysFpsMonitor() : stopSysFpsMonitor();
+    if (target !== "hwtest" && target !== "cadlab") window.SEB_LAB?.cleanup?.();
 
     const isHome = target === "home";
     document.body.classList.toggle("metro-home-desktop", isHome);
@@ -1432,6 +1447,13 @@ const SUBPAGE_RENDERERS = {
             ? `winget install --id ${wingetApps.map(a => a.winget).join(" --exact --silent --accept-package-agreements --accept-source-agreements; winget install --id ")} --exact --silent --accept-package-agreements --accept-source-agreements`
             : (en ? "Select at least one Winget-supported app..." : "En az bir Winget destekli program seçin...");
 
+        const checklist = Array.isArray(tk.postFormatChecklist) && tk.postFormatChecklist.length
+            ? tk.postFormatChecklist
+            : (DEFAULT_SITE_CONFIG.toolkit?.postFormatChecklist || []);
+        const checkedSteps = getPostFormatChecklistState();
+        const doneCount = checklist.filter(it => checkedSteps[it.id]).length;
+        const pct = checklist.length ? Math.round((doneCount / checklist.length) * 100) : 0;
+
         c.innerHTML = `
             <h3 class="metro-section-head" style="font-size:1.36rem;">${en ? "windows iso & usb tools" : "windows iso & usb hazırlama"}</h3>
             <div class="two-col-grid" style="margin-bottom:22px;">
@@ -1497,6 +1519,36 @@ const SUBPAGE_RENDERERS = {
                             </div>
                         </article>`;
                 }).join("")}
+            </div>
+
+            <div class="row-between flex-wrap" style="margin:26px 0 10px;">
+                <div>
+                    <h3 class="metro-section-head" style="font-size:1.36rem;margin-bottom:2px;">${en ? "post-format checklist" : "format sonrası kontrol listesi"}</h3>
+                    <div class="mono-sm" style="color:var(--text-secondary);">${en ? "Saved in localStorage · Editable via data.js" : "localStorage kayıtlı · data.js üzerinden düzenlenebilir"}</div>
+                </div>
+                <div class="row-center" style="gap:8px;">
+                    <span class="source-badge live">${doneCount} / ${checklist.length} (%${pct})</span>
+                    <button type="button" class="metro-flat-btn xs" onclick="resetPostFormatChecklist()">${en ? "Reset" : "Sıfırla"}</button>
+                </div>
+            </div>
+            <div class="metro-panel" style="border-left:4px solid var(--accent);">
+                <div style="height:6px;background:rgba(255,255,255,0.12);border-radius:3px;overflow:hidden;margin-bottom:14px;">
+                    <div style="height:100%;width:${pct}%;background:var(--accent);transition:width .25s ease;"></div>
+                </div>
+                <div class="two-col-grid" style="gap:10px;">
+                    ${checklist.map(item => {
+                        const isDone = Boolean(checkedSteps[item.id]);
+                        const label = en ? (item.en || item.tr) : (item.tr || item.en);
+                        return `
+                            <label class="row-between" style="cursor:pointer;gap:10px;padding:10px 12px;border:1px solid ${isDone ? "var(--accent)" : "rgba(255,255,255,0.14)"};background:${isDone ? "rgba(0,120,215,0.14)" : "rgba(255,255,255,0.03)"};border-radius:4px;">
+                                <span class="row-center" style="gap:10px;min-width:0;">
+                                    <input type="checkbox" ${isDone ? "checked" : ""} onchange="togglePostFormatChecklistItem('${escapeHtml(item.id)}')" style="width:16px;height:16px;accent-color:var(--accent);flex-shrink:0;">
+                                    <span style="font-size:0.86rem;${isDone ? "text-decoration:line-through;opacity:0.72;" : ""}">${escapeHtml(label)}</span>
+                                </span>
+                                <span class="corner-badge" style="flex-shrink:0;">${escapeHtml(item.cat || "")}</span>
+                            </label>`;
+                    }).join("")}
+                </div>
             </div>`;
     },
 
@@ -1521,6 +1573,20 @@ const SUBPAGE_RENDERERS = {
             </div>
 
             <h3 class="metro-section-head" style="font-size:1.36rem;">${escapeHtml(at("archiveHead"))}</h3>
+            <div class="metro-panel" style="margin-bottom:18px;border-left:4px solid var(--accent);">
+                <div class="row-between flex-wrap" style="gap:10px;margin-bottom:10px;">
+                    <div class="filter-row" style="margin-bottom:0;">
+                        ${[
+                            { id: "all", label: en ? "All Devices" : "Tüm Cihazlar" },
+                            { id: "rooted", label: en ? "Rooted" : "Rootlu" },
+                            { id: "unrooted", label: en ? "Unrooted" : "Rootsuz" },
+                            { id: "custom-rom", label: "Custom ROM" }
+                        ].map(f => `<button type="button" class="filter-pill ${state.deviceArchiveFilter === f.id ? "active" : ""}" onclick="state.deviceArchiveFilter='${f.id}';renderDeviceArchiveTable()">${escapeHtml(f.label)}</button>`).join("")}
+                    </div>
+                    <input type="search" class="metro-input" style="flex:1;min-width:200px;max-width:300px;" placeholder="${escapeHtml(en ? "Filter codename (rothko, merlinx, seed)..." : "Kod adı / ROM / kernel ara (rothko, merlinx, seed)...")}" value="${escapeHtml(state.deviceArchiveSearch)}" oninput="state.deviceArchiveSearch=this.value;renderDeviceArchiveTable()">
+                </div>
+                <div class="rom-table-wrap" id="device-archive-table-slot"></div>
+            </div>
             <div class="two-col-grid" style="margin-bottom:22px;">
                 ${archive.map((dev, idx) => `
                     <article class="mod-archive-card">
@@ -1592,7 +1658,29 @@ const SUBPAGE_RENDERERS = {
             </div>
 
             <div class="two-col-grid" id="android-cmd-grid"></div>`;
+        renderDeviceArchiveTable();
         updateAndroidCmdGrid();
+    },
+
+    releases(c, crumb) {
+        const en = isEn();
+        crumb.textContent = t("crumbReleases", en ? "GITHUB RELEASES" : "GITHUB SÜRÜMLERİ");
+        const repos = SITE_CONFIG.githubReleases || [];
+        if (!repos.length) {
+            c.innerHTML = `<div class="metro-panel"><p style="color:var(--text-secondary);">${escapeHtml(en ? "No open-source release repositories configured in data.js." : "data.js içinde tanımlı açık kaynak sürüm deposu bulunmuyor.")}</p></div>`;
+            return;
+        }
+        c.innerHTML = `
+            <div class="row-between flex-wrap" style="gap:10px;margin-bottom:16px;">
+                <div>
+                    <div class="metro-micro" style="color:var(--accent-light);">${escapeHtml(en ? "Open-Source Desktop & Mobile Builds" : "Açık Kaynak Masaüstü & Mobil Sürümler")}</div>
+                    <p style="font-size:0.84rem;color:var(--text-secondary);margin-top:2px;">${escapeHtml(en ? "Live .exe / .apk assets, release notes, and download counts from GitHub Releases API (with rate-limit fallback)." : "GitHub Releases API üzerinden canlı .exe / .apk dosyaları, sürüm notları ve indirme sayıları (rate-limit yedekli).")}</p>
+                </div>
+                <button type="button" class="metro-flat-btn" onclick="loadGitHubReleases(true)">${escapeHtml(t("btnRefresh", "↻ Yenile"))}</button>
+            </div>
+            <div class="two-col-grid" id="releases-cards-grid"></div>`;
+        renderGitHubReleasesCards();
+        loadGitHubReleases(false);
     },
 
     evcharge(c, crumb) {
@@ -1689,6 +1777,14 @@ const SUBPAGE_RENDERERS = {
                 <button type="submit" class="metro-btn-primary">${escapeHtml(t("contactSendBtn"))}</button>
             </form>`;
         renderSocialTiles("contact-social-grid");
+    },
+
+    hwtest(c, crumb) {
+        if (window.SEB_LAB?.renderHwTest) window.SEB_LAB.renderHwTest(c, crumb);
+    },
+
+    cadlab(c, crumb) {
+        if (window.SEB_LAB?.renderCadLab) window.SEB_LAB.renderCadLab(c, crumb);
     }
 };
 
@@ -1696,6 +1792,248 @@ function copyDeviceArchiveCmd(idx) {
     const dev = (SITE_CONFIG.androidModding?.deviceArchive || [])[idx];
     if (!dev?.quickCmd) return;
     copyText(dev.quickCmd, isEn() ? `Command copied for ${dev.codename}!` : `${dev.codename} kurulum komutu kopyalandı!`);
+}
+
+function renderDeviceArchiveTable() {
+    const slot = $("device-archive-table-slot");
+    if (!slot) return;
+    const en = isEn();
+    const list = SITE_CONFIG.androidModding?.deviceArchive || [];
+    const q = (state.deviceArchiveSearch || "").trim().toLowerCase();
+    const flt = state.deviceArchiveFilter || "all";
+
+    const filtered = list.filter(dev => {
+        const matchFlt = flt === "all" || dev.rootState === flt;
+        if (!matchFlt) return false;
+        if (!q) return true;
+        return `${dev.device} ${dev.codename} ${dev.rom} ${dev.androidVer || ""} ${dev.kernel || ""} ${dev.root || ""} ${dev.batteryThermal || ""} ${dev.status || ""}`.toLowerCase().includes(q);
+    });
+
+    if (!filtered.length) {
+        slot.innerHTML = `<p class="mono-sm" style="opacity:0.74;padding:8px 0;">${escapeHtml(en ? "No devices matched your filter." : "Filtreye uyan cihaz kaydı bulunamadı.")}</p>`;
+        return;
+    }
+
+    slot.innerHTML = `
+        <table class="ev-compare-table rom-archive-table">
+            <thead>
+                <tr>
+                    <th>${escapeHtml(en ? "Device & Codename" : "Cihaz & Kod Adı")}</th>
+                    <th>${escapeHtml(en ? "ROM & Android" : "ROM & Android")}</th>
+                    <th>${escapeHtml(en ? "Kernel / Root" : "Kernel / Root")}</th>
+                    <th>${escapeHtml(en ? "Battery & Thermal Notes" : "Batarya & Termal Gözlemler")}</th>
+                    <th>${escapeHtml(en ? "Status" : "Durum")}</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${filtered.map(dev => `
+                    <tr>
+                        <td>
+                            <strong>${escapeHtml(dev.device)}</strong>
+                            <div class="mono-sm" style="color:var(--accent-light);">${escapeHtml(dev.codename)}</div>
+                        </td>
+                        <td>
+                            <div>${escapeHtml(dev.rom)}</div>
+                            ${dev.androidVer ? `<div class="mono-sm" style="opacity:0.75;">${escapeHtml(dev.androidVer)}</div>` : ""}
+                        </td>
+                        <td class="mono-sm">
+                            <div>${escapeHtml(dev.kernel || "—")}</div>
+                            <div style="color:var(--accent-light);">${escapeHtml(dev.root || "—")}</div>
+                        </td>
+                        <td style="font-size:0.79rem;color:var(--text-secondary);">${escapeHtml(dev.batteryThermal || "—")}</td>
+                        <td><span class="corner-badge">${escapeHtml(dev.status || "—")}</span></td>
+                    </tr>`).join("")}
+            </tbody>
+        </table>`;
+}
+
+function formatBytesShort(bytes) {
+    const n = Number(bytes || 0);
+    if (!n) return "";
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+    return `${n} B`;
+}
+
+function renderGitHubReleasesCards() {
+    const grid = $("releases-cards-grid");
+    if (!grid) return;
+    const en = isEn();
+    const repos = SITE_CONFIG.githubReleases || [];
+
+    grid.innerHTML = repos.map(item => {
+        const cached = state.releasesCache[item.repo];
+        const repoUrl = `https://github.com/${item.repo}`;
+        const releasesUrl = `${repoUrl}/releases`;
+        const summary = en ? (item.summaryEn || item.summary || "") : (item.summary || "");
+
+        if (!cached && state.releasesLoading) {
+            return `
+                <article class="metro-panel" style="border-left:4px solid var(--accent);">
+                    <div class="row-between"><strong style="font-size:1.05rem;">${escapeHtml(item.title)}</strong><span class="source-badge">${escapeHtml(en ? "Loading..." : "Yükleniyor...")}</span></div>
+                    <div class="mono-sm" style="color:var(--accent-light);margin:4px 0 8px;">${escapeHtml(item.repo)}</div>
+                    <p style="font-size:0.84rem;color:var(--text-secondary);">${escapeHtml(summary)}</p>
+                </article>`;
+        }
+
+        const isLive = Boolean(cached && cached.live && cached.release);
+        const rel = cached?.release || null;
+        const tag = isLive ? (rel.tag_name || rel.name || "latest") : (item.fallbackTag || "—");
+        const pubDate = isLive && rel.published_at ? String(rel.published_at).slice(0, 10) : "";
+        const notesRaw = isLive ? (rel.body || "").trim() : (item.fallbackNotes || "");
+        const notesShort = notesRaw.length > 320 ? notesRaw.slice(0, 320) + "…" : notesRaw;
+        const allAssets = isLive && Array.isArray(rel.assets) ? rel.assets : [];
+        const totalDl = allAssets.reduce((acc, a) => acc + Number(a.download_count || 0), 0);
+        const primaryAssets = allAssets.filter(a => /\.(exe|apk|msi|zip|AppImage|dmg)$/i.test(a.name || ""));
+        const shownAssets = (primaryAssets.length ? primaryAssets : allAssets).slice(0, 4);
+
+        return `
+            <article class="metro-panel" style="border-left:4px solid ${isLive ? "#10b981" : "var(--accent)"};display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                <div>
+                    <div class="row-between flex-wrap" style="margin-bottom:4px;">
+                        <strong style="font-size:1.06rem;">${escapeHtml(item.title)}</strong>
+                        <span class="source-badge ${isLive ? "live" : ""}">${escapeHtml(isLive ? `${tag} · ${en ? "Live" : "Canlı"}` : (cached?.reason || (en ? "Fallback" : "Önbellek")))}</span>
+                    </div>
+                    <div class="mono-sm" style="color:var(--accent-light);margin-bottom:8px;">
+                        ${escapeHtml(item.repo)} · ${escapeHtml(item.platform || "")}${pubDate ? " · " + escapeHtml(pubDate) : ""}${isLive ? ` · ⬇ ${totalDl}` : ""}
+                    </div>
+                    <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:10px;">${escapeHtml(summary)}</p>
+                    ${notesShort ? `<div class="release-notes-box">${escapeHtml(notesShort)}</div>` : ""}
+                    ${shownAssets.length ? `
+                        <div class="release-assets-list">
+                            ${shownAssets.map(a => {
+                                const isExeApk = /\.(exe|apk)$/i.test(a.name || "");
+                                return `
+                                    <a href="${escapeHtml(a.browser_download_url || releasesUrl)}" target="_blank" rel="noopener noreferrer" class="release-asset-row">
+                                        <span class="truncate" style="font-weight:${isExeApk ? "600" : "400"};">${isExeApk ? "⬇ " : "📦 "}${escapeHtml(a.name)}</span>
+                                        <span class="mono-sm" style="flex-shrink:0;opacity:0.82;">${escapeHtml(formatBytesShort(a.size))} · ${Number(a.download_count || 0)} dl</span>
+                                    </a>`;
+                            }).join("")}
+                        </div>` : `
+                        <div class="mono-sm" style="opacity:0.72;margin-top:8px;">${escapeHtml(en ? "No direct .exe/.apk assets fetched yet (check GitHub Releases)." : "Doğrudan .exe/.apk dosyası alınamadı (GitHub Releases sayfasını kontrol edin).")}</div>`}
+                </div>
+                <div class="row-between flex-wrap divider-top" style="padding-top:9px;gap:8px;">
+                    <a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(en ? "Repository ↗" : "Repo ↗")}</a>
+                    <a href="${escapeHtml(isLive && rel.html_url ? rel.html_url : releasesUrl)}" target="_blank" rel="noopener noreferrer" class="metro-btn-primary" style="padding:5px 12px;font-size:0.76rem;">${escapeHtml(en ? "Releases Page ↗" : "Sürümler Sayfası ↗")}</a>
+                </div>
+            </article>`;
+    }).join("");
+}
+
+async function loadGitHubReleases(force = false) {
+    const repos = SITE_CONFIG.githubReleases || [];
+    if (!repos.length) return;
+    const cacheKey = "seb_gh_releases_cache_v1";
+    const ttlMs = 10 * 60 * 1000;
+
+    if (!force) {
+        try {
+            const raw = sessionStorage.getItem(cacheKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && Date.now() - (parsed.ts || 0) < ttlMs && parsed.data) {
+                    state.releasesCache = parsed.data;
+                    renderGitHubReleasesCards();
+                    return;
+                }
+            }
+        } catch {}
+    }
+
+    state.releasesLoading = true;
+    renderGitHubReleasesCards();
+
+    await Promise.all(repos.map(async item => {
+        if (!item?.repo) return;
+        try {
+            let res = await fetch(`https://api.github.com/repos/${item.repo}/releases/latest`, { cache: "no-store" });
+            if (res.status === 404) {
+                const listRes = await fetch(`https://api.github.com/repos/${item.repo}/releases?per_page=1`, { cache: "no-store" });
+                if (listRes.ok) {
+                    const arr = await listRes.json();
+                    if (Array.isArray(arr) && arr.length) {
+                        state.releasesCache[item.repo] = { live: true, release: arr[0] };
+                        return;
+                    }
+                }
+                state.releasesCache[item.repo] = { live: false, reason: isEn() ? "No Release Yet" : "Henüz Sürüm Yok" };
+                return;
+            }
+            if (res.status === 403 || res.status === 429) {
+                state.releasesCache[item.repo] = { live: false, reason: "Rate-Limit Fallback" };
+                return;
+            }
+            if (!res.ok) throw new Error(String(res.status));
+            const rel = await res.json();
+            state.releasesCache[item.repo] = { live: true, release: rel };
+        } catch {
+            state.releasesCache[item.repo] = { live: false, reason: isEn() ? "Offline Fallback" : "Çevrimdışı Yedek" };
+        }
+    }));
+
+    state.releasesLoading = false;
+    try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: state.releasesCache }));
+    } catch {}
+    renderGitHubReleasesCards();
+    if (force) showToast(isEn() ? "GitHub Releases refreshed." : "GitHub sürümleri yenilendi.");
+}
+
+function escapeXml(str) {
+    return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+}
+
+function parseBlogPubDateRfc822(post) {
+    if (post?.publishAt) {
+        const d = new Date(post.publishAt);
+        if (!Number.isNaN(d.getTime())) return d.toUTCString();
+    }
+    const trMonths = { OCA: 0, ŞUB: 1, SUB: 1, MAR: 2, NİS: 3, NIS: 3, MAY: 4, HAZ: 5, TEM: 6, AĞU: 7, AGU: 7, EYL: 8, EKİ: 9, EKI: 9, KAS: 10, ARA: 11 };
+    const yr = Number(post?.year) || 2026;
+    const mKey = String(post?.month || "OCA").toUpperCase().slice(0, 3);
+    const mo = trMonths[mKey] ?? 0;
+    const dy = Number(post?.day) || 1;
+    return new Date(Date.UTC(yr, mo, dy, 12, 0, 0)).toUTCString();
+}
+
+function buildRssXml() {
+    const siteBase = "https://sabanefebenzil.github.io";
+    const posts = (SITE_CONFIG.blogPosts || []).filter(p => SEB_SHELL.isBlogPostPublic ? SEB_SHELL.isBlogPostPublic(p) : p.draft !== true);
+    const itemsXml = posts.map(p => {
+        const link = `${siteBase}/blog.html?post=${encodeURIComponent(p.id)}`;
+        return `    <item>
+      <title>${escapeXml(p.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <pubDate>${escapeXml(parseBlogPubDateRfc822(p))}</pubDate>
+      <category>${escapeXml(p.category || "Blog")}</category>
+      <description>${escapeXml(p.excerpt || "")}</description>
+    </item>`;
+    }).join("\n");
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${escapeXml(SITE_CONFIG.domainPrefix + SITE_CONFIG.domainSuffix)} — ${escapeXml(SITE_CONFIG.fullName)}</title>
+    <link>${siteBase}/blog.html</link>
+    <atom:link href="${siteBase}/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>${escapeXml(SITE_CONFIG.subtitle || "Makine Mühendisliği, 3D CAD, donanım modifikasyonu ve teknik yazılar.")}</description>
+    <language>tr-tr</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+${itemsXml}
+  </channel>
+</rss>
+`;
+}
+
+function exportRssXml() {
+    downloadFile(buildRssXml(), "rss.xml", "application/rss+xml;charset=utf-8");
+    showToast(isEn() ? "Valid rss.xml downloaded." : "Geçerli rss.xml indirildi.");
 }
 
 function renderGamesGridOnly() {
@@ -1994,6 +2332,27 @@ function toggleAllToolkitApps(selectAll) {
     renderSubpage();
 }
 
+function getPostFormatChecklistState() {
+    try {
+        const raw = store.get("seb_post_format_checklist_v1");
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch { return {}; }
+}
+
+function togglePostFormatChecklistItem(id) {
+    const cur = getPostFormatChecklistState();
+    cur[id] = !cur[id];
+    store.set("seb_post_format_checklist_v1", JSON.stringify(cur));
+    renderSubpage();
+}
+
+function resetPostFormatChecklist() {
+    store.set("seb_post_format_checklist_v1", JSON.stringify({}));
+    showToast(isEn() ? "Checklist reset." : "Kontrol listesi sıfırlandı.");
+    renderSubpage();
+}
+
 function copyToolkitCommand() {
     const val = $("toolkit-winget-box")?.value;
     if (!val || val.startsWith("En az") || val.startsWith("Select")) return showToast(isEn() ? "Select at least one Winget app first." : "Önce Winget destekli en az bir program işaretleyin.");
@@ -2060,9 +2419,33 @@ function openProjectModal(id) {
 /* =====================================================================
    10. YÖNETİM PANELİ (ŞİFRE İPUCU YOKTUR · OYUNLAR, PROJE & FORMAT DAHİL)
    ===================================================================== */
+const ADMIN_IDLE_MS = 15 * 60 * 1000;
+const GH_LAST_DATA_SHA_KEY = "seb_gh_last_sha_data";
+const GH_LAST_NEWS_SHA_KEY = "seb_gh_last_sha_news";
+
+function touchAdminActivity() {
+    state.adminLastActivity = Date.now();
+}
+
+function checkAdminIdleLock() {
+    if (!state.adminUnlocked) return;
+    if (Date.now() - state.adminLastActivity >= ADMIN_IDLE_MS) {
+        state.adminUnlocked = false;
+        const mb = $("metro-modal-backdrop");
+        if (mb && !mb.classList.contains("hidden")) {
+            renderAdminModal();
+        }
+        showToast("15 dakika hareketsizlik nedeniyle Admin oturumu kilitlendi.");
+    }
+}
+
 function openAdminModal() {
     $("metro-modal-body")?.classList.remove("game-modal", "cinema-mode");
     $("metro-modal-backdrop").classList.remove("hidden");
+    if (state.adminUnlocked) {
+        touchAdminActivity();
+        ghCheckRemoteSync();
+    }
     renderAdminModal();
 }
 
@@ -2153,7 +2536,21 @@ function renderAdminModal() {
     } else if (state.adminTab === "blog") {
         const edit = SITE_CONFIG.blogPosts.find(b => b.id === state.adminEditBlogId);
         const cats = ["Makine & CAD", "Donanım", "Yazılım & ROM", "Genel & Otomotiv"];
+        const isFutureSchedule = b => {
+            if (!b?.publishAt) return false;
+            const ts = Date.parse(b.publishAt);
+            return !Number.isNaN(ts) && ts > Date.now();
+        };
         tabHtml = `
+            <div class="admin-subpanel" style="margin-bottom:12px;">
+                <div class="metro-micro" style="color:var(--accent-light);margin-bottom:6px;">Hazır Blog Şablonları (Tek Tıkla Doldur)</div>
+                <div class="row-center flex-wrap" style="gap:6px;">
+                    <button type="button" class="metro-flat-btn xs" onclick="adminApplyBlogTemplate('hardware')">🖥 Donanım İnceleme</button>
+                    <button type="button" class="metro-flat-btn xs" onclick="adminApplyBlogTemplate('rom')">📱 ROM Rehberi</button>
+                    <button type="button" class="metro-flat-btn xs" onclick="adminApplyBlogTemplate('cad')">📐 CAD / CNC</button>
+                    <button type="button" class="metro-flat-btn xs" onclick="adminApplyBlogTemplate('announcement')">📢 Duyuru</button>
+                </div>
+            </div>
             <form onsubmit="adminSaveBlog(event)" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.14);">
                 <div class="row-between flex-wrap">
                     <div class="metro-micro">${edit ? "Blog Yazısını Düzenle" : "Yeni Blog Yazısı Ekle"}</div>
@@ -2166,6 +2563,15 @@ function renderAdminModal() {
                     <input id="ab-year" class="metro-input" placeholder="Yıl (2026)" value="${escapeHtml(edit?.year || "2026")}" required>
                     <select id="ab-cat" class="metro-select">${cats.map(c => `<option value="${c}" ${edit?.category === c ? "selected" : ""}>${c}</option>`).join("")}</select>
                 </div>
+                <div style="display:grid;grid-template-columns:1.3fr 90px 1.3fr auto;gap:8px;align-items:center;">
+                    <input id="ab-series-id" class="metro-input" placeholder="Yazı Serisi ID (ops. ör. cnc-kasa)" value="${escapeHtml(edit?.seriesId || "")}">
+                    <input type="number" min="1" id="ab-series-order" class="metro-input" placeholder="Sıra" title="Seri bölüm sırası" value="${escapeHtml(edit?.seriesOrder ? String(edit.seriesOrder) : "")}">
+                    <input type="datetime-local" id="ab-publish-at" class="metro-input" title="Planlı yayın tarihi (opsiyonel)" value="${escapeHtml(edit?.publishAt || "")}">
+                    <label class="row-center" style="font-size:0.78rem;cursor:pointer;white-space:nowrap;">
+                        <input type="checkbox" id="ab-draft" ${edit?.draft ? "checked" : ""} style="width:15px;height:15px;accent-color:var(--accent);">
+                        <span>Taslak</span>
+                    </label>
+                </div>
                 <div class="row-center flex-wrap">
                     <label class="metro-flat-btn" style="cursor:pointer;">📷 Kapak Fotoğrafı Seç<input type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event,'blog')"></label>
                     <input id="ab-image" class="metro-input" style="flex:1;min-width:180px;" placeholder="veya görsel URL (https://...)" value="${escapeHtml(edit?.image && !edit.image.startsWith("data:") ? edit.image : "")}">
@@ -2173,7 +2579,7 @@ function renderAdminModal() {
                 </div>
                 ${blogImageHelperHtml()}
                 <input id="ab-excerpt" class="metro-input" required placeholder="Kısa özet" value="${escapeHtml(edit?.excerpt || "")}">
-                <textarea id="ab-content" rows="14" spellcheck="false" style="min-height:260px;font-family:ui-monospace,Consolas,monospace;line-height:1.55;" class="metro-textarea" required placeholder="Tam içerik (paragraflar için boş satır, alt başlık için ###, kod bloğu için \`\`\`bash ... \`\`\` kullanın)">${escapeHtml(edit?.content || "")}</textarea>
+                <textarea id="ab-content" rows="14" spellcheck="false" style="min-height:260px;font-family:ui-monospace,Consolas,monospace;line-height:1.55;" class="metro-textarea" required placeholder="Tam içerik (## / ### başlık, > [!NOTE] uyarı kutusu, ![alt](url) görsel, \`\`\`bash ... \`\`\` kod bloğu)">${escapeHtml(edit?.content || "")}</textarea>
                 <div class="row-center">
                     <button type="submit" class="metro-btn-primary">${edit ? "Güncelle" : "Yazıyı Yayınla"}</button>
                     ${edit ? `<button type="button" class="metro-flat-btn" onclick="state.adminEditBlogId=null;state.uploadedBlogImage='';renderAdminModal()">İptal</button>` : ""}
@@ -2181,9 +2587,14 @@ function renderAdminModal() {
             </form>
             <div>${SITE_CONFIG.blogPosts.map(b => `
                 <div class="admin-list-item">
-                    <span style="font-size:0.82rem;"><strong>${escapeHtml(b.day)} ${escapeHtml(b.month)}</strong> · ${escapeHtml(b.title)}</span>
+                    <div class="row-center flex-wrap" style="gap:5px;font-size:0.82rem;">
+                        ${b.draft ? `<span class="corner-badge" style="color:#fcd34d;border-color:rgba(252,211,77,0.55);">TASLAK</span>` : ""}
+                        ${isFutureSchedule(b) ? `<span class="corner-badge" style="color:#7dd3fc;border-color:rgba(125,211,252,0.55);">PLANLI: ${escapeHtml(String(b.publishAt).replace("T", " ").slice(0, 16))}</span>` : ""}
+                        ${b.seriesId ? `<span class="corner-badge" style="color:var(--accent-light);">SERİ: ${escapeHtml(b.seriesId)}${b.seriesOrder ? " #" + escapeHtml(String(b.seriesOrder)) : ""}</span>` : ""}
+                        <span><strong>${escapeHtml(b.day)} ${escapeHtml(b.month)}</strong> · ${escapeHtml(b.title)}</span>
+                    </div>
                     <div class="row-center" style="gap:6px;">
-                        <a href="blog.html?post=${encodeURIComponent(b.id)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">Aç ↗</a>
+                        <a href="blog.html?post=${encodeURIComponent(b.id)}&preview=1" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">Aç ↗</a>
                         <button type="button" class="metro-flat-btn" onclick="state.adminEditBlogId='${escapeHtml(b.id)}';state.uploadedBlogImage='';renderAdminModal()">Düzenle</button>
                         <button type="button" class="metro-btn-danger" onclick="adminDeleteBlog('${escapeHtml(b.id)}')">Sil</button>
                     </div>
@@ -2333,26 +2744,44 @@ function renderAdminModal() {
                 <div class="metro-micro" style="margin:14px 0 6px;">Kalıcı Yayınlama &amp; Manuel Yedekleme</div>
                 <p style="font-size:0.79rem;color:rgba(255,255,255,0.75);margin-bottom:10px;">İndirdiğiniz <strong>data.js</strong> dosyasını proje klasöründe değiştirmeniz yeterlidir; hem <strong>index.html</strong> hem <strong>blog.html</strong> kalıcı olarak güncellenir.</p>
                 <div class="row-center flex-wrap">
-                    <button type="button" class="metro-btn-primary gh-lock-btn" ${ghLockAttr()} onclick="ghManualPublish()">☁ Şimdi Yayınla</button>
+                    <button type="button" class="metro-btn-primary gh-lock-btn" ${ghLockAttr()} onclick="ghManualPublish(false)">☁ Şimdi Yayınla</button>
                     <button type="button" class="metro-flat-btn" onclick="exportDataJs()">⬇ Güncel data.js İndir</button>
+                    <button type="button" class="metro-flat-btn" onclick="exportRssXml()">⬇ rss.xml İndir</button>
                     <button type="button" class="metro-flat-btn" onclick="downloadConfigJson()">⬇ config.json İndir</button>
+                    <label class="metro-flat-btn" style="cursor:pointer;">📂 config.json İçe Aktar<input type="file" accept=".json,application/json" style="display:none;" onchange="adminImportConfigFile(event)"></label>
+                    <button type="button" class="metro-flat-btn" onclick="ghCheckRemoteSync(true)">🔄 Uzak SHA Kontrol</button>
                     <button type="button" class="metro-btn-danger" onclick="handleResetDefaults()">
                         ${state.confirmResetStep ? "⚠ Emin misin? Tekrar Tıkla (Sıfırla)" : "↺ Varsayılana Sıfırla"}
                     </button>
                 </div>
+                ${renderAdminMaintenancePanels()}
             </div>`;
     }
+
+    const syncBanner = (state.adminRemoteSync.dataNewer || state.adminRemoteSync.newsNewer) ? `
+        <div class="admin-sync-warn" role="alert">
+            <div class="row-between flex-wrap" style="gap:8px;">
+                <span style="font-size:0.82rem;">⚠ <strong>GitHub'da daha yeni sürüm var — önce çek</strong> (${[state.adminRemoteSync.dataNewer ? "data.js" : "", state.adminRemoteSync.newsNewer ? "news.json" : ""].filter(Boolean).join(", ")})</span>
+                <div class="row-center flex-wrap" style="gap:6px;">
+                    ${state.adminRemoteSync.dataNewer ? `<button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="ghPullRemoteDataJs()">⬇ data.js Çek</button>` : ""}
+                    ${state.adminRemoteSync.newsNewer ? `<button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="ghPullRemoteNewsJson()">⬇ news.json Çek</button>` : ""}
+                    <button type="button" class="metro-flat-btn xs" onclick="state.adminRemoteSync.dataNewer=false;state.adminRemoteSync.newsNewer=false;renderAdminModal()">Yoksay</button>
+                </div>
+            </div>
+        </div>` : "";
 
     body.innerHTML = `
         <div class="row-between" style="margin-bottom:12px;">
             <h3 style="font-size:1.38rem;font-weight:300;">⚙ sabanefebenzil.dev — Yönetim Paneli</h3>
             <div class="row-center" style="gap:6px;">
+                <span class="mono-sm" style="opacity:0.62;" title="15 dk hareketsizlikte otomatik kilitlenir">🔒 15dk</span>
                 <button type="button" class="metro-flat-btn" onclick="state.adminUnlocked=false;closeMetroModal();showToast('Oturum kilitlendi.')">Kilitle</button>
                 <button type="button" class="win-circle-btn sm" onclick="closeMetroModal()">✕</button>
             </div>
         </div>
+        ${syncBanner}
         <div class="admin-tabs">
-            ${tabs.map(tab => `<button type="button" class="admin-tab-btn ${state.adminTab === tab.id ? "active" : ""}" onclick="state.adminTab='${escapeHtml(tab.id)}';state.confirmResetStep=false;renderAdminModal()">${escapeHtml(tab.label)}</button>`).join("")}
+            ${tabs.map(tab => `<button type="button" class="admin-tab-btn ${state.adminTab === tab.id ? "active" : ""}" onclick="touchAdminActivity();state.adminTab='${escapeHtml(tab.id)}';state.confirmResetStep=false;renderAdminModal()">${escapeHtml(tab.label)}</button>`).join("")}
         </div>
         <div>${tabHtml}</div>`;
 }
@@ -2361,8 +2790,10 @@ function handleAdminLogin(e) {
     e.preventDefault();
     if (hashPin($("admin-pin-input").value.trim()) === getStoredPinHash()) {
         state.adminUnlocked = true;
+        touchAdminActivity();
         showToast(isEn() ? "Signed in to admin panel." : "Yönetim paneline giriş yapıldı.");
         renderAdminModal();
+        ghCheckRemoteSync();
     } else {
         showToast(isEn() ? "Incorrect password." : "Hatalı şifre.");
     }
@@ -2523,7 +2954,12 @@ async function handleImageUpload(e, target) {
 
 function adminSaveBlog(e) {
     e.preventDefault();
+    touchAdminActivity();
     const existing = SITE_CONFIG.blogPosts.find(b => b.id === state.adminEditBlogId);
+    const seriesId = ($("ab-series-id")?.value || "").trim();
+    const seriesOrderNum = Number($("ab-series-order")?.value || 0);
+    const publishAt = ($("ab-publish-at")?.value || "").trim();
+    const draft = Boolean($("ab-draft")?.checked);
     const entry = {
         id: state.adminEditBlogId || ("b-" + Date.now()),
         title: $("ab-title").value.trim(),
@@ -2536,6 +2972,13 @@ function adminSaveBlog(e) {
         excerpt: $("ab-excerpt").value.trim(),
         content: $("ab-content").value.trim()
     };
+    if (seriesId) {
+        entry.seriesId = seriesId;
+        if (seriesOrderNum > 0) entry.seriesOrder = seriesOrderNum;
+    }
+    if (draft) entry.draft = true;
+    if (publishAt) entry.publishAt = publishAt;
+
     const idx = SITE_CONFIG.blogPosts.findIndex(b => b.id === entry.id);
     idx >= 0 ? (SITE_CONFIG.blogPosts[idx] = entry) : SITE_CONFIG.blogPosts.unshift(entry);
     state.adminEditBlogId = null;
@@ -2783,6 +3226,12 @@ async function ghPublishDataJs() {
                 if (err.status !== 409 || attempt === 1) throw err;
             }
         }
+        if (result?.content?.sha) {
+            store.set(GH_LAST_DATA_SHA_KEY, result.content.sha);
+            state.adminRemoteSync.remoteDataSha = result.content.sha;
+            state.adminRemoteSync.dataNewer = false;
+        }
+        state.adminPublishPendingHealth = false;
         const msg = `✓ data.js GitHub'a yayınlandı (${String(result?.commit?.sha || "").slice(0, 7)}). Sayfa 1-2 dk içinde güncellenir.`;
         showToast(msg);
         ghStatus(msg);
@@ -2797,10 +3246,23 @@ async function ghPublishDataJs() {
     }
 }
 
-function ghManualPublish() {
+function ghManualPublish(force = false) {
     if (state.ghBusy) return;
+    touchAdminActivity();
     if ($("gh-owner") && !ghSaveSettings(true)) return;
     if (!ghHasToken()) return showToast("Yayınlamak için önce GitHub token'ını girip kaydedin.");
+    if (!force) {
+        const report = runSiteHealthScan();
+        state.adminHealthReport = report;
+        if (report.issues.length > 0) {
+            state.adminPublishPendingHealth = true;
+            state.adminTab = "export";
+            renderAdminModal();
+            showToast(`⚠ Sağlık taraması ${report.issues.length} uyarı buldu. İnceleyip onaylayın.`);
+            return;
+        }
+    }
+    state.adminPublishPendingHealth = false;
     ghPublishDataJs();
 }
 
@@ -3010,6 +3472,806 @@ function handleResetDefaults() {
     syncAllViewsAfterEdit("Site ayarları varsayılana sıfırlandı.");
 }
 
+/* ---- 10e. Faz 7A/10B: Admin Bakım Araçları (Şablonlar, SHA Senkron, Import, Rollback, Atıl Görsel, Sağlık Taraması) ---- */
+const BLOG_TEMPLATES = {
+    hardware: {
+        title: "Donanım İncelemesi: [Ürün / GPU / Anakart Adı]",
+        category: "Donanım",
+        readTime: "6 dk okuma",
+        excerpt: "Termal performans, güç tüketimi, gürültü seviyesi ve gerçek kullanım testleriyle kapsamlı donanım incelemesi.",
+        content: `## Teknik Özellikler ve İlk İzlenim\n\nKutu içeriği, soğutma bloğu tasarımı ve VRM yapısı hakkında öne çıkan noktalar.\n\n> [!INFO] Test Sistemi\n> İşlemci: Ryzen 5 5500 · Ekran Kartı: Intel Arc B580 · Ortam Sıcaklığı: 22°C\n\n## Termal & Performans Testleri\n\n- Boşta sıcaklık ve fan eğrisi\n- Yük altında (OCCT / FurMark / Oyun) tepe sıcaklık ve güç çekişi\n- Akustik ölçüm ve coil whine gözlemi\n\n\`\`\`bash\n# Örnek sensör izleme komutu\nsensors && nvidia-smi --query-gpu=temperature.gpu,power.draw --format=csv\n\`\`\`\n\n## Artılar, Eksiler ve Sonuç\n\n> [!TIP] Fiyat/Performans Notu\n> Kimler için mantıklı, hangi alternatiflerle kıyaslanmalı?`
+    },
+    rom: {
+        title: "Android Custom ROM & Root Rehberi: [Cihaz Modeli]",
+        category: "Yazılım & ROM",
+        readTime: "7 dk okuma",
+        excerpt: "Bootloader kilidi açma, kurtarma (TWRP/OrangeFox) kurulumu, ROM yükleme ve Magisk/ACC optimizasyon adımları.",
+        content: `## Ön Gereksinimler ve Yedekleme\n\n> [!WARNING] Veri Kaybı Uyarısı\n> Bootloader kilidini açmak tüm kullanıcı verilerini siler. İşlem öncesi tam yedek alın.\n\n- USB Hata Ayıklama ve OEM Kilit Açma etkin\n- Güncel ADB / Fastboot araçları ve cihaz sürücüleri\n\n## Kurulum Adımları\n\n\`\`\`bash\nadb reboot bootloader\nfastboot devices\nfastboot flash recovery twrp.img\nfastboot reboot recovery\n\`\`\`\n\n### Magisk ve Batarya Koruma (ACC)\n\nKurulum sonrası root yetkisi ve 7/24 kullanım için şarj eşiği (%45-%55) yapılandırması.\n\n> [!NOTE] Sorun Giderme\n> Bootloop durumunda \`vbmeta\` doğrulamasını kontrol edin.`
+    },
+    cad: {
+        title: "SolidWorks CAD & CNC İmalat Notu: [Parça / Kasa Adı]",
+        category: "Makine & CAD",
+        readTime: "5 dk okuma",
+        excerpt: "Sac metal büküm payı, K-faktörü, Bodor fiber lazer kesim toleransları ve montaj doğrulama süreci.",
+        content: `## Tasarım Kriterleri ve Malzeme Seçimi\n\nMalzeme kalınlığı, sac türü (DKP / Alüminyum 5052 / 304 Paslanmaz) ve hedef rijitlik değerleri.\n\n> [!INFO] Büküm & Kesim Parametreleri\n> Sac kalınlığı: 1.5 mm · K-Faktörü: 0.42 · Lazer kerf payı: 0.15 mm\n\n## DXF Hazırlığı ve Lazer Kesim\n\n- Açınım (Flat Pattern) kontrolü ve büküm rahatlatmaları\n- Somun/perçin delik çapı toleransları\n- Kesim sonrası çapak alma ve elektrostatik toz boya\n\n## Montaj ve Revizyon Notları\n\nBir sonraki revizyonda iyileştirilecek tolerans ve hava akışı detayları.`
+    },
+    announcement: {
+        title: "Duyuru: [Güncelleme / Proje Başlığı]",
+        category: "Genel & Otomotiv",
+        readTime: "2 dk okuma",
+        excerpt: "Yeni özellikler, proje yol haritası ve son gelişmeler hakkında kısa bilgilendirme.",
+        content: `## Neler Yeni?\n\nBu güncelleme ile birlikte gelen başlıca yenilikler ve iyileştirmeler:\n\n- İlk öne çıkan değişiklik\n- İkinci iyileştirme veya modül\n- Performans ve arayüz düzenlemeleri\n\n> [!TIP] Geri Bildirim\n> Öneri ve hata bildirimleri için İletişim sayfasından ulaşabilirsiniz.\n\n## Sonraki Adımlar\n\nÖnümüzdeki dönemde planlanan geliştirmeler.`
+    }
+};
+
+function adminApplyBlogTemplate(key) {
+    touchAdminActivity();
+    const tpl = BLOG_TEMPLATES[key];
+    if (!tpl) return;
+    const months = ["OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"];
+    const now = new Date();
+    if ($("ab-title")) $("ab-title").value = tpl.title;
+    if ($("ab-cat")) $("ab-cat").value = tpl.category;
+    if ($("ab-readtime")) $("ab-readtime").value = tpl.readTime;
+    if ($("ab-excerpt")) $("ab-excerpt").value = tpl.excerpt;
+    if ($("ab-content")) $("ab-content").value = tpl.content;
+    if ($("ab-day") && !state.adminEditBlogId) $("ab-day").value = String(now.getDate()).padStart(2, "0");
+    if ($("ab-month") && !state.adminEditBlogId) $("ab-month").value = months[now.getMonth()] || "KAS";
+    if ($("ab-year") && !state.adminEditBlogId) $("ab-year").value = String(now.getFullYear());
+    showToast(`Şablon uygulandı: ${tpl.category}`);
+}
+
+function base64ToUtf8(b64) {
+    const clean = String(b64 || "").replace(/\s+/g, "");
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+}
+
+function extractConfigFromDataJs(source) {
+    const marker = "const DEFAULT_SITE_CONFIG = ";
+    const startIdx = source.indexOf(marker);
+    if (startIdx < 0) throw new Error("data.js içinde DEFAULT_SITE_CONFIG bulunamadı.");
+    let i = source.indexOf("{", startIdx + marker.length);
+    if (i < 0) throw new Error("DEFAULT_SITE_CONFIG JSON başlangıcı bulunamadı.");
+    let depth = 0, inStr = false, esc = false;
+    for (let j = i; j < source.length; j++) {
+        const ch = source[j];
+        if (inStr) {
+            if (esc) { esc = false; }
+            else if (ch === "\\") { esc = true; }
+            else if (ch === '"') { inStr = false; }
+        } else {
+            if (ch === '"') inStr = true;
+            else if (ch === "{") depth++;
+            else if (ch === "}") {
+                depth--;
+                if (depth === 0) {
+                    return JSON.parse(source.slice(i, j + 1));
+                }
+            }
+        }
+    }
+    throw new Error("DEFAULT_SITE_CONFIG bloğu eksik veya bozuk.");
+}
+
+async function ghFetchPublicOrAuth(url) {
+    if (ghHasToken()) return ghFetch(url);
+    const res = await fetch(url, {
+        headers: { "Accept": "application/vnd.github+json" },
+        cache: "no-store"
+    });
+    if (!res.ok) throw ghError(res.status, ghErrorMessage(res.status));
+    return res.json();
+}
+
+async function ghCheckRemoteSync(notify = false) {
+    const cfg = ghGetSettings();
+    state.adminRemoteSync.checking = true;
+    try {
+        const [dataMeta, newsMeta] = await Promise.all([
+            ghFetchPublicOrAuth(ghContentsUrl(cfg, "data.js", true)).catch(() => null),
+            ghFetchPublicOrAuth(ghContentsUrl(cfg, "news.json", true)).catch(() => null)
+        ]);
+        const remoteDataSha = dataMeta?.sha || "";
+        const remoteNewsSha = newsMeta?.sha || "";
+        const storedDataSha = store.get(GH_LAST_DATA_SHA_KEY, "");
+        const storedNewsSha = store.get(GH_LAST_NEWS_SHA_KEY, "");
+
+        let dataNewer = false;
+        let newsNewer = false;
+
+        if (remoteDataSha) {
+            if (!storedDataSha) {
+                store.set(GH_LAST_DATA_SHA_KEY, remoteDataSha);
+            } else if (storedDataSha !== remoteDataSha) {
+                dataNewer = true;
+            }
+        }
+        if (remoteNewsSha) {
+            if (!storedNewsSha) {
+                store.set(GH_LAST_NEWS_SHA_KEY, remoteNewsSha);
+            } else if (storedNewsSha !== remoteNewsSha) {
+                newsNewer = true;
+            }
+        }
+
+        state.adminRemoteSync = {
+            checking: false,
+            dataNewer,
+            newsNewer,
+            remoteDataSha,
+            remoteNewsSha,
+            checkedAt: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+        };
+        if (notify) {
+            showToast((dataNewer || newsNewer)
+                ? "⚠ GitHub'da daha yeni sürüm tespit edildi — önce çekin."
+                : "✓ Uzak data.js ve news.json sürümleri güncel.");
+        }
+        if (state.adminUnlocked && !$("metro-modal-backdrop")?.classList.contains("hidden")) {
+            renderAdminModal();
+        }
+    } catch {
+        state.adminRemoteSync.checking = false;
+        if (notify) showToast("Uzak SHA kontrolü yapılamadı.");
+    }
+}
+
+async function ghPullRemoteDataJs() {
+    if (state.ghBusy) return;
+    touchAdminActivity();
+    const cfg = ghGetSettings();
+    ghSetBusy(true);
+    try {
+        const meta = await ghFetchPublicOrAuth(ghContentsUrl(cfg, "data.js", true));
+        if (!meta?.content) throw new Error("Uzak data.js içeriği okunamadı.");
+        const src = base64ToUtf8(meta.content);
+        const parsed = extractConfigFromDataJs(src);
+        SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), parsed);
+        saveConfigToStorage();
+        if (meta.sha) store.set(GH_LAST_DATA_SHA_KEY, meta.sha);
+        state.adminRemoteSync.dataNewer = false;
+        state.adminRemoteSync.remoteDataSha = meta.sha || "";
+        renderWhoamiAndBrand();
+        renderYtmTile();
+        renderAiHomeWidget();
+        liveTilesEngine.refreshAllContent();
+        if (state.view !== "home") renderSubpage();
+        renderAdminModal();
+        showToast(`✓ Uzak data.js çekildi (${String(meta.sha || "").slice(0, 7)}).`);
+    } catch (err) {
+        showToast("⚠ data.js çekilemedi: " + (err?.message || "hata"));
+    } finally {
+        ghSetBusy(false);
+    }
+}
+
+async function ghPullRemoteNewsJson() {
+    if (state.ghBusy) return;
+    touchAdminActivity();
+    const cfg = ghGetSettings();
+    ghSetBusy(true);
+    try {
+        const meta = await ghFetchPublicOrAuth(ghContentsUrl(cfg, "news.json", true));
+        if (!meta?.content) throw new Error("Uzak news.json içeriği okunamadı.");
+        const parsed = JSON.parse(base64ToUtf8(meta.content));
+        const norm = window.normalizeNewsDoc ? window.normalizeNewsDoc(parsed) : parsed;
+        if (meta.sha) store.set(GH_LAST_NEWS_SHA_KEY, meta.sha);
+        state.adminRemoteSync.newsNewer = false;
+        state.adminRemoteSync.remoteNewsSha = meta.sha || "";
+        commitNewsDocLocally(norm, `✓ Uzak news.json çekildi (${norm.items?.length || 0} kayıt).`);
+    } catch (err) {
+        showToast("⚠ news.json çekilemedi: " + (err?.message || "hata"));
+    } finally {
+        ghSetBusy(false);
+    }
+}
+
+function validateImportedConfigObject(obj) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+        throw new Error("Kök nesne geçerli bir JSON objesi olmalı.");
+    }
+    if (typeof obj.fullName !== "string" || !obj.fullName.trim()) {
+        throw new Error("fullName alanı eksik veya geçersiz.");
+    }
+    for (const key of ["blogPosts", "projects", "socialTiles"]) {
+        if (!Array.isArray(obj[key])) throw new Error(`${key} bir dizi (array) olmalı.`);
+    }
+    const rawStr = JSON.stringify(obj);
+    const tk = ghGetToken();
+    const srv = window.NewsProvider?.getServerKey?.() || "";
+    if ((tk && rawStr.includes(tk)) || (srv && rawStr.includes(srv))) {
+        throw new Error("Güvenlik: JSON içinde gizli token/anahtar tespit edildi.");
+    }
+    return {
+        blogs: obj.blogPosts.length,
+        projects: obj.projects.length,
+        socials: obj.socialTiles.length,
+        games: Array.isArray(obj.games) ? obj.games.length : (SITE_CONFIG.games || []).length,
+        version: obj.configVersion || "—"
+    };
+}
+
+function adminImportConfigFile(e) {
+    touchAdminActivity();
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        try {
+            const parsed = JSON.parse(String(ev.target?.result || "{}"));
+            const stats = validateImportedConfigObject(parsed);
+            state.adminConfigImportPreview = {
+                fileName: file.name,
+                config: parsed,
+                stats
+            };
+            renderAdminModal();
+            showToast("config.json doğrulandı — önizlemeyi inceleyip onaylayın.");
+        } catch (err) {
+            state.adminConfigImportPreview = null;
+            showToast("⚠ config.json geçersiz: " + (err?.message || "JSON okunamadı"));
+        } finally {
+            e.target.value = "";
+        }
+    };
+    reader.readAsText(file, "utf-8");
+}
+
+function adminApplyConfigImport() {
+    touchAdminActivity();
+    const prev = state.adminConfigImportPreview;
+    if (!prev?.config) return;
+    SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), clone(prev.config));
+    state.adminConfigImportPreview = null;
+    syncAllViewsAfterEdit(`✓ ${prev.fileName} içe aktarıldı ve uygulandı.`);
+}
+
+async function ghLoadDataCommits() {
+    if (state.adminCommitsLoading) return;
+    touchAdminActivity();
+    const cfg = ghGetSettings();
+    state.adminCommitsLoading = true;
+    state.adminRollbackPreview = null;
+    renderAdminModal();
+    try {
+        const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/commits?path=data.js&sha=${encodeURIComponent(cfg.branch)}&per_page=10`;
+        const list = await ghFetchPublicOrAuth(url);
+        state.adminCommits = (Array.isArray(list) ? list : []).map(c => ({
+            sha: c.sha,
+            shortSha: String(c.sha || "").slice(0, 7),
+            message: String(c.commit?.message || "").split("\n")[0],
+            date: String(c.commit?.author?.date || "").slice(0, 16).replace("T", " "),
+            author: c.commit?.author?.name || c.author?.login || "—"
+        }));
+        showToast(`${state.adminCommits.length} data.js commit kaydı yüklendi.`);
+    } catch (err) {
+        showToast("⚠ Commit geçmişi alınamadı: " + (err?.message || "hata"));
+    } finally {
+        state.adminCommitsLoading = false;
+        renderAdminModal();
+    }
+}
+
+async function ghPreviewRollback(sha) {
+    if (!sha || state.ghBusy) return;
+    touchAdminActivity();
+    const cfg = ghGetSettings();
+    ghSetBusy(true);
+    try {
+        const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data.js?ref=${encodeURIComponent(sha)}`;
+        const meta = await ghFetchPublicOrAuth(url);
+        if (!meta?.content) throw new Error("Commit içeriği alınamadı.");
+        const parsed = extractConfigFromDataJs(base64ToUtf8(meta.content));
+        const stats = validateImportedConfigObject(parsed);
+        const commitInfo = state.adminCommits.find(c => c.sha === sha);
+        state.adminRollbackPreview = {
+            sha,
+            shortSha: String(sha).slice(0, 7),
+            message: commitInfo?.message || "",
+            date: commitInfo?.date || "",
+            config: parsed,
+            stats
+        };
+        showToast(`Rollback önizlemesi hazır (${String(sha).slice(0, 7)}).`);
+    } catch (err) {
+        showToast("⚠ Rollback önizlenemedi: " + (err?.message || "hata"));
+    } finally {
+        ghSetBusy(false);
+        renderAdminModal();
+    }
+}
+
+function ghApplyRollback() {
+    touchAdminActivity();
+    const rb = state.adminRollbackPreview;
+    if (!rb?.config) return;
+    SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), clone(rb.config));
+    state.adminRollbackPreview = null;
+    syncAllViewsAfterEdit(`↺ data.js sürümüne geri dönüldü (${rb.shortSha}). Kalıcı yayın için Şimdi Yayınla'yı kullanın.`);
+}
+
+async function ghScanOrphanBlogImages() {
+    if (state.adminOrphanLoading) return;
+    touchAdminActivity();
+    const cfg = ghGetSettings();
+    state.adminOrphanLoading = true;
+    state.adminConfirmDeletePath = "";
+    renderAdminModal();
+    try {
+        const list = await ghFetchPublicOrAuth(ghContentsUrl(cfg, "assets/blog", true));
+        const files = (Array.isArray(list) ? list : []).filter(f => f.type === "file");
+        const refs = new Set();
+        const collectRef = val => {
+            const s = String(val || "");
+            const matches = s.match(/assets\/blog\/[^\s"'()<>]+/gi) || [];
+            matches.forEach(m => refs.add(m.replace(/^\//, "")));
+        };
+        collectRef(SITE_CONFIG.avatarUrl);
+        (SITE_CONFIG.blogPosts || []).forEach(p => { collectRef(p.image); collectRef(p.content); });
+        (SITE_CONFIG.projects || []).forEach(p => { collectRef(p.link); collectRef(p.description); });
+
+        state.adminOrphanImages = files.map(f => ({
+            name: f.name,
+            path: f.path,
+            sha: f.sha,
+            sizeKb: Math.max(1, Math.round((Number(f.size) || 0) / 1024)),
+            used: refs.has(f.path)
+        }));
+        const unusedCnt = state.adminOrphanImages.filter(x => !x.used).length;
+        showToast(`assets/blog/ tarandı: ${files.length} dosya, ${unusedCnt} atıl görsel.`);
+    } catch (err) {
+        state.adminOrphanImages = [];
+        showToast(err?.status === 404 ? "assets/blog/ klasörü henüz oluşturulmamış." : ("⚠ Tarama hatası: " + (err?.message || "hata")));
+    } finally {
+        state.adminOrphanLoading = false;
+        renderAdminModal();
+    }
+}
+
+async function ghDeleteOrphanImage(path) {
+    touchAdminActivity();
+    const item = (state.adminOrphanImages || []).find(f => f.path === path);
+    if (!item) return;
+    if (state.adminConfirmDeletePath !== path) {
+        state.adminConfirmDeletePath = path;
+        renderAdminModal();
+        return;
+    }
+    if (!ghHasToken()) return showToast("Silme işlemi için GitHub token'ı gerekli.");
+    const cfg = ghGetSettings();
+    ghSetBusy(true);
+    try {
+        await ghFetch(ghContentsUrl(cfg, item.path, false), "DELETE", {
+            message: `Admin Paneli: atıl blog görseli silindi (${item.path})`,
+            sha: item.sha,
+            branch: cfg.branch
+        });
+        state.adminOrphanImages = state.adminOrphanImages.filter(f => f.path !== path);
+        state.adminConfirmDeletePath = "";
+        showToast(`✓ Silindi: ${item.name}`);
+    } catch (err) {
+        showToast("⚠ Silinemedi: " + (err?.message || "hata"));
+    } finally {
+        ghSetBusy(false);
+        renderAdminModal();
+    }
+}
+
+function runSiteHealthScan() {
+    const issues = [];
+    const checkDupIds = (arr, label) => {
+        const seen = new Set();
+        (Array.isArray(arr) ? arr : []).forEach(it => {
+            const id = String(it?.id || "").trim();
+            if (!id) { issues.push({ level: "warn", msg: `${label}: boş ID içeren kayıt var.` }); return; }
+            if (seen.has(id)) issues.push({ level: "err", msg: `${label}: tekrarlı ID tespit edildi (${id}).` });
+            seen.add(id);
+        });
+    };
+
+    checkDupIds(SITE_CONFIG.blogPosts, "Blog");
+    checkDupIds(SITE_CONFIG.projects, "Projeler");
+    checkDupIds(SITE_CONFIG.socialTiles, "Sosyal Kutucuklar");
+    checkDupIds(SITE_CONFIG.games, "Oyunlar");
+    checkDupIds(SITE_CONFIG.toolkit?.apps, "Format & ISO");
+    checkDupIds(SITE_CONFIG.aiAssistant?.rules, "AI Kuralları");
+    if (state.newsDoc?.items) checkDupIds(state.newsDoc.items, "Haberler");
+
+    // Boş URL kontrolleri
+    (SITE_CONFIG.socialTiles || []).forEach(s => {
+        if (!String(s.url || "").trim()) issues.push({ level: "err", msg: `Sosyal kutucuk boş URL: ${s.name || s.id}` });
+    });
+    (SITE_CONFIG.games || []).forEach(g => {
+        if (!String(g.path || "").trim()) issues.push({ level: "err", msg: `Oyun boş dosya yolu: ${g.title || g.id}` });
+    });
+    (SITE_CONFIG.toolkit?.apps || []).forEach(a => {
+        if (!String(a.winget || "").trim() && !String(a.url || "").trim()) {
+            issues.push({ level: "warn", msg: `Format & ISO hem winget hem URL boş: ${a.name || a.id}` });
+        }
+    });
+
+    // Büyük data: görseller (>150 KB)
+    const checkDataImg = (val, label) => {
+        const s = String(val || "");
+        if (!s.startsWith("data:image/")) return;
+        const bytes = Math.round(s.length * 0.75);
+        if (bytes > BLOG_IMG_LIMIT) {
+            issues.push({ level: "warn", msg: `Büyük data: görsel (~${Math.round(bytes / 1024)} KB > 150 KB): ${label}` });
+        }
+    };
+    checkDataImg(SITE_CONFIG.avatarUrl, "Profil avatarUrl");
+    (SITE_CONFIG.blogPosts || []).forEach(b => {
+        checkDataImg(b.image, `Blog kapak (${b.title})`);
+        const inlineMatches = String(b.content || "").match(/data:image\/[^)\s"']+/g) || [];
+        inlineMatches.forEach((m, i) => checkDataImg(m, `Blog içerik görseli #${i + 1} (${b.title})`));
+    });
+
+    // Gizli anahtar sızıntısı kontrolü
+    const rawStr = JSON.stringify(SITE_CONFIG);
+    const tk = ghGetToken();
+    const srv = window.NewsProvider?.getServerKey?.() || "";
+    if ((tk && rawStr.includes(tk)) || (srv && rawStr.includes(srv))) {
+        issues.push({ level: "err", msg: "KRİTİK: Gizli token/anahtar SITE_CONFIG içinde tespit edildi!" });
+    }
+
+    return {
+        checkedAt: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        issues
+    };
+}
+
+function adminRunHealthScanNow() {
+    touchAdminActivity();
+    state.adminHealthReport = runSiteHealthScan();
+    state.adminPublishPendingHealth = false;
+    renderAdminModal();
+    const cnt = state.adminHealthReport.issues.length;
+    showToast(cnt ? `Sağlık taraması: ${cnt} bulgu.` : "✓ Site sağlık taraması temiz!");
+}
+
+function renderAdminMaintenancePanels() {
+    const imp = state.adminConfigImportPreview;
+    const rb = state.adminRollbackPreview;
+    const hr = state.adminHealthReport;
+    const lock = ghLockAttr();
+
+    const importPreviewHtml = imp ? `
+        <div class="admin-subpanel" style="margin-top:12px;">
+            <div class="metro-micro" style="color:var(--accent-light);margin-bottom:5px;">📂 config.json İçe Aktarma Önizlemesi — ${escapeHtml(imp.fileName)}</div>
+            <div class="mono-sm" style="margin-bottom:8px;line-height:1.6;">
+                Blog: <strong>${imp.stats.blogs}</strong> (mevcut: ${SITE_CONFIG.blogPosts.length}) ·
+                Proje: <strong>${imp.stats.projects}</strong> (mevcut: ${SITE_CONFIG.projects.length}) ·
+                Sosyal: <strong>${imp.stats.socials}</strong> (mevcut: ${SITE_CONFIG.socialTiles.length}) ·
+                Oyun: <strong>${imp.stats.games}</strong> ·
+                Ver: ${escapeHtml(String(imp.stats.version))}
+            </div>
+            <div class="row-center flex-wrap" style="gap:6px;">
+                <button type="button" class="metro-btn-primary" style="padding:6px 13px;font-size:0.78rem;" onclick="adminApplyConfigImport()">✓ Doğrulandı — Uygula</button>
+                <button type="button" class="metro-flat-btn" onclick="state.adminConfigImportPreview=null;renderAdminModal()">İptal</button>
+            </div>
+        </div>` : "";
+
+    const healthHtml = `
+        <div class="admin-subpanel" style="margin-top:12px;">
+            <div class="row-between flex-wrap" style="margin-bottom:6px;">
+                <span class="metro-micro" style="color:var(--accent-light);">🩺 Commit Öncesi Site Sağlık Taraması</span>
+                <button type="button" class="metro-flat-btn xs" onclick="adminRunHealthScanNow()">Taramayı Çalıştır</button>
+            </div>
+            <p style="font-size:0.74rem;color:rgba(255,255,255,0.72);margin-bottom:6px;">Tekrarlı ID, boş URL ve &gt;150 KB <code>data:</code> görselleri commit öncesinde denetler.</p>
+            ${hr ? `
+                <div class="mono-sm" style="margin-bottom:6px;color:${hr.issues.length ? "#fcd34d" : "#6ee7b7"};">
+                    ${hr.issues.length ? `⚠ ${hr.issues.length} bulgu (${escapeHtml(hr.checkedAt)})` : `✓ Tüm kontroller temiz (${escapeHtml(hr.checkedAt)})`}
+                </div>
+                ${hr.issues.map(it => `<div class="mono-sm" style="padding:3px 6px;margin-bottom:3px;background:rgba(0,0,0,0.3);border-left:2px solid ${it.level === "err" ? "#f87171" : "#fbbf24"};">${escapeHtml(it.msg)}</div>`).join("")}
+                ${state.adminPublishPendingHealth ? `
+                    <div class="row-center flex-wrap" style="gap:6px;margin-top:8px;">
+                        <button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghManualPublish(true)">⚠ Bulguya Rağmen Yayınla</button>
+                        <button type="button" class="metro-flat-btn xs" onclick="state.adminPublishPendingHealth=false;renderAdminModal()">Vazgeç</button>
+                    </div>` : ""}
+            ` : ""}
+        </div>`;
+
+    const commitsHtml = `
+        <div class="admin-subpanel" style="margin-top:12px;">
+            <div class="row-between flex-wrap" style="margin-bottom:6px;">
+                <span class="metro-micro" style="color:var(--accent-light);">🕒 GitHub Commit Geçmişi (data.js Rollback)</span>
+                <button type="button" class="metro-flat-btn xs" ${state.adminCommitsLoading ? "disabled" : ""} onclick="ghLoadDataCommits()">${state.adminCommitsLoading ? "⏳ Yükleniyor..." : "Geçmişi Yükle"}</button>
+            </div>
+            ${rb ? `
+                <div style="padding:9px 10px;background:rgba(var(--accent-rgb),0.18);border:1px solid var(--accent-light);margin-bottom:8px;">
+                    <div class="mono-sm" style="color:var(--accent-light);margin-bottom:4px;">Rollback Önizleme · <strong>${escapeHtml(rb.shortSha)}</strong> (${escapeHtml(rb.date)}) — ${escapeHtml(rb.message)}</div>
+                    <div class="mono-sm" style="margin-bottom:8px;">Blog: ${rb.stats.blogs} · Proje: ${rb.stats.projects} · Sosyal: ${rb.stats.socials} · Oyun: ${rb.stats.games}</div>
+                    <div class="row-center flex-wrap" style="gap:6px;">
+                        <button type="button" class="metro-btn-primary" style="padding:5px 12px;font-size:0.76rem;" onclick="ghApplyRollback()">↺ Bu Sürüme Geri Dön</button>
+                        <button type="button" class="metro-flat-btn xs" onclick="state.adminRollbackPreview=null;renderAdminModal()">İptal</button>
+                    </div>
+                </div>` : ""}
+            ${state.adminCommits.length ? `<div style="max-height:190px;overflow-y:auto;">${state.adminCommits.map(c => `
+                <div class="admin-list-item" style="padding:6px 9px;margin-bottom:5px;">
+                    <div class="min-w-0" style="flex:1;">
+                        <div class="mono-sm"><strong style="color:var(--accent-light);">${escapeHtml(c.shortSha)}</strong> · ${escapeHtml(c.date)} · ${escapeHtml(c.author)}</div>
+                        <div class="truncate" style="font-size:0.75rem;opacity:0.85;">${escapeHtml(c.message)}</div>
+                    </div>
+                    <button type="button" class="metro-flat-btn xs gh-lock-btn" ${lock} onclick="ghPreviewRollback('${escapeHtml(c.sha)}')">Önizle</button>
+                </div>`).join("")}</div>` : `<div class="mono-sm" style="opacity:0.65;">Son 10 data.js commit'ini listelemek için "Geçmişi Yükle"ye tıklayın.</div>`}
+        </div>`;
+
+    const orphansHtml = `
+        <div class="admin-subpanel" style="margin-top:12px;">
+            <div class="row-between flex-wrap" style="margin-bottom:6px;">
+                <span class="metro-micro" style="color:var(--accent-light);">🖼 assets/blog/ Atıl Görsel Tarayıcısı</span>
+                <button type="button" class="metro-flat-btn xs" ${state.adminOrphanLoading ? "disabled" : ""} onclick="ghScanOrphanBlogImages()">${state.adminOrphanLoading ? "⏳ Taranıyor..." : "Klasörü Tara"}</button>
+            </div>
+            <p style="font-size:0.73rem;color:rgba(255,255,255,0.7);margin-bottom:6px;">Hiçbir blog yazısında referans verilmeyen görselleri işaretler. Silme işlemi yalnız tekil onayla yapılır.</p>
+            ${Array.isArray(state.adminOrphanImages) ? (state.adminOrphanImages.length ? `
+                <div style="max-height:190px;overflow-y:auto;">${state.adminOrphanImages.map(f => `
+                    <div class="admin-list-item" style="padding:6px 9px;margin-bottom:5px;">
+                        <div class="row-center min-w-0" style="gap:7px;">
+                            <span class="corner-badge" style="color:${f.used ? "#6ee7b7" : "#fcd34d"};">${f.used ? "Kullanımda" : "Atıl"}</span>
+                            <span class="mono-sm truncate">${escapeHtml(f.name)} (${f.sizeKb} KB)</span>
+                        </div>
+                        <div class="row-center" style="gap:5px;">
+                            ${!f.used ? (state.adminConfirmDeletePath === f.path
+                                ? `<button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghDeleteOrphanImage('${escapeHtml(f.path)}')">⚠ Onayla (Sil)</button>
+                                   <button type="button" class="metro-flat-btn xs" onclick="state.adminConfirmDeletePath='';renderAdminModal()">İptal</button>`
+                                : `<button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghDeleteOrphanImage('${escapeHtml(f.path)}')">Sil</button>`) : ""}
+                        </div>
+                    </div>`).join("")}</div>` : `<div class="mono-sm" style="opacity:0.68;">assets/blog/ altında dosya bulunamadı.</div>`) : ""}
+        </div>`;
+
+    return importPreviewHtml + healthHtml + commitsHtml + orphansHtml;
+}
+
+/* ---- 10f. Faz 10B: Ambient Masa Saati Modu (#ambient / Charms Bar) ---- */
+const AMBIENT_POMO_KEY = "seb_ambient_pomodoro_v1";
+const ambientPomo = {
+    mode: "focus",      // focus (25m) | short (5m) | long (15m)
+    remaining: 25 * 60,
+    running: false,
+    durations: { focus: 25 * 60, short: 5 * 60, long: 15 * 60 }
+};
+let ambientShiftTimer = null;
+let ambientShiftStep = 0;
+
+function loadAmbientPomodoro() {
+    try {
+        const raw = JSON.parse(store.get(AMBIENT_POMO_KEY, "null"));
+        if (raw && ambientPomo.durations[raw.mode]) {
+            ambientPomo.mode = raw.mode;
+            ambientPomo.remaining = Math.max(0, Math.min(3600, Number(raw.remaining) || ambientPomo.durations[raw.mode]));
+        }
+    } catch {}
+}
+
+function saveAmbientPomodoro() {
+    store.set(AMBIENT_POMO_KEY, JSON.stringify({ mode: ambientPomo.mode, remaining: ambientPomo.remaining }));
+}
+
+function playAmbientChime() {
+    try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.16);
+            osc.stop(ctx.currentTime + i * 0.16 + 0.36);
+        });
+    } catch {}
+}
+
+function formatPomoTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function setAmbientPomoMode(mode) {
+    if (!ambientPomo.durations[mode]) return;
+    ambientPomo.running = false;
+    ambientPomo.mode = mode;
+    ambientPomo.remaining = ambientPomo.durations[mode];
+    saveAmbientPomodoro();
+    updateAmbientDisplay();
+}
+
+function toggleAmbientPomo() {
+    if (ambientPomo.remaining <= 0) ambientPomo.remaining = ambientPomo.durations[ambientPomo.mode];
+    ambientPomo.running = !ambientPomo.running;
+    saveAmbientPomodoro();
+    updateAmbientDisplay();
+}
+
+function resetAmbientPomo() {
+    ambientPomo.running = false;
+    ambientPomo.remaining = ambientPomo.durations[ambientPomo.mode];
+    saveAmbientPomodoro();
+    updateAmbientDisplay();
+}
+
+function tickAmbientEverySecond() {
+    if (ambientPomo.running) {
+        if (ambientPomo.remaining > 0) {
+            ambientPomo.remaining--;
+            if (ambientPomo.remaining % 5 === 0) saveAmbientPomodoro();
+        }
+        if (ambientPomo.remaining <= 0) {
+            ambientPomo.running = false;
+            saveAmbientPomodoro();
+            playAmbientChime();
+            showToast(ambientPomo.mode === "focus" ? "⏱ Pomodoro tamamlandı! Mola zamanı." : "⏱ Mola bitti! Odak zamanı.");
+        }
+    }
+    if (state.ambientOpen) updateAmbientDisplay();
+}
+
+function applyAmbientPixelShift() {
+    const inner = $("ambient-stage");
+    if (!inner || !state.ambientOpen) return;
+    const offsets = [[0, 0], [4, 2], [-3, 5], [-5, -3], [5, -4], [2, 6], [-4, 1], [3, -5]];
+    ambientShiftStep = (ambientShiftStep + 1) % offsets.length;
+    const [dx, dy] = offsets[ambientShiftStep];
+    inner.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+}
+
+function toggleAmbientFullscreen() {
+    const el = $("ambient-overlay");
+    if (!el) return;
+    if (!document.fullscreenElement) {
+        el.requestFullscreen?.().catch(() => {});
+    } else {
+        document.exitFullscreen?.().catch(() => {});
+    }
+}
+
+function ensureAmbientOverlay() {
+    if ($("ambient-overlay")) return;
+    const ov = document.createElement("div");
+    ov.id = "ambient-overlay";
+    ov.className = "ambient-overlay hidden";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "Ambient Masa Saati");
+    ov.innerHTML = `
+        <div class="ambient-top-actions">
+            <span class="mono-sm" style="opacity:0.55;">OLED SHIFT · KAYSERİ</span>
+            <div class="row-center" style="gap:6px;">
+                <button type="button" class="metro-flat-btn xs" onclick="toggleAmbientFullscreen()">⛶ Tam Ekran</button>
+                <button type="button" class="metro-flat-btn xs" onclick="closeAmbientClock(true)">✕ Çıkış (Esc)</button>
+            </div>
+        </div>
+        <div id="ambient-stage" class="ambient-stage">
+            <div class="ambient-clock-block">
+                <div class="ambient-clock-row">
+                    <span id="ambient-hm" class="ambient-hm">--:--</span>
+                    <span id="ambient-sec" class="ambient-sec">:00</span>
+                </div>
+                <div id="ambient-date" class="ambient-date"></div>
+            </div>
+            <div class="ambient-cards-grid">
+                <section class="ambient-card" aria-label="Kayseri Hava Durumu">
+                    <div class="metro-micro" style="color:var(--accent-light);margin-bottom:6px;">KAYSERİ HAVA DURUMU</div>
+                    <div class="row-center" style="gap:12px;">
+                        <span id="ambient-w-icon" style="font-size:2.2rem;line-height:1;">⛅</span>
+                        <div>
+                            <div id="ambient-w-temp" class="metro-display" style="font-size:2rem;line-height:1;">--°C</div>
+                            <div id="ambient-w-desc" style="font-size:0.86rem;color:var(--text-secondary);"></div>
+                        </div>
+                    </div>
+                    <div id="ambient-w-meta" class="mono-sm" style="opacity:0.7;margin-top:8px;"></div>
+                </section>
+                <section class="ambient-card" aria-label="Pomodoro Zamanlayıcı">
+                    <div class="row-between" style="margin-bottom:6px;">
+                        <span class="metro-micro" style="color:var(--accent-light);">POMODORO</span>
+                        <div class="row-center" style="gap:4px;">
+                            <button type="button" class="metro-flat-btn xs" data-pomo-mode="focus" onclick="setAmbientPomoMode('focus')">25d</button>
+                            <button type="button" class="metro-flat-btn xs" data-pomo-mode="short" onclick="setAmbientPomoMode('short')">5d</button>
+                            <button type="button" class="metro-flat-btn xs" data-pomo-mode="long" onclick="setAmbientPomoMode('long')">15d</button>
+                        </div>
+                    </div>
+                    <div class="row-between" style="align-items:baseline;">
+                        <span id="ambient-pomo-time" class="ambient-pomo-digits">25:00</span>
+                        <div class="row-center" style="gap:6px;">
+                            <button type="button" id="ambient-pomo-toggle" class="metro-btn-primary" style="padding:5px 12px;font-size:0.76rem;" onclick="toggleAmbientPomo()">▶ Başlat</button>
+                            <button type="button" class="metro-flat-btn xs" onclick="resetAmbientPomo()">↺</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <section class="ambient-card ambient-news-card" aria-label="Günün Başlıkları">
+                <div class="row-between" style="margin-bottom:8px;">
+                    <span class="metro-micro" style="color:var(--accent-light);">📰 GÜNÜN BAŞLIKLARI (news.json)</span>
+                    <a href="news.html" class="mono-sm" style="color:var(--accent-light);">Tümü →</a>
+                </div>
+                <div id="ambient-news-list" class="ambient-news-list"></div>
+            </section>
+        </div>`;
+    document.body.appendChild(ov);
+}
+
+function updateAmbientDisplay() {
+    if (!state.ambientOpen) return;
+    try {
+        const now = new Date();
+        const p = Object.fromEntries(istanbulTimeFmt.formatToParts(now).map(x => [x.type, x.value]));
+        if ($("ambient-hm")) $("ambient-hm").textContent = `${p.hour}:${p.minute}`;
+        if ($("ambient-sec")) $("ambient-sec").textContent = `:${p.second}`;
+        if ($("ambient-date")) {
+            const dStr = (isEn() ? istanbulDateFmtEn : istanbulDateFmtTr).format(now);
+            $("ambient-date").textContent = dStr.charAt(0).toUpperCase() + dStr.slice(1);
+        }
+    } catch {}
+
+    if ($("ambient-w-icon")) $("ambient-w-icon").textContent = wmoToEmoji(state.weatherCode, state.weatherIsDay);
+    if ($("ambient-w-temp")) $("ambient-w-temp").textContent = `${Math.round(state.weatherTemp)}°C`;
+    if ($("ambient-w-desc")) $("ambient-w-desc").textContent = state.weatherDesc;
+    if ($("ambient-w-meta")) {
+        $("ambient-w-meta").textContent = `${t("feelsLbl")} ${Math.round(state.weatherFeels)}°C · ${Math.round(state.weatherMin)}° / ${Math.round(state.weatherMax)}° · ${t("humLbl")} %${Math.round(state.weatherHumidity)}`;
+    }
+
+    if ($("ambient-pomo-time")) $("ambient-pomo-time").textContent = formatPomoTime(ambientPomo.remaining);
+    if ($("ambient-pomo-toggle")) $("ambient-pomo-toggle").textContent = ambientPomo.running ? (isEn() ? "⏸ Pause" : "⏸ Duraklat") : (isEn() ? "▶ Start" : "▶ Başlat");
+    $$("[data-pomo-mode]").forEach(btn => btn.classList.toggle("active-flag", btn.getAttribute("data-pomo-mode") === ambientPomo.mode));
+
+    const newsSlot = $("ambient-news-list");
+    if (newsSlot) {
+        const doc = state.newsDoc || window.NewsProvider?.cachedDoc;
+        const published = window.NewsProvider ? window.NewsProvider.getPublishedItems(doc) : [];
+        const latest = published[0];
+        const hls = (latest?.highlights || []).slice(0, 3);
+        if (hls.length) {
+            newsSlot.innerHTML = hls.map(h => `
+                <a href="news.html?id=${encodeURIComponent(latest.id)}" class="ambient-news-row">
+                    <span class="home-news-cat">${escapeHtml(h.category)}</span>
+                    <span class="ambient-news-title">${escapeHtml(h.title)}</span>
+                </a>`).join("");
+        } else {
+            newsSlot.innerHTML = `<div class="mono-sm" style="opacity:0.65;">${escapeHtml(isEn() ? "No published headlines yet." : "Henüz yayınlanmış günün başlığı yok.")}</div>`;
+        }
+    }
+}
+
+function openAmbientClock(updateHash = true) {
+    loadAmbientPomodoro();
+    ensureAmbientOverlay();
+    state.ambientOpen = true;
+    $("ambient-overlay")?.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    updateAmbientDisplay();
+    if (!state.newsDoc && window.NewsProvider) {
+        loadHomeNewsBriefTile().then(() => { if (state.ambientOpen) updateAmbientDisplay(); });
+    }
+    clearInterval(ambientShiftTimer);
+    ambientShiftTimer = setInterval(applyAmbientPixelShift, 45000);
+    if (updateHash && window.location.hash !== "#ambient") {
+        try { history.replaceState(null, "", "#ambient"); } catch {}
+    }
+}
+
+function closeAmbientClock(updateHash = true) {
+    state.ambientOpen = false;
+    clearInterval(ambientShiftTimer);
+    ambientShiftTimer = null;
+    $("ambient-overlay")?.classList.add("hidden");
+    document.body.style.overflow = "";
+    if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+    }
+    if (updateHash && window.location.hash === "#ambient") {
+        try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+    }
+}
+
 /* =====================================================================
    11. YATAY METRO START SCREEN GRUP & YUMUŞAK WHEEL KAYDIRMA MOTORU
    ===================================================================== */
@@ -3039,9 +4301,11 @@ const horizontalMetro = {
         const aiHomeBox = leftSec.querySelector("#ai-home-box");
         const jumpGrid = leftSec.querySelector(".jump-grid");
         const jumpHead = jumpGrid?.previousElementSibling;
+        const unpinnedTray = leftSec.querySelector("#unpinned-tiles-tray");
         const sysinfoTile = leftSec.querySelector(".sysinfo-wide-tile");
         const socialGrid = leftSec.querySelector("#home-social-grid");
         const socialHead = socialGrid?.previousElementSibling;
+        const presenceTile = leftSec.querySelector("#presence-uptime-tile");
         const metaLine = leftSec.querySelector(".hub-meta-line");
 
         const topLiveRow = rightSec.querySelector(".top-live-row");
@@ -3055,10 +4319,10 @@ const horizontalMetro = {
         [whoamiHead, whoamiBox, aiHomeBox, metaLine].forEach(el => el && g1.appendChild(el));
 
         const g2 = mkGroup("jump", "Hızlı Erişim ve Sistem");
-        [jumpHead, jumpGrid, sysinfoTile].forEach(el => el && g2.appendChild(el));
+        [jumpHead, jumpGrid, unpinnedTray, sysinfoTile].forEach(el => el && g2.appendChild(el));
 
         const g3 = mkGroup("social", "Sosyal Ağlar ve Steam");
-        [socialHead, socialGrid].forEach(el => el && g3.appendChild(el));
+        [socialHead, socialGrid, presenceTile].forEach(el => el && g3.appendChild(el));
 
         const g4 = mkGroup("live", "Canlı Kutucuklar, Hava Durumu ve Müzik");
         [liveHead, topLiveRow, weatherTile, ytmTile].forEach(el => el && g4.appendChild(el));
@@ -3085,6 +4349,9 @@ const horizontalMetro = {
             window.innerWidth > 980 &&
             !state.charmsOpen &&
             !state.aiDrawerOpen &&
+            !SEB_SHELL.state?.terminalOpen &&
+            !SEB_SHELL.state?.bsodOpen &&
+            !$("win8-lockscreen") &&
             $("metro-modal-backdrop")?.classList.contains("hidden") &&
             this.grid.scrollWidth > this.grid.clientWidth + 4
         );
@@ -3268,7 +4535,7 @@ function resolveAiPlaceholders(template) {
     const h = hadiths[state.todayHadithIdx % hadiths.length];
     const hadithStr = h ? `${h.title} — “${h.text}” (${h.source})` : "";
 
-    const post = (SITE_CONFIG.blogPosts || [])[0];
+    const post = (SITE_CONFIG.blogPosts || []).filter(p => SEB_SHELL.isBlogPostPublic ? SEB_SHELL.isBlogPostPublic(p) : p.draft !== true)[0];
     const latestPostStr = post ? `${post.title} (${post.day} ${post.month} ${post.year} · ${post.category})` : "Henüz blog yazısı yok.";
 
     const pubBrief = window.NewsProvider ? window.NewsProvider.getPublishedItems(state.newsDoc)[0] : null;
@@ -4000,6 +5267,11 @@ async function ghPublishNewsJson() {
             }
         }
 
+        if (result?.content?.sha) {
+            store.set(GH_LAST_NEWS_SHA_KEY, result.content.sha);
+            state.adminRemoteSync.remoteNewsSha = result.content.sha;
+            state.adminRemoteSync.newsNewer = false;
+        }
         const shaShort = String(result?.commit?.sha || "").slice(0, 7);
         showToast(`✓ Yalnızca news.json GitHub'a commit edildi (${shaShort}).`);
     } catch (err) {
@@ -4274,10 +5546,306 @@ function renderAdminNewsTab() {
 }
 
 /* =====================================================================
+   11c. FAZ 6 + 12B: ANA EKRAN PIN / UNPIN SIRALAMA & CANLI PRESENCE / UPTIME
+   ===================================================================== */
+const HOME_TILES_STORE_KEY = "seb_home_tiles_v1";
+const DISCORD_ID_STORE_KEY = "seb_discord_id";
+let homeTileDefaultOrder = [];
+let homeTileEditMode = false;
+
+function getHomeTileSavedState() {
+    try {
+        const raw = store.get(HOME_TILES_STORE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.order) && Array.isArray(parsed.unpinned)) return parsed;
+        }
+    } catch {}
+    return { order: homeTileDefaultOrder.slice(), unpinned: [] };
+}
+
+function saveHomeTileState(st) {
+    store.set(HOME_TILES_STORE_KEY, JSON.stringify({
+        order: Array.isArray(st.order) ? st.order : homeTileDefaultOrder.slice(),
+        unpinned: Array.isArray(st.unpinned) ? st.unpinned : []
+    }));
+}
+
+function initHomeTilePinning() {
+    const grid = $("home-jump-grid");
+    if (!grid) return;
+    const tiles = Array.from(grid.querySelectorAll(":scope > [data-tile-id]"));
+    homeTileDefaultOrder = tiles.map(el => el.dataset.tileId);
+    applyHomeTileLayout();
+}
+
+function applyHomeTileLayout() {
+    const grid = $("home-jump-grid");
+    if (!grid) return;
+    const st = getHomeTileSavedState();
+    const map = new Map();
+    grid.querySelectorAll(":scope > [data-tile-id]").forEach(el => map.set(el.dataset.tileId, el));
+
+    const ordered = [...new Set([...st.order, ...homeTileDefaultOrder])].filter(id => map.has(id));
+    const unpinnedSet = new Set(st.unpinned.filter(id => map.has(id)));
+
+    ordered.forEach(id => {
+        const el = map.get(id);
+        grid.appendChild(el);
+        el.classList.toggle("hidden", unpinnedSet.has(id));
+        el.querySelector(".tile-pin-controls")?.remove();
+        if (homeTileEditMode && !unpinnedSet.has(id)) {
+            const ctrl = document.createElement("div");
+            ctrl.className = "tile-pin-controls";
+            ctrl.innerHTML = `
+                <button type="button" class="tile-pin-btn" title="Sola taşı" onclick="event.preventDefault();event.stopPropagation();moveHomeTile('${escapeHtml(id)}',-1)">◀</button>
+                <button type="button" class="tile-pin-btn" title="Sağa taşı" onclick="event.preventDefault();event.stopPropagation();moveHomeTile('${escapeHtml(id)}',1)">▶</button>
+                <button type="button" class="tile-pin-btn danger" title="Sabitlemeyi kaldır (Unpin)" onclick="event.preventDefault();event.stopPropagation();toggleHomeTilePin('${escapeHtml(id)}')">✕</button>`;
+            el.appendChild(ctrl);
+        }
+    });
+
+    grid.classList.toggle("is-pin-editing", homeTileEditMode);
+    const editBtn = $("tile-pin-edit-btn");
+    if (editBtn) {
+        editBtn.classList.toggle("active-flag", homeTileEditMode);
+        editBtn.textContent = homeTileEditMode ? (isEn() ? "✓ Done" : "✓ Bitti") : (isEn() ? "📌 Edit" : "📌 Düzenle");
+    }
+
+    const isModified = unpinnedSet.size > 0 || ordered.join(",") !== homeTileDefaultOrder.join(",");
+    const resetBtn = $("tile-reset-btn");
+    if (resetBtn) {
+        resetBtn.classList.toggle("hidden", !isModified && !homeTileEditMode);
+        resetBtn.textContent = isEn() ? "Reset Order" : "Sırayı Sıfırla";
+    }
+
+    const tray = $("unpinned-tiles-tray");
+    if (tray) {
+        const unpinnedIds = ordered.filter(id => unpinnedSet.has(id));
+        tray.classList.toggle("hidden", !unpinnedIds.length);
+        tray.innerHTML = unpinnedIds.length
+            ? `<span class="metro-micro" style="margin-right:4px;">${escapeHtml(isEn() ? "Unpinned:" : "Gizlenenler:")}</span>` +
+              unpinnedIds.map(id => {
+                  const lbl = map.get(id)?.dataset.tileLabel || id;
+                  return `<button type="button" class="metro-flat-btn xs" onclick="toggleHomeTilePin('${escapeHtml(id)}')">+ ${escapeHtml(lbl)}</button>`;
+              }).join("")
+            : "";
+    }
+}
+
+function toggleTilePinEditMode() {
+    homeTileEditMode = !homeTileEditMode;
+    applyHomeTileLayout();
+}
+
+function moveHomeTile(id, delta) {
+    const st = getHomeTileSavedState();
+    const visible = st.order.filter(x => !st.unpinned.includes(x));
+    const vIdx = visible.indexOf(id);
+    const swapIdx = vIdx + delta;
+    if (vIdx < 0 || swapIdx < 0 || swapIdx >= visible.length) return;
+    const otherId = visible[swapIdx];
+    const i1 = st.order.indexOf(id);
+    const i2 = st.order.indexOf(otherId);
+    if (i1 < 0 || i2 < 0) return;
+    [st.order[i1], st.order[i2]] = [st.order[i2], st.order[i1]];
+    saveHomeTileState(st);
+    applyHomeTileLayout();
+}
+
+function toggleHomeTilePin(id) {
+    const st = getHomeTileSavedState();
+    const idx = st.unpinned.indexOf(id);
+    if (idx >= 0) {
+        st.unpinned.splice(idx, 1);
+    } else {
+        const pinnedCount = st.order.filter(x => !st.unpinned.includes(x)).length;
+        if (pinnedCount <= 1) {
+            showToast(isEn() ? "At least one tile must remain pinned." : "En az 1 kutucuk sabitli kalmalıdır.");
+            return;
+        }
+        st.unpinned.push(id);
+    }
+    saveHomeTileState(st);
+    applyHomeTileLayout();
+}
+
+function resetHomeTileLayout() {
+    store.del(HOME_TILES_STORE_KEY);
+    homeTileEditMode = false;
+    applyHomeTileLayout();
+    showToast(isEn() ? "Tile order reset to default." : "Kutucuk sırası varsayılana sıfırlandı.");
+}
+
+// --- Canlı Presence (Discord Lanyard API — ID Boşsa Sıfır İstek + Steam) & Servis/Uptime ---
+function getDiscordUserId() {
+    const localId = String(store.get(DISCORD_ID_STORE_KEY, "") || "").trim();
+    const cfgId = String(SITE_CONFIG.presence?.discordUserId || "").trim();
+    const id = localId || cfgId;
+    return /^\d{17,20}$/.test(id) ? id : "";
+}
+
+function configureDiscordPresenceId() {
+    const cur = getDiscordUserId();
+    const msg = isEn()
+        ? "Enter your Discord User ID (17-20 digits) for Lanyard live status. Leave empty to disable (zero requests):"
+        : "Lanyard canlı durumu için Discord Kullanıcı ID'nizi girin (17-20 hane). Kapatmak ve sıfır istek için boş bırakın:";
+    const input = window.prompt(msg, cur);
+    if (input === null) return;
+    const clean = input.trim();
+    if (!clean) {
+        store.del(DISCORD_ID_STORE_KEY);
+        showToast(isEn() ? "Discord ID cleared (0 requests)." : "Discord ID temizlendi (sıfır istek).");
+        refreshPresenceAndUptime(false);
+        return;
+    }
+    if (!/^\d{17,20}$/.test(clean)) {
+        showToast(isEn() ? "Invalid Discord ID (must be 17-20 digits)." : "Geçersiz Discord ID (17-20 haneli sayı olmalı).");
+        return;
+    }
+    store.set(DISCORD_ID_STORE_KEY, clean);
+    showToast(isEn() ? "Discord ID saved in localStorage." : "Discord ID localStorage'a kaydedildi.");
+    refreshPresenceAndUptime(true);
+}
+
+function renderPresenceSlot(discordData) {
+    const slot = $("presence-status-slot");
+    if (!slot) return;
+    const en = isEn();
+    const steamTile = (SITE_CONFIG.socialTiles || []).find(s => s.icon === "steam" || /steam/i.test(s.name || ""));
+    const steamUrl = steamTile?.url || "https://steamcommunity.com/";
+    const steamHandle = steamTile?.handle || "Steam";
+
+    let discordHtml = "";
+    if (!discordData || discordData.state === "idle-empty") {
+        discordHtml = `
+            <div class="presence-row">
+                <span class="presence-dot is-off" aria-hidden="true"></span>
+                <div class="min-w-0" style="flex:1;">
+                    <div class="presence-title">Discord (Lanyard)</div>
+                    <div class="mono-sm truncate" style="opacity:0.74;">${escapeHtml(en ? "No ID set · 0 requests sent" : "ID ayarlanmadı · sıfır istek")}</div>
+                </div>
+                <span class="corner-badge">${escapeHtml(en ? "Idle" : "Pasif")}</span>
+            </div>`;
+    } else if (discordData.state === "ok") {
+        const d = discordData.data || {};
+        const st = String(d.discord_status || "offline");
+        const stLabel = { online: en ? "Online" : "Çevrimiçi", idle: en ? "Idle" : "Boşta", dnd: en ? "DND" : "Rahatsız Etme", offline: en ? "Offline" : "Çevrimdışı" }[st] || st;
+        const user = d.discord_user?.global_name || d.discord_user?.username || "Discord";
+        const act = Array.isArray(d.activities) ? d.activities.find(a => a.type === 0 || a.type === 2 || a.type === 4) : null;
+        const sub = d.listening_to_spotify && d.spotify
+            ? `🎵 ${d.spotify.song} — ${d.spotify.artist}`
+            : (act ? `${act.name}${act.details ? " · " + act.details : ""}` : stLabel);
+        discordHtml = `
+            <div class="presence-row">
+                <span class="presence-dot is-${escapeHtml(st)}" aria-hidden="true"></span>
+                <div class="min-w-0" style="flex:1;">
+                    <div class="presence-title truncate">${escapeHtml(user)}</div>
+                    <div class="mono-sm truncate" style="opacity:0.84;">${escapeHtml(sub)}</div>
+                </div>
+                <span class="source-badge ${st === "online" ? "live" : ""}">${escapeHtml(stLabel)}</span>
+            </div>`;
+    } else {
+        discordHtml = `
+            <div class="presence-row">
+                <span class="presence-dot is-unknown" aria-hidden="true"></span>
+                <div class="min-w-0" style="flex:1;">
+                    <div class="presence-title">Discord (Lanyard)</div>
+                    <div class="mono-sm truncate" style="opacity:0.74;">${escapeHtml(en ? "Unverified (API / Lanyard unreachable)" : "Doğrulanamadı (Lanyard erişilemedi)")}</div>
+                </div>
+                <span class="corner-badge">${escapeHtml(en ? "Unverified" : "Doğrulanamadı")}</span>
+            </div>`;
+    }
+
+    const steamHtml = `
+        <a href="${escapeHtml(steamUrl)}" target="_blank" rel="noopener noreferrer" class="presence-row presence-link">
+            <span class="presence-dot is-steam" aria-hidden="true"></span>
+            <div class="min-w-0" style="flex:1;">
+                <div class="presence-title">Steam</div>
+                <div class="mono-sm truncate" style="opacity:0.8;">${escapeHtml(steamHandle)}</div>
+            </div>
+            <span class="corner-badge">Profil ↗</span>
+        </a>`;
+
+    slot.innerHTML = discordHtml + steamHtml;
+}
+
+async function probeServiceEndpoint(url, timeoutMs = 4500) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    const t0 = performance.now();
+    try {
+        // Bilinçli olarak CORS doğrulaması: opaque/no-cors ile sahte "online" üretilmez.
+        const res = await fetch(url, { mode: "cors", cache: "no-store", signal: ctrl?.signal });
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        if (res.type === "opaque") return { state: "unverified", ms: null, detail: "CORS" };
+        if (res.ok) return { state: "ok", ms, detail: `HTTP ${res.status}` };
+        return { state: "warn", ms, detail: `HTTP ${res.status}` };
+    } catch {
+        return { state: "unverified", ms: null, detail: "CORS / Ağ" };
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+async function refreshPresenceAndUptime(notify = false) {
+    const discordId = getDiscordUserId();
+    if (!discordId) {
+        // ID boşken sıfır istek
+        renderPresenceSlot({ state: "idle-empty" });
+    } else {
+        try {
+            const res = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(discordId)}`, { mode: "cors", cache: "no-store" });
+            if (!res.ok) throw new Error(String(res.status));
+            const json = await res.json();
+            if (json?.success && json.data) renderPresenceSlot({ state: "ok", data: json.data });
+            else renderPresenceSlot({ state: "unverified" });
+        } catch {
+            renderPresenceSlot({ state: "unverified" });
+        }
+    }
+
+    const slot = $("uptime-services-slot");
+    if (!slot) return;
+    const en = isEn();
+    const services = [
+        { name: "Site (news.json)", url: "news.json" },
+        { name: "Open-Meteo API", url: "https://api.open-meteo.com/v1/forecast?latitude=38.73&longitude=35.48&current=temperature_2m" },
+        { name: "GitHub API", url: "https://api.github.com/rate_limit" },
+        { name: "Steam Community", url: "https://steamcommunity.com/" }
+    ];
+    slot.innerHTML = `<div class="mono-sm" style="opacity:0.72;">${escapeHtml(en ? "Checking endpoints..." : "Servisler kontrol ediliyor...")}</div>`;
+
+    const results = await Promise.all(services.map(async svc => ({
+        name: svc.name,
+        res: await probeServiceEndpoint(svc.url)
+    })));
+
+    slot.innerHTML = results.map(({ name, res }) => {
+        const badgeCls = res.state === "ok" ? "source-badge live" : "corner-badge";
+        const label = res.state === "ok"
+            ? `${res.ms} ms`
+            : (res.state === "warn" ? res.detail : (en ? "Unverified" : "Doğrulanamadı"));
+        return `
+            <div class="uptime-row">
+                <span class="truncate" style="font-size:0.74rem;">${escapeHtml(name)}</span>
+                <span class="${badgeCls}" title="${escapeHtml(res.detail)}">${escapeHtml(label)}</span>
+            </div>`;
+    }).join("");
+
+    if (notify) showToast(en ? "Presence & service checks updated." : "Presence ve servis durumu güncellendi.");
+}
+
+/* =====================================================================
    12. BAŞLATMA (DOMContentLoaded)
    ===================================================================== */
 function syncRouteFromHash() {
     const hash = window.location.hash.replace(/^#/, "").trim().toLowerCase();
+    if (hash === "ambient") {
+        openAmbientClock(false);
+        return;
+    }
+    if (state.ambientOpen) closeAmbientClock(false);
     if (hash === "admin-blog") {
         openAdminBlogShortcut();
     } else if (hash === "admin-news") {
@@ -4330,12 +5898,14 @@ function initApp() {
             state.confirmResetStep = false;
         },
         onEscape: () => {
+            if (state.ambientOpen) { closeAmbientClock(true); return; }
             if (state.aiDrawerOpen) { closeAiDrawer(); return; }
             if (state.view !== "home") handleBackAction();
         }
     });
 
     renderAiHomeWidget();
+    initHomeTilePinning();
     liveTilesEngine.init();
     bindMetroTilt();
     syncRouteFromHash();
@@ -4345,12 +5915,24 @@ function initApp() {
     detectClientHardwareAndBrowser();
     fetchVisitorIpInfo(false);
     measureVisitorLatency(false);
+    refreshPresenceAndUptime(false);
 
     window.addEventListener("hashchange", syncRouteFromHash);
     window.addEventListener("online", () => { state.sysInfo.online = true; if (state.view === "sysinfo") renderSubpage(); });
     window.addEventListener("offline", () => { state.sysInfo.online = false; if (state.view === "sysinfo") renderSubpage(); });
 
-    setInterval(updateLiveClock, 1000);
+    const modalBox = $("metro-modal-body");
+    if (modalBox) {
+        ["click", "keydown", "input"].forEach(ev => {
+            modalBox.addEventListener(ev, () => { if (state.adminUnlocked) touchAdminActivity(); }, { passive: true });
+        });
+    }
+
+    setInterval(() => {
+        updateLiveClock();
+        tickAmbientEverySecond();
+        checkAdminIdleLock();
+    }, 1000);
 }
 
 document.addEventListener("DOMContentLoaded", initApp);

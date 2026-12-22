@@ -1012,6 +1012,8 @@
                             <audio controls preload="none" src="${esc(active.audioUrl)}"></audio>
                         </div>` : ""}
 
+                    <div id="news-tts-slot" class="hidden" style="margin-top:12px;"></div>
+
                     <section class="news-section-block" aria-label="${esc(en ? "Daily Summary" : "Günün Özeti")}">
                         <div class="row-between flex-wrap">
                             <h2 class="metro-section-head" style="font-size:1.38rem;margin-bottom:0;">${esc(en ? "daily summary" : "günün özeti")}</h2>
@@ -1026,6 +1028,32 @@
                     </section>
                 </article>
             </div>`;
+
+        if (window.SEB_SHELL?.tts) {
+            const ttsSections = [{
+                label: en ? "Headline" : "Başlık",
+                text: `${active.title}. ${formatDateHuman(active.date)}.`
+            }];
+            (active.highlights || []).forEach((h, i) => {
+                ttsSections.push({
+                    label: `${catDisplay(h.category)} #${i + 1}`,
+                    text: `${catDisplay(h.category)}. ${h.title}. ${h.summary || ""}`
+                });
+            });
+            const ddClean = String(active.deepDive || "").replace(/\r\n/g, "\n").trim();
+            if (ddClean) {
+                ddClean.split(/\n{2,}/).forEach((blk, idx) => {
+                    const plain = blk.replace(/^#{2,4}\s+/gm, "").replace(/^[-*•]\s+/gm, "").trim();
+                    if (plain) {
+                        ttsSections.push({
+                            label: (en ? "Analysis " : "Analiz ") + (idx + 1),
+                            text: plain
+                        });
+                    }
+                });
+            }
+            window.SEB_SHELL.tts.mount("news-tts-slot", ttsSections);
+        }
     }
 
     function renderNewsAll() {
@@ -1034,6 +1062,7 @@
     }
 
     function selectNewsBriefing(id, updateUrl = false) {
+        window.SEB_SHELL?.tts?.stop(false);
         pageState.activeId = id;
         if (updateUrl && history.replaceState) {
             const url = new URL(window.location.href);

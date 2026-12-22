@@ -1,0 +1,26 @@
+{
+  "name": "sabanefebenzil.dev — Metro UI & Frutiger Aero",
+  "short_name": "sabanefebenzil",
+  "description": "Şaban Efe Benzil — Windows 8 Metro UI & Frutiger Aero portfolyo, 51 tarayıcı oyunu, 40 Hadis, Format/ISO, Android ADB ve EV şarj araçları.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#062552",
+  "theme_color": "#0078D7",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "profil.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "profil.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

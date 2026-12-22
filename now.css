@@ -1,0 +1,85 @@
+/* =====================================================================
+   sabanefebenzil.dev — /now & Indie Web Stilleri (now.css)
+   ===================================================================== */
+
+.now-hero {
+    border-left: 4px solid var(--accent);
+    margin-bottom: 20px;
+}
+
+.now-section {
+    margin-bottom: 24px;
+}
+
+.now-code-pre {
+    margin-top: 8px;
+    padding: 9px 11px;
+    background: rgba(0, 0, 0, 0.44);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--accent-light);
+    font-family: var(--font-mono);
+    font-size: 0.77rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.badges-88x31-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.badge-88x31 {
+    width: 88px;
+    height: 31px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2px outset rgba(255, 255, 255, 0.45);
+    font-family: var(--font-mono);
+    line-height: 1.05;
+    text-align: center;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    image-rendering: pixelated;
+}
+.badge-88x31:hover {
+    transform: translateY(-2px);
+    border-color: #ffffff;
+}
+.badge-88x31-top {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.badge-88x31-sub {
+    font-size: 0.48rem;
+    opacity: 0.9;
+    letter-spacing: 0.06em;
+}
+
+.changelog-item {
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.changelog-item ul {
+    margin: 6px 0 0 18px;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+}
+.changelog-item li {
+    margin-bottom: 3px;
+}
+
+body.low-end .badge-88x31 {
+    box-shadow: none !important;
+    transform: none !important;
+}

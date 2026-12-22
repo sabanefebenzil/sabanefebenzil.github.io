@@ -1,0 +1,26 @@
+# sabanefebenzil.dev
+
+> Şaban Efe Benzil (@sabanefebenzil) — Erciyes Üniversitesi Makine Mühendisliği öğrencisi, 3D CAD & Fiber Lazer CNC tasarımcısı, donanım modifikasyonu meraklısı ve @nptechtr içerik üreticisinin Windows 8 Metro UI & Frutiger Aero temalı kişisel web sitesi.
+
+## Temel Sayfalar
+- [Ana Sayfa (Metro Start Screen)](https://sabanefebenzil.github.io/): Canlı kutucuklar, Kayseri hava durumu, 40 Hadis, YouTube Music (Tame Impala & Bergen), GitHub, @nptechtr videoları, Format/ISO (#toolkit), Android ADB (#android), EV Şarj (#evcharge), Sistem & IP (#sysinfo), Donanım Lab (#hwtest), Atölye & CAD (#cadlab).
+- [Teknik Blog](https://sabanefebenzil.github.io/blog.html): Makine Mühendisliği, SolidWorks 3D CAD, PC donanımı, Android Custom ROM ve teknik yazılar.
+- [Günlük Haberler & Brifing](https://sabanefebenzil.github.io/news.html): Savunma sanayii, elektrikli araçlar, yapay zekâ ve PC donanım gündemi günlük teknik özetleri.
+- [Sunucusuz Araç Stüdyosu](https://sabanefebenzil.github.io/tools.html): %100 tarayıcı içi 17+ araç (PDF, Markdown, JSON, Excel/CSV, Görsel, EXIF, ZIP, QR/Barkod, LaTeX, Diff, Web Crypto).
+- [Oyunlar Hub (51 Tarayıcı Oyunu)](https://sabanefebenzil.github.io/games.html): Xbox Games Hub tarzı 51 yerel tarayıcı oyunu ve Minecraft Overworld/Nether + Örs hesaplayıcıları.
+- [/now & Indie Web](https://sabanefebenzil.github.io/now.html): Güncel odak, TIL notları, medya rafı, yer imleri, 88x31 rozetler ve sürüm günlüğü.
+- [Özgeçmiş (CV)](https://sabanefebenzil.github.io/cv.html): Yazdırılabilir A4 PDF Metro CV.
+
+## Beslemeler & Kısa Bağlantılar
+- [RSS 2.0 Akışı](https://sabanefebenzil.github.io/rss.xml)
+- [Site Haritası (XML)](https://sabanefebenzil.github.io/sitemap.xml)
+- [YouTube (@nptechtr)](https://sabanefebenzil.github.io/yt/)
+- [GitHub (@sabanefebenzil)](https://sabanefebenzil.github.io/gh/)
+- [CV Kısa Link](https://sabanefebenzil.github.io/cv/)
+
+## İletişim & Kimlik
+- Ad: Şaban Efe Benzil
+- Konum: Kayseri, Türkiye
+- GitHub: https://github.com/sabanefebenzil
+- YouTube: https://www.youtube.com/@nptechtr
+- X: https://x.com/sabanefebenzil
