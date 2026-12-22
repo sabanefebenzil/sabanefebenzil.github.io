@@ -11,15 +11,7 @@
 const $ = id => document.getElementById(id);
 const $$ = (sel, root = document) => root.querySelectorAll(sel);
 const clone = obj => JSON.parse(JSON.stringify(obj));
-
-const store = {
-    get(k, fallback = null) { try { const v = localStorage.getItem(k); return v !== null ? v : fallback; } catch { return fallback; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-    del(k) { try { localStorage.removeItem(k); } catch {} }
-};
-
-const escapeHtml = str => String(str ?? "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const store = SEB_SHELL.store;
 
 function hexToRgba(hex, alpha) {
     const c = String(hex || "#0078D7").replace("#", "");
@@ -111,37 +103,6 @@ const t = (key, fallback) => getSiteText(key, fallback);
 const isEn = () => state.lang === "en";
 const gameCatLabel = cat => isEn() ? (GAME_CAT_EN[cat] || cat) : cat;
 
-function showToast(msg) {
-    const stack = $("metro-toast-stack");
-    if (!stack) return;
-    const toast = document.createElement("div");
-    toast.className = "metro-toast";
-    toast.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" style="background:none;border:none;color:rgba(255,255,255,0.68);cursor:pointer;font-size:0.7rem;">${escapeHtml(t("close"))}</button>`;
-    const close = () => toast.remove();
-    toast.querySelector("button").addEventListener("click", close);
-    stack.appendChild(toast);
-    setTimeout(close, 3600);
-}
-
-function copyText(text, label) {
-    try {
-        if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(text).then(() => showToast(label || `${t("copiedPrefix")} ${text}`));
-            return;
-        }
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.cssText = "position:fixed;left:-9999px;";
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand("copy");
-        ta.remove();
-        showToast(ok ? (label || `${t("copiedPrefix")} ${text}`) : t("copyFail"));
-    } catch {
-        showToast(t("copyFail"));
-    }
-}
-
 function downloadFile(content, filename, mimeType) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -225,166 +186,8 @@ function getAvatarMarkup() {
 const getSocialIconSvg = key => SOCIAL_ICON_SVGS[key] || SOCIAL_ICON_SVGS.globe;
 
 /* =====================================================================
-   2. HTML5 CANVAS ANİMASYON MOTORU (SANİYE TABANLI & YAVAŞLATILMIŞ)
-   ===================================================================== */
-const canvasEngine = {
-    canvas: null, ctx: null, w: 0, h: 0, t: 0, elapsed: 0, lastTime: 0, rafId: null, orbs: [], particles: [],
-    palettes: {
-        harmony:  { rib: ["rgba(145,236,255,0.28)", "rgba(255,255,255,0.22)", "rgba(72,219,251,0.24)"], orb: ["rgba(186,242,255,0.26)", "rgba(255,255,255,0.22)", "rgba(76,204,255,0.22)"] },
-        aurora:   { rib: ["rgba(0,242,176,0.30)", "rgba(0,198,255,0.26)", "rgba(74,222,128,0.22)"], orb: ["rgba(52,211,153,0.22)", "rgba(56,189,248,0.22)", "rgba(167,243,208,0.18)"] },
-        meadow:   { rib: ["rgba(255,255,255,0.28)", "rgba(134,239,172,0.28)", "rgba(186,230,253,0.24)"], orb: ["rgba(255,255,255,0.26)", "rgba(167,243,208,0.24)", "rgba(186,230,253,0.22)"] },
-        twilight: { rib: ["rgba(192,132,252,0.24)", "rgba(96,165,250,0.22)", "rgba(232,121,249,0.20)"], orb: ["rgba(216,180,254,0.20)", "rgba(147,197,253,0.20)", "rgba(255,255,255,0.16)"] }
-    },
-
-    init() {
-        this.canvas = $("theme-canvas");
-        if (!this.canvas) return;
-        this.ctx = this.canvas.getContext("2d", { alpha: true });
-        this.resize();
-        document.addEventListener("visibilitychange", () => {
-            if (document.hidden) {
-                this.stop();
-                liveTilesEngine.stop();
-            } else if (!state.lowEnd) {
-                this.start();
-                liveTilesEngine.start();
-            }
-        });
-        this.orbs = Array.from({ length: 12 }, (_, i) => ({
-            x: Math.random(), y: Math.random(), r: 24 + Math.random() * 54,
-            vx: (Math.random() - 0.5) * 0.00018, vy: -0.00007 - Math.random() * 0.00014, cIdx: i % 3
-        }));
-        this.particles = Array.from({ length: 32 }, () => ({
-            x: Math.random(), y: Math.random(), r: 1.1 + Math.random() * 2.1,
-            vx: (Math.random() - 0.5) * 0.006, vy: -0.008 - Math.random() * 0.012,
-            phase: Math.random() * Math.PI * 2
-        }));
-    },
-
-    resize() {
-        if (!this.canvas || !this.ctx) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        this.w = window.innerWidth;
-        this.h = window.innerHeight;
-        this.canvas.width = Math.floor(this.w * dpr);
-        this.canvas.height = Math.floor(this.h * dpr);
-        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    },
-
-    start() {
-        if (this.rafId || state.lowEnd || document.hidden) return;
-        this.lastTime = 0;
-        const tick = now => {
-            if (state.lowEnd || document.hidden) { this.rafId = null; return; }
-            const dt = this.lastTime ? Math.min(Math.max((now - this.lastTime) / 1000, 0), 0.05) : 0.016;
-            this.lastTime = now;
-            this.elapsed += dt;
-            this.t += dt * 60;
-            this.draw(dt);
-            this.rafId = requestAnimationFrame(tick);
-        };
-        this.rafId = requestAnimationFrame(tick);
-    },
-
-    stop() {
-        if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
-        this.ctx?.clearRect(0, 0, this.w, this.h);
-    },
-
-    draw(dt = 0.016) {
-        const { ctx, w, h, t, elapsed: sec } = this;
-        const th = state.theme;
-        ctx.clearRect(0, 0, w, h);
-
-        if (th === "gothic" || th === "lale") {
-            for (const p of this.particles) {
-                const sway = Math.sin(sec * 0.4 + p.phase) * 0.004;
-                p.x += (p.vx + sway) * dt;
-                if (p.x < -0.04) p.x = 1.04;
-                else if (p.x > 1.04) p.x = -0.04;
-
-                p.y += p.vy * dt;
-                if (p.y < -0.04) { p.y = 1.04; p.x = Math.random(); }
-            }
-            if (th === "gothic") {
-                for (let i = 0; i < 2; i++) {
-                    const cx = w * (0.3 + i * 0.4), my = h * (0.4 + i * 0.28) + Math.sin(sec * 0.15 + i) * 28;
-                    const g = ctx.createRadialGradient(cx, my, 20, cx, my, w * 0.45);
-                    g.addColorStop(0, "rgba(122, 18, 32, 0.16)");
-                    g.addColorStop(1, "rgba(11, 9, 12, 0)");
-                    ctx.fillStyle = g;
-                    ctx.fillRect(0, 0, w, h);
-                }
-                for (const p of this.particles) {
-                    const a = 0.20 + 0.45 * (0.5 + 0.5 * Math.sin(sec * 0.7 + p.phase));
-                    ctx.fillStyle = p.r > 2.2 ? `rgba(194,42,60,${a.toFixed(2)})` : `rgba(218,206,190,${(a * 0.55).toFixed(2)})`;
-                    ctx.beginPath();
-                    ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            } else {
-                const g = ctx.createRadialGradient(w * 0.78, h * 0.18, 10, w * 0.78, h * 0.18, Math.max(w, h) * 0.55);
-                g.addColorStop(0, "rgba(212, 175, 55, 0.14)");
-                g.addColorStop(1, "rgba(11, 37, 56, 0)");
-                ctx.fillStyle = g;
-                ctx.fillRect(0, 0, w, h);
-                for (const p of this.particles) {
-                    const a = 0.20 + 0.48 * (0.5 + 0.5 * Math.sin(sec * 0.65 + p.phase));
-                    const px = p.x * w, py = p.y * h;
-                    ctx.fillStyle = `rgba(232,198,92,${a.toFixed(2)})`;
-                    ctx.beginPath();
-                    ctx.moveTo(px, py - p.r * 1.4); ctx.lineTo(px + p.r, py);
-                    ctx.lineTo(px, py + p.r * 1.4); ctx.lineTo(px - p.r, py);
-                    ctx.closePath();
-                    ctx.fill();
-                }
-            }
-            return;
-        }
-
-        const pal = this.palettes[th] || this.palettes.harmony;
-        const step = dt * 60;
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-
-        pal.rib.forEach((col, idx) => {
-            const yB = h * (0.28 + idx * 0.18), amp = 74 + idx * 16, thick = 104 + idx * 20;
-            const cp1 = yB + Math.sin(t * 0.0055 + idx * 1.4) * amp;
-            const cp2 = yB + Math.cos(t * 0.005 + idx * 1.9) * amp;
-            const g = ctx.createLinearGradient(0, yB - thick, 0, yB + thick);
-            g.addColorStop(0, "rgba(255,255,255,0)");
-            g.addColorStop(0.5, col);
-            g.addColorStop(1, "rgba(255,255,255,0)");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.moveTo(-40, yB);
-            ctx.bezierCurveTo(w * 0.33, cp1, w * 0.66, cp2, w + 40, yB);
-            ctx.lineTo(w + 40, yB + thick);
-            ctx.bezierCurveTo(w * 0.66, cp2 + thick * 0.85, w * 0.33, cp1 + thick, -40, yB + thick * 0.8);
-            ctx.closePath();
-            ctx.fill();
-        });
-
-        for (const o of this.orbs) {
-            o.x += o.vx * step; o.y += o.vy * step;
-            if (o.y < -0.14) { o.y = 1.14; o.x = Math.random(); }
-            if (o.x < -0.14) o.x = 1.14; else if (o.x > 1.14) o.x = -0.14;
-            const ox = o.x * w, oy = o.y * h;
-            const og = ctx.createRadialGradient(ox - o.r * 0.25, oy - o.r * 0.25, 2, ox, oy, o.r);
-            og.addColorStop(0, "rgba(255,255,255,0.34)");
-            og.addColorStop(0.5, pal.orb[o.cIdx]);
-            og.addColorStop(1, "rgba(255,255,255,0)");
-            ctx.fillStyle = og;
-            ctx.beginPath();
-            ctx.arc(ox, oy, o.r, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.restore();
-    }
-};
-
-/* =====================================================================
-   2.5 WINDOWS PHONE ASENKRON LIVE TILES MOTORU
+   2. WINDOWS PHONE ASENKRON LIVE TILES MOTORU
+   (Canvas motoru ui-shell.js içindedir)
    ===================================================================== */
 const liveTilesEngine = {
     entries: new Map(),
@@ -551,28 +354,14 @@ function handleGamesLiveTileClick() {
 }
 
 /* =====================================================================
-   3. DİL DEĞİŞTİRME, LOW-END MODU, TEMA, VURGU RENGİ & 3D METRO TILT
+   3. SHELL GERİ ÇAĞRILARI, HAVA ÖNERİLERİ & 3D METRO TILT
+   (Tema, Vurgu, Low-End, Yoğunluk ve Dil çekirdeği ui-shell.js içindedir)
    ===================================================================== */
-function applyLanguage(lang, notify = true) {
+function handleShellLangChange(lang) {
     state.lang = lang === "en" ? "en" : "tr";
-    document.documentElement.lang = state.lang;
-    store.set("seb_site_lang", state.lang);
-
-    $$("[data-i18n]").forEach(el => {
-        const key = el.getAttribute("data-i18n");
-        if (key) el.textContent = t(key, el.textContent);
-    });
-
     document.title = t("homePageTitle", document.title);
-    const langBadge = isEn() ? "🌐 EN" : "🌐 TR";
-    if ($("lang-pill-text")) $("lang-pill-text").textContent = langBadge;
-    if ($("sub-lang-label")) $("sub-lang-label").textContent = langBadge;
     if ($("about-tile-summary")) $("about-tile-summary").textContent = t("aboutTileSummary");
     if ($("hub-footer-text")) $("hub-footer-text").textContent = SITE_CONFIG.footerText || DEFAULT_SITE_CONFIG.footerText || "sabanefebenzil.dev";
-
-    const lowLbl = state.lowEnd ? t("lowOn") : t("lowOff");
-    if ($("lowend-pill-text")) $("lowend-pill-text").textContent = lowLbl;
-    if ($("sub-lowend-label")) $("sub-lowend-label").textContent = lowLbl;
     if ($("ytm-hint-text")) $("ytm-hint-text").innerHTML = escapeHtml(t("ytmHint")).replace(/\{\{PLAY\}\}/g, `<strong>${escapeHtml(t("play"))}</strong>`);
     if ($("feeds-head-title")) $("feeds-head-title").textContent = t("feedsHead");
     if ($("feeds-sub-label")) $("feeds-sub-label").textContent = t("feedsSub");
@@ -588,115 +377,22 @@ function applyLanguage(lang, notify = true) {
     liveTilesEngine.refreshAllContent();
 
     if (state.view !== "home") renderSubpage();
-    if (state.charmsOpen) renderCharmsPane();
-    if (notify) showToast(t("toastLang"));
 }
 
-const toggleLanguage = () => applyLanguage(state.lang === "tr" ? "en" : "tr", true);
-
-function setLowEndMode(enabled, notify = true) {
+function handleShellLowEndChange(enabled) {
     state.lowEnd = Boolean(enabled);
-    document.body.classList.toggle("low-end", state.lowEnd);
-    if (state.lowEnd) {
-        canvasEngine.stop();
-        liveTilesEngine.stop();
-        $$("[data-metro-tilt]").forEach(el => { el.style.transform = ""; });
-    } else {
-        canvasEngine.start();
-        liveTilesEngine.start();
-    }
-
-    const label = state.lowEnd ? t("lowOn") : t("lowOff");
-    $("lowend-top-btn")?.classList.toggle("active-flag", state.lowEnd);
-    if ($("lowend-pill-text")) $("lowend-pill-text").textContent = label;
-    if ($("sub-lowend-label")) $("sub-lowend-label").textContent = label;
-
-    store.set("seb_low_end_mode", state.lowEnd ? "1" : "0");
-    if (state.charmsOpen) renderCharmsPane();
-    if (notify) showToast(state.lowEnd ? t("toastLowOn") : t("toastLowOff"));
+    if (state.lowEnd) liveTilesEngine.stop();
+    else liveTilesEngine.start();
 }
 
-const toggleLowEndMode = () => setLowEndMode(!state.lowEnd, true);
-/* Faz 9A: kutucuk yoğunluğu (auto / compact / standard / large) */
-const TILE_DENSITIES = ["auto", "compact", "standard", "large"];
-const DENSITY_LABELS = {
-    tr: { title: "Kutucuk Yoğunluğu", auto: "Otomatik", compact: "Kompakt", standard: "Standart", large: "Geniş", desc: "Masaüstü Start Screen kutucuk boyutu.", toast: "Yoğunluk:" },
-    en: { title: "Tile Density", auto: "Auto", compact: "Compact", standard: "Standard", large: "Large", desc: "Desktop Start Screen tile size.", toast: "Density:" }
-};
-/* Faz 9A rev.: --ui-scale = clamp(0.74, (innerHeight - header) / 780, 1) ; veriğí body sınıfları (kısa ekranda hava önerileri şeridi) */
-function updateUiScale() {
-    const root = document.documentElement;
-    const hdr = document.querySelector("#home-view .hub-header");
-    const hh = hdr ? Math.min(hdr.offsetHeight || 0, 120) : 64;
-    const h = window.innerHeight || 780;
-    const scale = Math.min(1, Math.max(0.74, (h - hh) / 780));
-    root.style.setProperty("--ui-scale", scale.toFixed(3));
-    const desktop = window.innerWidth > 980;
-    const compact = document.body.getAttribute("data-density") === "compact";
-    document.body.classList.toggle("adv-collapse", desktop && (h <= 780 || compact));
+function handleShellThemeChange(themeId) {
+    state.theme = themeId;
+    renderWeatherTile();
 }
-let uiScaleRaf = 0;
-function scheduleUiScale() {
-    if (uiScaleRaf) return;
-    uiScaleRaf = requestAnimationFrame(() => { uiScaleRaf = 0; updateUiScale(); });
-}
-window.addEventListener("resize", scheduleUiScale);
-if (typeof ResizeObserver !== "undefined") {
-    document.addEventListener("DOMContentLoaded", () => {
-        const hdr = document.querySelector("#home-view .hub-header");
-        if (hdr) new ResizeObserver(scheduleUiScale).observe(hdr);
-        updateUiScale();
-    });
-}
+
 function toggleWeatherAdvice() {
     state.adviceOpen = !state.adviceOpen;
     renderWeatherTile();
-}
-function applyDensity(value, notify = true) {
-    const d = TILE_DENSITIES.includes(value) ? value : "auto";
-    document.body.setAttribute("data-density", d);
-    updateUiScale();
-    store.set("seb_tile_density", d);
-    if (state.charmsOpen) renderCharmsPane();
-    if (notify) showToast(`${(DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr).toast} ${(DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr)[d]}`);
-}
-function densityPickerHtml() {
-    const L = DENSITY_LABELS[state.lang] || DENSITY_LABELS.tr;
-    const cur = document.body.getAttribute("data-density") || "auto";
-    return `<div class="metro-micro" style="margin:16px 0 8px;">${escapeHtml(L.title)}</div>
-        <p style="font-size:0.76rem;color:rgba(255,255,255,0.72);margin-bottom:8px;">${escapeHtml(L.desc)}</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        ${TILE_DENSITIES.map(k => `<button type="button" class="wp-choice-btn ${cur === k ? "active" : ""}" style="justify-content:center;" onclick="applyDensity('${escapeHtml(k)}')">${escapeHtml(L[k])}</button>`).join("")}
-        </div>`;
-}
-
-function applyTheme(id, notify = true) {
-    const found = VISUAL_THEMES.find(tObj => tObj.id === id) || VISUAL_THEMES[0];
-    state.theme = found.id;
-    document.body.setAttribute("data-theme", found.id);
-    if ($("theme-pill-text")) $("theme-pill-text").textContent = found.short;
-    if ($("sub-theme-label")) $("sub-theme-label").textContent = found.short;
-    store.set("seb_visual_theme", found.id);
-    renderWeatherTile();
-    if (state.charmsOpen) renderCharmsPane();
-    if (notify) showToast(`${t("toastTheme")} ${found.name}`);
-}
-
-function cycleTheme() {
-    const idx = VISUAL_THEMES.findIndex(tObj => tObj.id === state.theme);
-    applyTheme(VISUAL_THEMES[(idx + 1) % VISUAL_THEMES.length].id, true);
-}
-
-function applyAccent(hex, notify = true) {
-    const found = METRO_ACCENTS.find(c => c.hex.toLowerCase() === String(hex).toLowerCase()) || METRO_ACCENTS[0];
-    state.accentHex = found.hex;
-    const rootStyle = document.documentElement.style;
-    rootStyle.setProperty("--accent", found.hex);
-    rootStyle.setProperty("--accent-rgb", found.rgb);
-    rootStyle.setProperty("--accent-light", found.light);
-    store.set("seb_metro_accent", found.hex);
-    if (state.charmsOpen) renderCharmsPane();
-    if (notify) showToast(`${t("toastAccent")} ${found.name}`);
 }
 
 function bindMetroTilt(root = document) {
@@ -1411,11 +1107,13 @@ function copySystemReport() {
    ===================================================================== */
 const VALID_SUBPAGES = new Set(["projects", "games", "about", "setup", "hadis", "sysinfo", "toolkit", "android", "evcharge", "contact"]);
 
-function navigateTo(view, updateHash = true) {
+function navigateTo(view, updateHash = true, navOpts = null) {
     if (view === "blog") {
         window.location.href = "blog.html";
         return;
     }
+    if (navOpts?.toolkitCat) state.toolkitCat = navOpts.toolkitCat;
+    if (navOpts?.hadithSearch !== undefined) state.hadithSearch = navOpts.hadithSearch;
     const target = VALID_SUBPAGES.has(view) ? view : "home";
     state.view = target;
     target === "sysinfo" ? startSysFpsMonitor() : stopSysFpsMonitor();
@@ -1424,7 +1122,7 @@ function navigateTo(view, updateHash = true) {
     document.body.classList.toggle("metro-home-desktop", isHome);
     $("home-view").classList.toggle("hidden", !isHome);
     $("subpage-view").classList.toggle("hidden", isHome);
-    $("subpage-veil").classList.toggle("active", !isHome);
+    $("subpage-veil")?.classList.toggle("active", !isHome);
 
     if (updateHash && history.replaceState) {
         const nextUrl = isHome ? window.location.pathname : `${window.location.pathname}#${target}`;
@@ -1432,9 +1130,7 @@ function navigateTo(view, updateHash = true) {
     }
 
     if (!isHome) {
-        $$("#pivot-bar .pivot-tab").forEach(b => b.classList.toggle("active", b.dataset.pivot === target));
-        const activeTab = document.querySelector("#pivot-bar .pivot-tab.active");
-        activeTab?.scrollIntoView({ behavior: state.lowEnd ? "auto" : "smooth", inline: "center", block: "nearest" });
+        SEB_SHELL.setActivePivot(target);
         renderSubpage();
     }
     window.scrollTo(0, 0);
@@ -2283,177 +1979,7 @@ function openProjectModal(id) {
     $("metro-modal-backdrop").classList.remove("hidden");
 }
 
-function closeMetroModal() {
-    $("metro-modal-backdrop").classList.add("hidden");
-    const box = $("metro-modal-body");
-    if (box) {
-        box.classList.remove("game-modal", "cinema-mode");
-        box.innerHTML = "";
-    }
-    state.gameCinema = false;
-    state.confirmResetStep = false;
-}
-
-/* =====================================================================
-   8. CTRL+K HIZLI ARAMA (WINDOWS 8 SEARCH CHARM)
-   ===================================================================== */
-function openSearchCharm() {
-    closeCharms();
-    const box = $("metro-modal-body");
-    box.classList.remove("game-modal", "cinema-mode");
-    $("metro-modal-backdrop").classList.remove("hidden");
-    box.innerHTML = `
-        <div class="row-between" style="margin-bottom:12px;">
-            <div class="row-center">
-                <span class="metro-micro" style="color:var(--accent-light);">Windows 8 Search Charm</span>
-                <span class="kbd-chip">Ctrl+K</span>
-            </div>
-            <button type="button" class="win-circle-btn sm" onclick="closeMetroModal()">✕</button>
-        </div>
-        <input type="search" id="global-search-input" class="metro-input" placeholder="${escapeHtml(t("searchPlaceholder"))}" value="${escapeHtml(state.searchQuery)}" oninput="state.searchQuery=this.value;renderSearchResults()" autofocus>
-        <div id="global-search-results" style="margin-top:14px;"></div>`;
-    renderSearchResults();
-    setTimeout(() => $("global-search-input")?.focus(), 20);
-}
-
-function renderSearchResults() {
-    const slot = $("global-search-results");
-    if (!slot) return;
-    const q = (state.searchQuery || "").trim().toLowerCase();
-
-    if (!q) {
-        slot.innerHTML = `
-            <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(t("quickJumps"))}</div>
-            <div class="two-col-grid" style="gap:8px;">
-                <button type="button" class="wp-choice-btn" onclick="closeMetroModal();navigateTo('games')"><span>🎮 ${escapeHtml(t("navGames"))} (${(SITE_CONFIG.games || []).length})</span></button>
-                <button type="button" class="wp-choice-btn" onclick="closeMetroModal();navigateTo('toolkit')"><span>⬇ ${escapeHtml(t("navToolkit"))}</span></button>
-                <button type="button" class="wp-choice-btn" onclick="closeMetroModal();navigateTo('android')"><span>📱 ${escapeHtml(t("navAndroid"))}</span></button>
-                <button type="button" class="wp-choice-btn" onclick="closeMetroModal();navigateTo('evcharge')"><span>⚡ ${escapeHtml(t("navEv"))}</span></button>
-            </div>`;
-        return;
-    }
-
-    const hits = [];
-    for (const g of SITE_CONFIG.games || []) {
-        if (`${g.num} ${g.title} ${g.cat}`.toLowerCase().includes(q)) {
-            hits.push({ badge: isEn() ? "Game" : "Oyun", title: `${g.icon || "🎮"} ${g.title}`, sub: `#${g.num} · ${gameCatLabel(g.cat)}`, action: `openGameModal('${escapeHtml(g.id)}')` });
-        }
-    }
-    for (const b of SITE_CONFIG.blogPosts || []) {
-        if (`${b.title} ${b.excerpt} ${b.category}`.toLowerCase().includes(q)) {
-            hits.push({ badge: "Blog", title: b.title, sub: `${b.day} ${b.month} ${b.year} · ${b.category}`, action: `window.location.href='blog.html?post=${encodeURIComponent(b.id)}'` });
-        }
-    }
-    for (const p of SITE_CONFIG.projects || []) {
-        if (`${p.title} ${p.description} ${(p.tech || []).join(" ")}`.toLowerCase().includes(q)) {
-            hits.push({ badge: isEn() ? "Project" : "Proje", title: p.title, sub: p.year, action: `closeMetroModal();navigateTo('projects');openProjectModal('${escapeHtml(p.id)}')` });
-        }
-    }
-    for (const a of (SITE_CONFIG.toolkit?.apps || [])) {
-        if (`${a.name} ${a.cat} ${a.winget}`.toLowerCase().includes(q)) {
-            hits.push({ badge: "Format & ISO", title: a.name, sub: `${a.cat}${a.winget ? " · " + a.winget : ""}`, action: `closeMetroModal();state.toolkitCat='Tümü';navigateTo('toolkit')` });
-        }
-    }
-    for (const cmd of (SITE_CONFIG.androidModding?.commands || [])) {
-        if (`${cmd.title} ${cmd.cmd} ${cmd.note}`.toLowerCase().includes(q)) {
-            hits.push({ badge: "ADB / Fastboot", title: cmd.title, sub: cmd.cmd, action: `closeMetroModal();navigateTo('android')` });
-        }
-    }
-    for (const h of getHadiths()) {
-        if (`${h.id} ${h.title} ${h.text} ${h.source}`.toLowerCase().includes(q)) {
-            hits.push({ badge: `${t("hadithWord")} #${h.id}`, title: h.title, sub: h.text.slice(0, 95) + "…", action: `closeMetroModal();state.hadithSearch='${escapeHtml(q.replace(/'/g, ""))}';navigateTo('hadis')` });
-        }
-    }
-
-    if (!hits.length) {
-        slot.innerHTML = `<p style="font-size:0.86rem;color:var(--text-muted);padding:10px 0;">“${escapeHtml(state.searchQuery)}” ${escapeHtml(t("noSearchRes"))}</p>`;
-        return;
-    }
-
-    slot.innerHTML = `<div class="metro-micro" style="margin-bottom:8px;">${hits.length} ${escapeHtml(t("resultsFound"))}</div>` +
-        hits.slice(0, 14).map(item => `
-            <button type="button" class="wp-choice-btn" style="justify-content:space-between;" onclick="${item.action}">
-                <div class="min-w-0" style="flex:1;">
-                    <div style="font-size:0.86rem;font-weight:600;color:#fff;">${escapeHtml(item.title)}</div>
-                    <div class="truncate" style="font-size:0.73rem;color:rgba(255,255,255,0.72);">${escapeHtml(item.sub)}</div>
-                </div>
-                <span class="source-badge" style="flex-shrink:0;">${escapeHtml(item.badge)}</span>
-            </button>`).join("");
-}
-
-/* =====================================================================
-   9. WINDOWS 8 CHARMS BAR
-   ===================================================================== */
-function setCharmsOpen(open, tab) {
-    state.charmsOpen = open;
-    if (tab) state.charmTab = tab;
-    $("charms-backdrop").classList.toggle("open", open);
-    $("charms-drawer").classList.toggle("open", open);
-    $("charms-drawer").setAttribute("aria-hidden", String(!open));
-    if (open) renderCharmsPane();
-}
-const openCharms = (tab = "theme") => setCharmsOpen(true, tab);
-const closeCharms = () => setCharmsOpen(false);
-const switchCharmTab = tab => { state.charmTab = tab; renderCharmsPane(); };
-
-function renderCharmsPane() {
-    $$(".charm-rail-btn").forEach(b => b.classList.toggle("active", b.dataset.charm === state.charmTab));
-    const tEl = $("charms-title"), bEl = $("charms-body");
-    if (!bEl) return;
-
-    if (state.charmTab === "theme") {
-        tEl.textContent = t("titleTheme");
-        bEl.innerHTML = `
-            <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(t("visualThemes"))}</div>
-            ${VISUAL_THEMES.map(th => `
-                <button type="button" class="wp-choice-btn ${state.theme === th.id ? "active" : ""}" onclick="applyTheme('${escapeHtml(th.id)}')">
-                    <div class="wp-preview-chip" style="background:${escapeHtml(th.preview)};"></div>
-                    <div>
-                        <div style="font-size:0.83rem;font-weight:600;color:#fff;">${escapeHtml(th.name)}</div>
-                        <div style="font-size:0.7rem;color:rgba(255,255,255,0.68);">${escapeHtml(th.desc)}</div>
-                    </div>
-                </button>`).join("")}
-            <div class="metro-micro" style="margin:14px 0 8px;">${escapeHtml(t("metroAccent"))}</div>
-            <div class="accent-grid">
-                ${METRO_ACCENTS.map(c => `
-                    <button type="button" class="accent-btn ${state.accentHex.toLowerCase() === c.hex.toLowerCase() ? "active" : ""}" style="background:${escapeHtml(c.hex)};" onclick="applyAccent('${escapeHtml(c.hex)}')">
-                        <span>${escapeHtml(c.name)}</span><span>${state.accentHex.toLowerCase() === c.hex.toLowerCase() ? "✓" : ""}</span>
-                    </button>`).join("")}
-            </div>`;
-        return;
-    }
-
-    if (state.charmTab === "perf") {
-        tEl.textContent = t("titlePerf");
-        bEl.innerHTML = `
-            <p style="font-size:0.83rem;color:rgba(255,255,255,0.82);margin-bottom:14px;">${escapeHtml(t("perfDesc"))}</p>
-            <button type="button" class="metro-btn-primary" style="width:100%;margin-bottom:14px;" onclick="toggleLowEndMode()">
-                ${escapeHtml(state.lowEnd ? t("perfBtnOff") : t("perfBtnOn"))}
-            </button>
-            <div class="info-stripe" style="font-size:0.78rem;"><strong>${escapeHtml(t("perfStatus"))}</strong> ${escapeHtml(state.lowEnd ? t("perfStateLow") : t("perfStateStd"))}</div>${densityPickerHtml()}`;
-        return;
-    }
-
-    tEl.textContent = t("titleNav");
-    const navs = [
-        { type: "view", target: "home", label: t("homeHub") },
-        { type: "link", target: "blog.html", label: `${t("navBlog")} (${SITE_CONFIG.blogPosts.length})` },
-        { type: "view", target: "projects", label: `${t("navProjects")} (${SITE_CONFIG.projects.length})` },
-        { type: "view", target: "games", label: `${t("navGames")} (${(SITE_CONFIG.games || []).length})` },
-        { type: "view", target: "about", label: t("navAbout") },
-        { type: "view", target: "setup", label: t("navSetup") },
-        { type: "view", target: "hadis", label: t("navHadis") },
-        { type: "view", target: "sysinfo", label: t("navSysinfo") },
-        { type: "view", target: "toolkit", label: t("navToolkit") },
-        { type: "view", target: "android", label: t("navAndroid") },
-        { type: "view", target: "evcharge", label: t("navEv") },
-        { type: "view", target: "contact", label: t("navContact") }
-    ];
-    bEl.innerHTML = navs.map(n => n.type === "link"
-        ? `<a href="${n.target}" class="wp-choice-btn" style="justify-content:space-between;"><span style="font-size:0.85rem;font-weight:600;text-transform:capitalize;">${escapeHtml(n.label)}</span><span>→</span></a>`
-        : `<button type="button" class="wp-choice-btn" style="justify-content:space-between;" onclick="navigateTo('${n.target}');closeCharms()"><span style="font-size:0.85rem;font-weight:600;text-transform:capitalize;">${escapeHtml(n.label)}</span><span>→</span></button>`
-    ).join("") + `<button type="button" class="metro-btn-primary" style="width:100%;margin-top:10px;" onclick="closeCharms();openAdminModal()">${escapeHtml(t("adminBtn"))}</button>`;
-}
+/* (Ctrl+K Search Charm, Modal ve Charms Bar ui-shell.js içindedir) */
 
 /* =====================================================================
    10. YÖNETİM PANELİ (ŞİFRE İPUCU YOKTUR · OYUNLAR, PROJE & FORMAT DAHİL)
@@ -3560,12 +3086,8 @@ function syncRouteFromHash() {
 
 function initApp() {
     loadConfigFromStorage();
-    state.lang = store.get("seb_site_lang", "tr") === "en" ? "en" : "tr";
     state.weatherTemp = SITE_CONFIG.weather.fallbackTemp;
     state.weatherFeels = SITE_CONFIG.weather.fallbackTemp - 2;
-    state.weatherDesc = wmoToText(state.weatherCode);
-    state.theme = store.get("seb_visual_theme", SITE_CONFIG.defaultTheme);
-    state.accentHex = store.get("seb_metro_accent", SITE_CONFIG.defaultAccent);
     const hadithsLen = getHadiths().length;
     state.todayHadithIdx = state.hadithIdx = (getIstanbulDayOfYear() - 1) % hadithsLen;
 
@@ -3574,21 +3096,36 @@ function initApp() {
     state.evIceL100 = cmp.iceConsumptionPer100 ?? 5.8;
     state.evFuelPrice = cmp.fuelPriceTl ?? 46.50;
 
-    canvasEngine.init();
-    applyTheme(state.theme, false);
-    applyAccent(state.accentHex, false);
-    applyDensity(store.get("seb_tile_density", "auto"), false);
-
     horizontalMetro.init();
+
+    SEB_SHELL.init({
+        mode: "spa",
+        getConfig: () => SITE_CONFIG,
+        onNavigate: navigateTo,
+        onAdmin: openAdminModal,
+        onLangChange: handleShellLangChange,
+        onThemeChange: handleShellThemeChange,
+        onAccentChange: hex => { state.accentHex = hex; },
+        onLowEndChange: handleShellLowEndChange,
+        onCharmsChange: open => { state.charmsOpen = open; },
+        onVisibilityChange: hidden => {
+            if (hidden) liveTilesEngine.stop();
+            else if (!state.lowEnd) liveTilesEngine.start();
+        },
+        onResize: () => {
+            state.sysInfo.viewport = `${innerWidth} × ${innerHeight} px`;
+            if (state.view === "sysinfo") renderSubpage();
+        },
+        onModalClose: () => {
+            state.gameCinema = false;
+            state.confirmResetStep = false;
+        },
+        onEscape: () => {
+            if (state.view !== "home") handleBackAction();
+        }
+    });
+
     liveTilesEngine.init();
-
-    const savedLow = store.get("seb_low_end_mode");
-    const autoLow = matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
-        (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
-        (navigator.deviceMemory && navigator.deviceMemory <= 4);
-    setLowEndMode(savedLow === "1" || savedLow === "0" ? savedLow === "1" : Boolean(autoLow), false);
-
-    applyLanguage(state.lang, false);
     bindMetroTilt();
     syncRouteFromHash();
 
@@ -3597,47 +3134,11 @@ function initApp() {
     fetchVisitorIpInfo(false);
     measureVisitorLatency(false);
 
-    let resizeTimer;
-    window.addEventListener("resize", () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            canvasEngine.resize();
-            state.sysInfo.viewport = `${innerWidth} × ${innerHeight} px`;
-            if (state.view === "sysinfo") renderSubpage();
-        }, 150);
-    }, { passive: true });
-
     window.addEventListener("hashchange", syncRouteFromHash);
     window.addEventListener("online", () => { state.sysInfo.online = true; if (state.view === "sysinfo") renderSubpage(); });
     window.addEventListener("offline", () => { state.sysInfo.online = false; if (state.view === "sysinfo") renderSubpage(); });
 
-    window.addEventListener("storage", e => {
-        if (e.key === "seb_site_lang" && e.newValue) applyLanguage(e.newValue, false);
-        if (e.key === "seb_visual_theme" && e.newValue) applyTheme(e.newValue, false);
-        if (e.key === "seb_metro_accent" && e.newValue) applyAccent(e.newValue, false);
-        if (e.key === "seb_low_end_mode" && e.newValue !== null) setLowEndMode(e.newValue === "1", false);
-        if (e.key === "seb_tile_density" && e.newValue) applyDensity(e.newValue, false);
-    });
-
     setInterval(updateLiveClock, 1000);
-
-    document.addEventListener("keydown", e => {
-        const key = e.key.toLowerCase();
-        if ((e.ctrlKey || e.metaKey) && key === "k") {
-            e.preventDefault();
-            openSearchCharm();
-        } else if (e.altKey && key === "c") {
-            e.preventDefault();
-            state.charmsOpen ? closeCharms() : openCharms("theme");
-        } else if (e.altKey && key === "a") {
-            e.preventDefault();
-            openAdminModal();
-        } else if (e.key === "Escape") {
-            if (!$("metro-modal-backdrop").classList.contains("hidden")) closeMetroModal();
-            else if (state.charmsOpen) closeCharms();
-            else if (state.view !== "home") handleBackAction();
-        }
-    });
 }
 
 document.addEventListener("DOMContentLoaded", initApp);

@@ -27,32 +27,6 @@
 </head>
 <body data-theme="harmony" data-density="auto">
 
-    <div id="bg-static" aria-hidden="true"></div>
-    <canvas id="theme-canvas" aria-hidden="true"></canvas>
-
-    <!-- Lale Devri Osmanlı İznik Çini & Lale Motifi SVG Deseni -->
-    <div id="lale-svg-overlay" aria-hidden="true">
-        <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <pattern id="iznik-lale-pattern" width="120" height="120" patternUnits="userSpaceOnUse">
-                    <path d="M60 12 L108 60 L60 108 L12 60 Z" fill="none" stroke="rgba(212,175,55,0.16)" stroke-width="1"/>
-                    <circle cx="60" cy="60" r="36" fill="none" stroke="rgba(248,241,225,0.08)" stroke-width="1"/>
-                    <path d="M60 32 C54 42 48 50 51 62 C53 69 57 73 60 75 C63 73 67 69 69 62 C72 50 66 42 60 32 Z" fill="rgba(140,28,36,0.22)" stroke="rgba(212,175,55,0.34)" stroke-width="1"/>
-                    <path d="M60 39 C57 48 56 58 60 72 C64 58 63 48 60 39 Z" fill="rgba(212,175,55,0.16)"/>
-                    <path d="M60 75 L60 92 M60 84 C52 80 47 73 45 66 M60 84 C68 80 73 73 75 66" fill="none" stroke="rgba(212,175,55,0.28)" stroke-width="1.1"/>
-                    <path d="M0 0 L10 0 L0 10 Z M120 0 L110 0 L120 10 Z M0 120 L10 120 L0 110 Z M120 120 L110 120 L120 110 Z" fill="rgba(212,175,55,0.18)"/>
-                </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#iznik-lale-pattern)"/>
-        </svg>
-    </div>
-
-    <div class="aero-sheen" aria-hidden="true"></div>
-    <div id="subpage-veil" aria-hidden="true"></div>
-
-    <button type="button" class="charms-handle" onclick="openCharms('theme')" title="Windows 8 Charms Bar (Alt+C)" aria-label="Charms Bar Aç" data-i18n="charmsHandle">CHARMS</button>
-    <div id="metro-toast-stack" aria-live="polite" aria-atomic="true"></div>
-
     <div id="app-shell">
         <!-- ANA SAYFA: METRO START HUB -->
         <main id="home-view" class="container metro-enter">
@@ -67,28 +41,13 @@
                     </div>
                 </div>
 
-                <div class="top-quick-bar">
+                <div class="top-quick-bar" data-shell-topbar="home">
                     <div class="metro-bar-btn" style="cursor:default;font-family:var(--font-mono);" title="Kayseri (UTC+3)">
                         <span id="top-clock-text">--:--:--</span>
                     </div>
                     <button type="button" class="metro-bar-btn" onclick="fetchKayseriWeather(true)" title="Kayseri hava durumunu yenile">
                         <span class="status-dot" aria-hidden="true"></span>
                         <span id="weather-pill-text">Kayseri · --°C</span>
-                    </button>
-                    <button type="button" class="metro-bar-btn" onclick="openSearchCharm()" title="Ctrl+K">
-                        <span data-i18n="topSearch">Ara</span><span class="kbd-chip">Ctrl+K</span>
-                    </button>
-                    <button type="button" class="metro-bar-btn" onclick="cycleTheme()" title="Tema değiştir">
-                        <span id="theme-pill-text">Harmony</span>
-                    </button>
-                    <button type="button" class="metro-bar-btn" id="lowend-top-btn" onclick="toggleLowEndMode()" title="Performans modu">
-                        <span id="lowend-pill-text">⚡ Standart</span>
-                    </button>
-                    <button type="button" class="metro-bar-btn" id="lang-top-btn" onclick="toggleLanguage()" title="Dil değiştir / Switch language">
-                        <span id="lang-pill-text">🌐 TR</span>
-                    </button>
-                    <button type="button" class="metro-bar-btn" onclick="openCharms('theme')" title="Charms Bar (Alt+C)">
-                        <span data-i18n="charmsBtn">Charms</span><span class="kbd-chip">Alt+C</span>
                     </button>
                 </div>
             </header>
@@ -410,57 +369,17 @@
                         <span id="breadcrumb-section" style="color:var(--text-primary);">PROJELER</span>
                     </div>
                 </div>
-                <div class="top-quick-bar">
-                    <button type="button" class="metro-bar-btn" onclick="openSearchCharm()" title="Ctrl+K"><span data-i18n="topSearch">Ara</span><span class="kbd-chip">Ctrl+K</span></button>
-                    <button type="button" class="metro-bar-btn" onclick="cycleTheme()"><span id="sub-theme-label">Harmony</span></button>
-                    <button type="button" class="metro-bar-btn" onclick="toggleLowEndMode()"><span id="sub-lowend-label">⚡ Standart</span></button>
-                    <button type="button" class="metro-bar-btn" id="sub-lang-btn" onclick="toggleLanguage()" title="Dil değiştir / Switch language"><span id="sub-lang-label">🌐 TR</span></button>
-                    <button type="button" class="metro-bar-btn" onclick="openCharms('theme')" data-i18n="charmsBtn">Charms</button>
-                </div>
+                <div class="top-quick-bar" data-shell-topbar="subpage"></div>
             </div>
 
-            <nav class="pivot-bar" id="pivot-bar" aria-label="Bölümler">
-                <a href="blog.html" class="pivot-tab" data-i18n="navBlog">blog</a>
-                <button type="button" class="pivot-tab" data-pivot="projects" onclick="navigateTo('projects')" data-i18n="navProjects">projeler</button>
-                <button type="button" class="pivot-tab" data-pivot="games" onclick="navigateTo('games')" data-i18n="navGames">oyunlar</button>
-                <button type="button" class="pivot-tab" data-pivot="about" onclick="navigateTo('about')" data-i18n="navAbout">hakkımda</button>
-                <button type="button" class="pivot-tab" data-pivot="setup" onclick="navigateTo('setup')" data-i18n="navSetup">setup</button>
-                <button type="button" class="pivot-tab" data-pivot="hadis" onclick="navigateTo('hadis')" data-i18n="navHadis">40 hadis</button>
-                <button type="button" class="pivot-tab" data-pivot="sysinfo" onclick="navigateTo('sysinfo')" data-i18n="navSysinfo">sistem &amp; ip</button>
-                <button type="button" class="pivot-tab" data-pivot="toolkit" onclick="navigateTo('toolkit')" data-i18n="navToolkit">format &amp; iso</button>
-                <button type="button" class="pivot-tab" data-pivot="android" onclick="navigateTo('android')" data-i18n="navAndroid">android &amp; adb</button>
-                <button type="button" class="pivot-tab" data-pivot="evcharge" onclick="navigateTo('evcharge')" data-i18n="navEv">ev şarj</button>
-                <button type="button" class="pivot-tab" data-pivot="contact" onclick="navigateTo('contact')" data-i18n="navContact">iletişim</button>
-            </nav>
+            <nav class="pivot-bar" id="pivot-bar" aria-label="Bölümler"></nav>
 
             <div id="subpage-content" class="metro-enter"></div>
         </section>
     </div>
 
-    <!-- WINDOWS 8 CHARMS BAR -->
-    <div id="charms-backdrop" onclick="closeCharms()"></div>
-    <aside id="charms-drawer" aria-label="Charms Bar" aria-hidden="true">
-        <div class="charms-rail">
-            <button type="button" class="charm-rail-btn active" data-charm="theme" onclick="switchCharmTab('theme')"><span>🎨</span><span data-i18n="charmTheme">Tema</span></button>
-            <button type="button" class="charm-rail-btn" data-charm="perf" onclick="switchCharmTab('perf')"><span>⚡</span><span data-i18n="charmPerf">Hız</span></button>
-            <button type="button" class="charm-rail-btn" data-charm="nav" onclick="switchCharmTab('nav')"><span>⊞</span><span data-i18n="charmNav">Gezin</span></button>
-            <button type="button" class="charm-rail-btn" data-charm="admin" onclick="closeCharms();openAdminModal()"><span>⚙</span><span data-i18n="charmAdmin">Admin</span></button>
-        </div>
-        <div class="charms-pane">
-            <div class="row-between" style="margin-bottom:16px;">
-                <h2 class="metro-display" id="charms-title" style="font-size:1.52rem;">Tema &amp; Vurgu</h2>
-                <button type="button" class="win-circle-btn sm" onclick="closeCharms()" aria-label="Kapat">✕</button>
-            </div>
-            <div id="charms-body" style="flex:1;"></div>
-        </div>
-    </aside>
-
-    <!-- MODAL (PROJE DETAYI, BÜYÜK OYUN OYNATICI, CTRL+K ARAMA & ADMİN PANELİ) -->
-    <div id="metro-modal-backdrop" class="metro-modal-backdrop hidden" onclick="if(event.target===this) closeMetroModal()">
-        <div class="metro-modal-box" id="metro-modal-body" role="dialog" aria-modal="true"></div>
-    </div>
-
     <script src="data.js?v=7"></script>
-    <script src="app.js?v=8"></script>
+    <script src="ui-shell.js?v=1"></script>
+    <script src="app.js?v=9"></script>
 </body>
 </html>
