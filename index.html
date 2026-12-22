@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@300;400;600&family=UnifrakturMaguntia&family=Work+Sans:wght@200;300;400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-theme="harmony" data-density="auto">
 
@@ -58,6 +58,22 @@
                     <h2 class="metro-section-head" data-i18n="whoamiHead">whoami</h2>
                     <div class="whoami-panel" id="whoami-bio-box"></div>
 
+                    <!-- HİBRİT AI KUTUCUĞU (KOMPAKT GİRİŞ + HIZLI ÇİPLER) -->
+                    <section class="metro-tile ai-home-box" id="ai-home-box" aria-label="Hibrit AI Kutucuğu">
+                        <div class="row-between ai-home-head">
+                            <span class="row-center" style="gap:6px;min-width:0;">
+                                <span class="ai-home-dot" aria-hidden="true">✦</span>
+                                <span class="metro-micro truncate" id="ai-home-title" style="color:var(--text-primary);">Hibrit AI Kutucuğu</span>
+                            </span>
+                            <button type="button" class="metro-flat-btn xs" onclick="openAiDrawer()" id="ai-history-btn" title="Yanıt geçmişini aç">Geçmiş</button>
+                        </div>
+                        <form class="ai-home-form" onsubmit="handleAiSubmit(event, 'home')">
+                            <input type="text" id="ai-home-input" class="metro-input ai-home-input" placeholder="Site, donanım, hava durumu veya başka bir şey sor..." autocomplete="off">
+                            <button type="submit" class="metro-btn-primary ai-home-submit" title="Sor (eşleşme yoksa Duck.ai'da açılır)">Sor →</button>
+                        </form>
+                        <div class="ai-chips-row" id="ai-home-chips"></div>
+                    </section>
+
                     <h2 class="metro-section-head" data-i18n="jumpHead">jump to...</h2>
                     <div class="jump-grid wp-grid">
                         <!-- 1) BLOG — Geniş 4x2 Canlı Kutucuk (Dikey Kayma) -->
@@ -75,8 +91,8 @@
                             </span>
                         </a>
 
-                        <!-- 2) OYUNLAR — Orta 2x2 Canlı Kutucuk (3D Flip + Rastgele Oyun) -->
-                        <button type="button" class="metro-tile tile-accent-deep wp-tile wp-md live-tile" data-metro-tilt data-live-tile="games" data-live-anim="flip" onclick="handleGamesLiveTileClick()">
+                        <!-- 2) OYUNLAR — Orta 2x2 Canlı Kutucuk (3D Flip + Xbox Games Hub) -->
+                        <a href="games.html" class="metro-tile tile-accent-deep wp-tile wp-md live-tile" data-metro-tilt data-live-tile="games" data-live-anim="flip">
                             <span class="live-tile-inner">
                                 <span class="live-face live-face-front">
                                     <span class="tile-big-num" id="tile-count-games">51</span>
@@ -85,10 +101,10 @@
                                 <span class="live-face live-face-back" id="lt-back-games">
                                     <span class="lt-back-kicker" data-i18n="ltRandomGame">oyun önerisi</span>
                                     <span class="lt-back-title">🎮 2048 Game</span>
-                                    <span class="lt-back-meta" data-i18n="ltClickPlay">tıkla &amp; oyna ▶</span>
+                                    <span class="lt-back-meta" data-i18n="ltClickPlay">games.html ▶</span>
                                 </span>
                             </span>
-                        </button>
+                        </a>
 
                         <!-- 3) PROJELER — Orta 2x2 Canlı Kutucuk (3D Flip) -->
                         <button type="button" class="metro-tile tile-accent wp-tile wp-md live-tile" data-metro-tilt data-live-tile="projects" data-live-anim="flip" onclick="navigateTo('projects')">
@@ -317,8 +333,22 @@
                         </div>
                     </article>
 
-                    <!-- GITHUB CANLI KUTUCUĞU -->
+                    <!-- GÜNÜN ÖZETİ & GITHUB CANLI KUTUCUĞU -->
                     <div class="live-tiles-grid">
+                        <article class="metro-tile tile-news-brief" id="news-brief-tile" data-metro-tilt>
+                            <div class="tile-head" style="margin-bottom:7px;padding-bottom:7px;">
+                                <div class="tile-head-title">
+                                    <span aria-hidden="true">📰</span>
+                                    <span id="home-news-card-title">Günün Özeti</span>
+                                    <span id="home-news-badge" class="source-badge">Brifing</span>
+                                </div>
+                                <a href="news.html" class="metro-flat-btn xs" id="home-news-all-link" title="Günlük Haberler &amp; Brifing Merkezi">Tümü →</a>
+                            </div>
+                            <div class="gh-repo-list home-news-list" id="home-news-slot">
+                                <div class="mono-sm" style="opacity:0.75;">Brifing yükleniyor...</div>
+                            </div>
+                        </article>
+
                         <article class="metro-tile tile-gh" data-metro-tilt>
                             <div class="tile-head">
                                 <div class="tile-head-title">
@@ -378,8 +408,36 @@
         </section>
     </div>
 
-    <script src="data.js?v=7"></script>
-    <script src="ui-shell.js?v=1"></script>
-    <script src="app.js?v=9"></script>
+    <!-- HİBRİT AI YANIT & GEÇMİŞ ÇEKMECESİ / MODALI -->
+    <div id="ai-drawer-backdrop" class="ai-drawer-backdrop hidden" onclick="if(event.target===this)closeAiDrawer()" aria-hidden="true">
+        <aside class="ai-drawer-box" role="dialog" aria-modal="true" aria-labelledby="ai-drawer-title">
+            <div class="row-between ai-drawer-head">
+                <div class="row-center min-w-0" style="gap:8px;">
+                    <span class="ai-home-dot" aria-hidden="true">✦</span>
+                    <div class="min-w-0">
+                        <h3 id="ai-drawer-title" class="metro-display truncate" style="font-size:1.28rem;">Hibrit AI Kutucuğu</h3>
+                        <div class="mono-sm" style="opacity:0.72;">Yerel kurallar · Eşleşme yoksa Duck.ai</div>
+                    </div>
+                </div>
+                <div class="row-center" style="gap:6px;">
+                    <button type="button" class="metro-flat-btn xs" onclick="clearAiHistory()" title="Geçmişi temizle">Temizle</button>
+                    <button type="button" class="win-circle-btn sm" onclick="closeAiDrawer()" aria-label="Kapat">✕</button>
+                </div>
+            </div>
+            <div id="ai-drawer-body" class="ai-drawer-body"></div>
+            <div class="ai-drawer-foot">
+                <div class="ai-chips-row" id="ai-drawer-chips" style="margin-bottom:7px;"></div>
+                <form class="ai-home-form" onsubmit="handleAiSubmit(event, 'drawer')">
+                    <input type="text" id="ai-drawer-input" class="metro-input ai-home-input" placeholder="Yeni bir soru sor..." autocomplete="off">
+                    <button type="submit" class="metro-btn-primary ai-home-submit">Sor →</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+
+    <script src="data.js?v=8"></script>
+    <script src="ui-shell.js?v=3"></script>
+    <script src="news.js?v=1"></script>
+    <script src="app.js?v=11"></script>
 </body>
 </html>

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 2,
+  "mode": "manual",
+  "updatedAt": "2026-12-22T09:00:00+03:00",
+  "lastManualEditAt": "2026-12-22T09:00:00+03:00",
+  "lastServerSyncAt": null,
+  "archiveIndex": [],
+  "categories": [
+    "Savunma Sanayii",
+    "Elektrikli Araçlar & Otomotiv",
+    "Yapay Zekâ",
+    "PC Donanım & Teknoloji",
+    "Dünya Gündemi"
+  ],
+  "ingestion": {
+    "enabled": false,
+    "apiBaseUrl": "",
+    "statusEndpoint": "",
+    "preferServerOverStatic": false,
+    "requestTimeoutMs": 4000,
+    "fallbackToStatic": true
+  },
+  "items": [
+    {
+      "id": "brief-template-v2",
+      "date": "2026-12-22",
+      "title": "Örnek Brifing Şablonu",
+      "readTime": "3 dk okuma",
+      "status": "draft",
+      "source": "manual",
+      "locked": true,
+      "pinned": false,
+      "generatedAt": null,
+      "updatedAt": "2026-12-22T09:00:00+03:00",
+      "audioUrl": "",
+      "tags": [
+        "Şablon",
+        "Günlük Brifing"
+      ],
+      "highlights": [
+        {
+          "category": "Savunma Sanayii",
+          "title": "Savunma Sanayii Örnek Başlık Alanı",
+          "summary": "Bu kayıt yalnızca şema doğrulaması için oluşturulmuş taslak şablondur; yayınlanana kadar ziyaretçilere gösterilmez.",
+          "url": ""
+        },
+        {
+          "category": "Yapay Zekâ",
+          "title": "Yapay Zekâ Örnek Başlık Alanı",
+          "summary": "Admin Paneli (Alt+A) → Haberler sekmesinden yeni günlük brifing ekleyebilir veya ham metni otomatik ayrıştırabilirsiniz.",
+          "url": ""
+        }
+      ],
+      "deepDive": "### Derinlemesine Analiz Şablonu\n\nBu içerik `schemaVersion: 2` yapısını doğrulamak amacıyla `status: \"draft\"` ve `locked: true` olarak tanımlanmıştır.\n\nGerçek bir günlük brifing yayınlamak için Admin Paneli → Haberler sekmesinden bu şablonu düzenleyebilir ya da yeni bir kayıt oluşturup durumunu `published` olarak işaretleyebilirsiniz."
+    }
+  ]
+}

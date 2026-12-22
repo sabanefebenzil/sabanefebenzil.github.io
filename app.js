@@ -60,7 +60,11 @@ const state = {
     },
     adminUnlocked: false, adminTab: "social", adminEditSocialId: null,
     adminEditBlogId: null, adminEditProjectId: null, adminEditAppId: null,
-    adminEditGameId: null, uploadedBlogImage: "", confirmResetStep: false, ghBusy: false
+    adminEditGameId: null, adminEditAiRuleId: null, adminAiTestQuery: "",
+    newsDoc: null, adminEditNewsId: null, adminNewsDraftForm: null,
+    adminNewsRawOpen: false, adminNewsServerOpen: false, newsServerStatus: "",
+    aiHistory: [], aiDrawerOpen: false,
+    uploadedBlogImage: "", confirmResetStep: false, ghBusy: false
 };
 
 const GAME_CAT_EN = {
@@ -163,6 +167,10 @@ function loadConfigFromStorage() {
     SITE_CONFIG.evPresets = SITE_CONFIG.evPresets || clone(DEFAULT_SITE_CONFIG.evPresets);
     SITE_CONFIG.evCompare = Object.assign(clone(DEFAULT_SITE_CONFIG.evCompare || {}), SITE_CONFIG.evCompare || {});
     SITE_CONFIG.games = Array.isArray(SITE_CONFIG.games) ? SITE_CONFIG.games : clone(DEFAULT_SITE_CONFIG.games || []);
+    const defAi = clone(DEFAULT_SITE_CONFIG.aiAssistant || {});
+    SITE_CONFIG.aiAssistant = Object.assign(defAi, SITE_CONFIG.aiAssistant || {});
+    SITE_CONFIG.aiAssistant.quickChips = Array.isArray(SITE_CONFIG.aiAssistant.quickChips) ? SITE_CONFIG.aiAssistant.quickChips : clone(DEFAULT_SITE_CONFIG.aiAssistant?.quickChips || []);
+    SITE_CONFIG.aiAssistant.rules = Array.isArray(SITE_CONFIG.aiAssistant.rules) ? SITE_CONFIG.aiAssistant.rules : clone(DEFAULT_SITE_CONFIG.aiAssistant?.rules || []);
 }
 
 function saveConfigToStorage() {
@@ -373,7 +381,10 @@ function handleShellLangChange(lang) {
     updateLiveClock();
     loadNptechVideosTile();
     loadGitHubTile();
+    renderHomeNewsBriefTile();
     updateHomeSysInfoTile();
+    renderAiHomeWidget();
+    if (state.aiDrawerOpen) renderAiDrawer();
     liveTilesEngine.refreshAllContent();
 
     if (state.view !== "home") renderSubpage();
@@ -874,10 +885,71 @@ async function loadGitHubTile() {
         </a>`).join("");
 }
 
+function renderHomeNewsBriefTile() {
+    const slot = $("home-news-slot");
+    if (!slot) return;
+    const en = isEn();
+    if ($("home-news-card-title")) $("home-news-card-title").textContent = en ? "Daily Briefing" : "Günün Özeti";
+    if ($("home-news-all-link")) $("home-news-all-link").textContent = en ? "All →" : "Tümü →";
+
+    const doc = state.newsDoc || window.NewsProvider?.cachedDoc;
+    const published = window.NewsProvider ? window.NewsProvider.getPublishedItems(doc) : [];
+    const badge = $("home-news-badge");
+
+    if (!published.length) {
+        if (badge) {
+            badge.textContent = en ? "Standby" : "Hazır";
+            badge.classList.remove("live");
+        }
+        slot.innerHTML = `
+            <a href="news.html" class="home-news-item">
+                <div class="home-news-headline truncate">${escapeHtml(en ? "No published briefing yet" : "Henüz yayınlanmış brifing yok")}</div>
+                <div class="mono-sm truncate" style="opacity:0.78;">${escapeHtml(en ? "Open Daily Briefing Center →" : "Günlük Brifing Merkezi'ni aç →")}</div>
+            </a>`;
+        return;
+    }
+
+    const latest = published[0];
+    if (badge) {
+        badge.textContent = latest.date;
+        badge.classList.add("live");
+    }
+
+    const catMap = window.NEWS_CAT_EN || {};
+    const catLabel = c => (en ? (catMap[c] || c) : c);
+    const topHighlights = (latest.highlights || []).slice(0, 3);
+
+    if (!topHighlights.length) {
+        slot.innerHTML = `
+            <a href="news.html?id=${encodeURIComponent(latest.id)}" class="home-news-item">
+                <div class="home-news-cat">${escapeHtml(latest.readTime || "")}</div>
+                <div class="home-news-headline truncate">${escapeHtml(latest.title)}</div>
+            </a>`;
+        return;
+    }
+
+    slot.innerHTML = topHighlights.map(h => `
+        <a href="news.html?id=${encodeURIComponent(latest.id)}" class="home-news-item" title="${escapeHtml(h.title)}">
+            <div class="home-news-cat truncate">${escapeHtml(catLabel(h.category))}</div>
+            <div class="home-news-headline truncate">${escapeHtml(h.title)}</div>
+        </a>`).join("");
+}
+
+async function loadHomeNewsBriefTile() {
+    if (!window.NewsProvider) return;
+    try {
+        state.newsDoc = await window.NewsProvider.load();
+    } catch {
+        state.newsDoc = window.NewsProvider.createEmptyDoc();
+    }
+    renderHomeNewsBriefTile();
+}
+
 function refreshAllLiveTiles() {
     fetchKayseriWeather(false);
     loadGitHubTile();
     loadNptechVideosTile();
+    loadHomeNewsBriefTile();
     fetchVisitorIpInfo(false);
     measureVisitorLatency(false);
     liveTilesEngine.refreshAllContent();
@@ -1110,6 +1182,10 @@ const VALID_SUBPAGES = new Set(["projects", "games", "about", "setup", "hadis", 
 function navigateTo(view, updateHash = true, navOpts = null) {
     if (view === "blog") {
         window.location.href = "blog.html";
+        return;
+    }
+    if (view === "news") {
+        window.location.href = "news.html";
         return;
     }
     if (navOpts?.toolkitCat) state.toolkitCat = navOpts.toolkitCat;
@@ -2015,9 +2091,11 @@ function renderAdminModal() {
         { id: "androidev", label: "Android & EV" },
         { id: "social",   label: `Sosyal & Steam (${SITE_CONFIG.socialTiles.length})` },
         { id: "blog",     label: `Blog (${SITE_CONFIG.blogPosts.length})` },
+        { id: "news",     label: `Haberler (${(state.newsDoc?.items || window.NewsProvider?.cachedDoc?.items || []).length})` },
         { id: "projects", label: `Projeler (${SITE_CONFIG.projects.length})` },
         { id: "games",    label: `Oyunlar (${(SITE_CONFIG.games || []).length})` },
         { id: "toolkit",  label: `Format & ISO (${SITE_CONFIG.toolkit.apps.length})` },
+        { id: "ai",       label: `AI Yanıtları (${(SITE_CONFIG.aiAssistant?.rules || []).length})` },
         { id: "export",   label: "Ayarlar" }
     ];
 
@@ -2210,6 +2288,10 @@ function renderAdminModal() {
                         <button type="button" class="metro-btn-danger" onclick="adminDeleteToolkitApp('${escapeHtml(a.id)}')">Sil</button>
                     </div>
                 </div>`).join("")}</div>`;
+    } else if (state.adminTab === "ai") {
+        tabHtml = renderAdminAiTab();
+    } else if (state.adminTab === "news") {
+        tabHtml = renderAdminNewsTab();
     } else {
         tabHtml = `
             <form onsubmit="adminSaveGeneralSettings(event)" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.14);">
@@ -2293,6 +2375,8 @@ function syncAllViewsAfterEdit(msg) {
     renderYtmTile();
     loadGitHubTile();
     loadNptechVideosTile();
+    renderAiHomeWidget();
+    if (state.aiDrawerOpen) renderAiDrawer();
     liveTilesEngine.refreshAllContent();
     if (state.view !== "home") renderSubpage();
     renderAdminModal();
@@ -2906,6 +2990,12 @@ function openAdminBlogShortcut() {
     try { history.replaceState(null, "", location.pathname + location.search); } catch {}
 }
 
+function openAdminNewsShortcut() {
+    state.adminTab = "news";
+    openAdminModal();
+    try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+}
+
 function downloadConfigJson() {
     delete SITE_CONFIG.xFeed;
     downloadFile(JSON.stringify(SITE_CONFIG, null, 2), "config.json", "application/json");
@@ -2946,6 +3036,7 @@ const horizontalMetro = {
 
         const whoamiBox = leftSec.querySelector("#whoami-bio-box");
         const whoamiHead = whoamiBox?.previousElementSibling;
+        const aiHomeBox = leftSec.querySelector("#ai-home-box");
         const jumpGrid = leftSec.querySelector(".jump-grid");
         const jumpHead = jumpGrid?.previousElementSibling;
         const sysinfoTile = leftSec.querySelector(".sysinfo-wide-tile");
@@ -2961,7 +3052,7 @@ const horizontalMetro = {
         const nptechTile = rightSec.querySelector("#nptech-live-tile");
 
         const g1 = mkGroup("whoami", "Hakkımda");
-        [whoamiHead, whoamiBox, metaLine].forEach(el => el && g1.appendChild(el));
+        [whoamiHead, whoamiBox, aiHomeBox, metaLine].forEach(el => el && g1.appendChild(el));
 
         const g2 = mkGroup("jump", "Hızlı Erişim ve Sistem");
         [jumpHead, jumpGrid, sysinfoTile].forEach(el => el && g2.appendChild(el));
@@ -2993,6 +3084,7 @@ const horizontalMetro = {
             state.view === "home" &&
             window.innerWidth > 980 &&
             !state.charmsOpen &&
+            !state.aiDrawerOpen &&
             $("metro-modal-backdrop")?.classList.contains("hidden") &&
             this.grid.scrollWidth > this.grid.clientWidth + 4
         );
@@ -3036,7 +3128,7 @@ const horizontalMetro = {
 
         window.addEventListener("wheel", e => {
             if (!this.canScrollHorizontally()) return;
-            if (e.target.closest?.(".charms-pane, .metro-modal-box, textarea, select")) return;
+            if (e.target.closest?.(".charms-pane, .metro-modal-box, .ai-drawer-box, textarea, select")) return;
 
             const factor = e.deltaMode === 1 ? 32 : (e.deltaMode === 2 ? window.innerWidth * 0.8 : 1);
             const rawDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -3069,14 +3161,1131 @@ const horizontalMetro = {
 };
 
 /* =====================================================================
+   11b. FAZ 9B: HİBRİT AI KUTUCUĞU (EŞLEŞTİRME, DUCK.AI & ADMIN)
+   ===================================================================== */
+function getAiConfig() {
+    const def = DEFAULT_SITE_CONFIG.aiAssistant || {};
+    const cur = SITE_CONFIG.aiAssistant || {};
+    return {
+        enabled: cur.enabled !== false,
+        title: cur.title || def.title || "Hibrit AI Kutucuğu",
+        placeholder: cur.placeholder || def.placeholder || "Bir soru sor...",
+        duckUrl: cur.duckUrl || def.duckUrl || "https://duck.ai",
+        minMatchScore: Math.max(1, Number(cur.minMatchScore ?? def.minMatchScore ?? 1) || 1),
+        quickChips: Array.isArray(cur.quickChips) ? cur.quickChips : (def.quickChips || []),
+        rules: Array.isArray(cur.rules) ? cur.rules : (def.rules || [])
+    };
+}
+
+function normalizeAiText(str) {
+    return String(str || "")
+        .toLocaleLowerCase("tr-TR")
+        .replace(/ı/g, "i")
+        .replace(/ş/g, "s")
+        .replace(/ğ/g, "g")
+        .replace(/ü/g, "u")
+        .replace(/ö/g, "o")
+        .replace(/ç/g, "c")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function matchAiRule(query, cfg = getAiConfig()) {
+    const qNorm = normalizeAiText(query);
+    if (!qNorm) return null;
+    const qTokens = new Set(qNorm.split(" ").filter(Boolean));
+    const minScore = Math.max(1, Number(cfg.minMatchScore) || 1);
+    let best = null;
+
+    for (const rule of (cfg.rules || [])) {
+        const kws = (Array.isArray(rule.keywords) ? rule.keywords : [])
+            .map(normalizeAiText)
+            .filter(Boolean);
+        if (!kws.length) continue;
+
+        const mode = rule.matchMode === "all" || rule.matchMode === "exact" ? rule.matchMode : "any";
+        let matched = false;
+        let score = 0;
+        let isExact = 0;
+
+        if (mode === "exact") {
+            if (kws.some(kw => qNorm === kw)) {
+                matched = true;
+                isExact = 1;
+                score = 100;
+            }
+        } else {
+            let hits = 0;
+            for (const kw of kws) {
+                const hit = kw.includes(" ")
+                    ? qNorm.includes(kw)
+                    : (qTokens.has(kw) || (kw.length >= 3 && qNorm.includes(kw)));
+                if (hit) hits++;
+            }
+            if (mode === "all") {
+                matched = hits === kws.length && hits >= minScore;
+                score = hits * 2;
+            } else {
+                matched = hits >= minScore;
+                score = hits;
+            }
+        }
+
+        if (!matched) continue;
+        const priority = Number(rule.priority) || 0;
+        if (
+            !best ||
+            isExact > best.isExact ||
+            (isExact === best.isExact && priority > best.priority) ||
+            (isExact === best.isExact && priority === best.priority && score > best.score)
+        ) {
+            best = { rule, score, priority, isExact, mode };
+        }
+    }
+    return best;
+}
+
+function resolveAiPlaceholders(template) {
+    const now = new Date();
+    let timeStr = "";
+    try {
+        const tPart = istanbulTimeFmt.format(now);
+        const dPart = (isEn() ? istanbulDateFmtEn : istanbulDateFmtTr).format(now);
+        timeStr = `${tPart} · ${dPart}`;
+    } catch {
+        timeStr = now.toLocaleTimeString("tr-TR");
+    }
+
+    const temp = Math.round(state.weatherTemp);
+    const feels = Math.round(state.weatherFeels);
+    const hum = Math.round(state.weatherHumidity);
+    const weatherStr = `${temp}°C, ${state.weatherDesc} (hissedilen ${feels}°C, nem %${hum})`;
+
+    const hadiths = getHadiths();
+    const h = hadiths[state.todayHadithIdx % hadiths.length];
+    const hadithStr = h ? `${h.title} — “${h.text}” (${h.source})` : "";
+
+    const post = (SITE_CONFIG.blogPosts || [])[0];
+    const latestPostStr = post ? `${post.title} (${post.day} ${post.month} ${post.year} · ${post.category})` : "Henüz blog yazısı yok.";
+
+    const pubBrief = window.NewsProvider ? window.NewsProvider.getPublishedItems(state.newsDoc)[0] : null;
+    const xFirst = (SITE_CONFIG.xPosts || [])[0];
+    const ytFirst = (SITE_CONFIG.nptechYoutube?.videos || [])[0];
+    const latestNewsStr = pubBrief
+        ? `${pubBrief.title} (${pubBrief.date})${pubBrief.highlights?.[0]?.title ? " — " + pubBrief.highlights[0].title : ""}`
+        : (xFirst?.text || ytFirst?.title || "Güncel duyuru bulunmuyor.");
+
+    const map = {
+        WEATHER: weatherStr,
+        HADITH: hadithStr,
+        LATEST_POST: latestPostStr,
+        LATEST_NEWS: latestNewsStr,
+        TIME: timeStr
+    };
+
+    return String(template || "").replace(/\{\{(WEATHER|HADITH|LATEST_POST|LATEST_NEWS|TIME)\}\}/g, (_, key) => map[key] ?? "");
+}
+
+function fallbackCopyTextarea(text) {
+    try {
+        const ta = document.createElement("textarea");
+        ta.value = String(text || "");
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-9999px;top:-9999px;opacity:0;";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+    } catch {
+        return false;
+    }
+}
+
+function copyAiTextSync(text) {
+    const val = String(text || "");
+    if (!val) return false;
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(val).catch(() => fallbackCopyTextarea(val));
+        return true;
+    }
+    return fallbackCopyTextarea(val);
+}
+
+function renderAiHomeWidget() {
+    const box = $("ai-home-box");
+    if (!box) return;
+    const cfg = getAiConfig();
+    box.classList.toggle("hidden", !cfg.enabled);
+    if (!cfg.enabled) return;
+
+    if ($("ai-home-title")) $("ai-home-title").textContent = cfg.title;
+    if ($("ai-home-input")) $("ai-home-input").placeholder = cfg.placeholder;
+    if ($("ai-history-btn")) {
+        const count = state.aiHistory.length;
+        $("ai-history-btn").textContent = count ? `Geçmiş (${count})` : "Geçmiş";
+    }
+
+    const chipsHtml = (cfg.quickChips || []).slice(0, 4).map((ch, idx) =>
+        `<button type="button" class="ai-chip-btn" onclick="askAiChip(${idx})">${escapeHtml(ch)}</button>`
+    ).join("");
+    if ($("ai-home-chips")) $("ai-home-chips").innerHTML = chipsHtml;
+    if ($("ai-drawer-chips")) $("ai-drawer-chips").innerHTML = chipsHtml;
+}
+
+function openAiDrawer() {
+    state.aiDrawerOpen = true;
+    const bd = $("ai-drawer-backdrop");
+    if (bd) {
+        bd.classList.remove("hidden");
+        bd.setAttribute("aria-hidden", "false");
+    }
+    renderAiDrawer();
+    setTimeout(() => $("ai-drawer-input")?.focus(), 40);
+}
+
+function closeAiDrawer() {
+    state.aiDrawerOpen = false;
+    const bd = $("ai-drawer-backdrop");
+    if (bd) {
+        bd.classList.add("hidden");
+        bd.setAttribute("aria-hidden", "true");
+    }
+}
+
+function clearAiHistory() {
+    state.aiHistory = [];
+    renderAiHomeWidget();
+    renderAiDrawer();
+    showToast("AI konuşma geçmişi temizlendi.");
+}
+
+function renderAiDrawer() {
+    const cfg = getAiConfig();
+    if ($("ai-drawer-title")) $("ai-drawer-title").textContent = cfg.title;
+    if ($("ai-drawer-input")) $("ai-drawer-input").placeholder = cfg.placeholder;
+    const body = $("ai-drawer-body");
+    if (!body) return;
+
+    if (!state.aiHistory.length) {
+        body.innerHTML = `
+            <div class="ai-msg-bot">
+                <div class="metro-micro" style="color:var(--accent-light);margin-bottom:5px;">Hazır · Sunucusuz Hibrit Motor</div>
+                <p style="color:var(--text-secondary);">Site içi konular (hava durumu, 40 hadis, setup, 51 oyun, blog, araçlar) yerel kurallarla anında yanıtlanır. Eşleşme bulunmayan sorular panoya kopyalanır ve doğrudan Duck.ai'da açılır.</p>
+            </div>`;
+        return;
+    }
+
+    body.innerHTML = state.aiHistory.map((item, idx) => {
+        const answerHtml = escapeHtml(item.answer).replace(/\n/g, "<br>");
+        let actionBtn = "";
+        if (item.matched && item.actionLabel && item.actionUrl) {
+            const url = item.actionUrl.trim();
+            if (url.startsWith("#")) {
+                actionBtn = `<button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="handleAiAction('${escapeHtml(url).replace(/'/g, "\\'")}')">${escapeHtml(item.actionLabel)}</button>`;
+            } else {
+                const ext = /^https?:\/\//i.test(url);
+                actionBtn = `<a href="${escapeHtml(url)}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;display:inline-flex;align-items:center;" onclick="closeAiDrawer()">${escapeHtml(item.actionLabel)}</a>`;
+            }
+        }
+
+        const buttonsHtml = item.matched
+            ? `${actionBtn}
+               <button type="button" class="metro-flat-btn xs" onclick="openAiInDuck(${idx})">Duck.ai'a Aktar ↗</button>
+               <button type="button" class="metro-flat-btn xs" onclick="copyAiQuestion(${idx})">Tekrar Kopyala</button>`
+            : `<button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="openAiInDuck(${idx})">Duck.ai'da Aç ↗</button>
+               <button type="button" class="metro-flat-btn xs" onclick="copyAiQuestion(${idx})">Tekrar Kopyala</button>`;
+
+        return `
+            <div class="ai-turn">
+                <div class="ai-msg-user">${escapeHtml(item.question)}</div>
+                <div class="ai-msg-bot ${item.matched ? "" : "is-fallback"}">
+                    <div class="row-between" style="margin-bottom:5px;">
+                        <span class="metro-micro" style="color:${item.matched ? "var(--accent-light)" : "#fbbf24"};">
+                            ${item.matched ? escapeHtml(item.ruleTitle) : "Yerel Eşleşme Yok · Duck.ai"}
+                        </span>
+                        <span class="mono-sm" style="opacity:0.62;">${escapeHtml(item.time)}</span>
+                    </div>
+                    <div style="color:var(--text-secondary);">${answerHtml}</div>
+                    <div class="ai-msg-actions">${buttonsHtml}</div>
+                </div>
+            </div>`;
+    }).join("");
+
+    body.scrollTop = body.scrollHeight;
+}
+
+function handleAiAction(url) {
+    const target = String(url || "").replace(/^#/, "").trim().toLowerCase();
+    closeAiDrawer();
+    if (target === "blog") {
+        window.location.href = "blog.html";
+    } else if (target === "news") {
+        window.location.href = "news.html";
+    } else if (target === "home" || VALID_SUBPAGES.has(target)) {
+        navigateTo(target);
+    }
+}
+
+function openAiInDuck(idx) {
+    const item = state.aiHistory[idx];
+    const cfg = getAiConfig();
+    if (item?.question) copyAiTextSync(item.question);
+    const win = window.open(cfg.duckUrl, "_blank", "noopener,noreferrer");
+    showToast(win
+        ? "Soru panoya kopyalandı, Duck.ai yeni sekmede açıldı (Ctrl+V ile yapıştır)."
+        : "Soru panoya kopyalandı. Tarayıcı popup'ı engellediyse Duck.ai'da Aç'a tekrar tıklayın.");
+}
+
+function copyAiQuestion(idx) {
+    const item = state.aiHistory[idx];
+    if (!item?.question) return;
+    copyAiTextSync(item.question);
+    showToast("Soru tekrar panoya kopyalandı.");
+}
+
+function askAiQuestion(rawQ) {
+    const question = String(rawQ || "").trim();
+    if (!question) return;
+
+    const cfg = getAiConfig();
+    const match = matchAiRule(question, cfg);
+    const nowStr = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+
+    if (match) {
+        const answer = resolveAiPlaceholders(match.rule.answer);
+        state.aiHistory.push({
+            question,
+            matched: true,
+            ruleTitle: match.rule.title || "Yerel Yanıt",
+            answer,
+            actionLabel: match.rule.actionLabel || "",
+            actionUrl: match.rule.actionUrl || "",
+            time: nowStr
+        });
+    } else {
+        copyAiTextSync(question);
+        const win = window.open(cfg.duckUrl, "_blank", "noopener,noreferrer");
+        state.aiHistory.push({
+            question,
+            matched: false,
+            ruleTitle: "",
+            answer: win
+                ? "Bu soru için yerel bir kural bulunamadı. Sorun panoya kopyalandı ve Duck.ai yeni sekmede açıldı — oraya yapıştırıp (Ctrl+V) devam edebilirsin."
+                : "Bu soru için yerel bir kural bulunamadı. Sorun panoya kopyalandı; tarayıcı yeni sekmeyi engellediyse aşağıdaki 'Duck.ai'da Aç' düğmesine tıkla.",
+            actionLabel: "",
+            actionUrl: "",
+            time: nowStr
+        });
+        showToast(win ? "Soru kopyalandı ve Duck.ai açıldı." : "Soru panoya kopyalandı (Duck.ai'da Aç düğmesini kullanın).");
+    }
+
+    if (state.aiHistory.length > 24) state.aiHistory.shift();
+    renderAiHomeWidget();
+    openAiDrawer();
+}
+
+function handleAiSubmit(e, source) {
+    e.preventDefault();
+    const inp = $(source === "drawer" ? "ai-drawer-input" : "ai-home-input");
+    const q = (inp?.value || "").trim();
+    if (!q) return;
+    if (inp) inp.value = "";
+    askAiQuestion(q);
+}
+
+function askAiChip(idx) {
+    const cfg = getAiConfig();
+    const q = cfg.quickChips[idx];
+    if (q) askAiQuestion(q);
+}
+
+function buildAiTestHtml(query) {
+    const q = String(query || "").trim();
+    if (!q) return `<span class="mono-sm" style="opacity:0.68;">Test etmek için yukarıya örnek bir soru yazın.</span>`;
+    const cfg = getAiConfig();
+    const qNorm = normalizeAiText(q);
+    const match = matchAiRule(q, cfg);
+    if (!match) {
+        return `<div class="mono-sm" style="color:#fbbf24;">Eşleşme yok → Panoya kopyalanır ve ${escapeHtml(cfg.duckUrl)} açılır.</div>
+                <div class="mono-sm" style="opacity:0.65;margin-top:3px;">Normalize: ${escapeHtml(qNorm || "(boş)")}</div>`;
+    }
+    const preview = escapeHtml(resolveAiPlaceholders(match.rule.answer)).replace(/\n/g, "<br>");
+    return `<div class="mono-sm" style="color:#6ee7b7;">✓ Eşleşti: <strong>${escapeHtml(match.rule.title)}</strong> · Öncelik: ${match.priority} · Skor: ${match.score} · Mod: ${escapeHtml(match.mode)}</div>
+            <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:5px;line-height:1.45;">${preview}</div>`;
+}
+
+function adminRunAiTest(query) {
+    state.adminAiTestQuery = String(query || "");
+    const out = $("adm-ai-test-result");
+    if (out) out.innerHTML = buildAiTestHtml(state.adminAiTestQuery);
+}
+
+function renderAdminAiTab() {
+    const cfg = getAiConfig();
+    const rules = cfg.rules || [];
+    const edit = rules.find(r => r.id === state.adminEditAiRuleId);
+    const sortedRules = [...rules].sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0));
+
+    return `
+        <div class="row-between flex-wrap" style="margin-bottom:10px;">
+            <div class="metro-micro">Hibrit AI Kutucuğu — Yerel Kurallar &amp; Duck.ai Ayarları</div>
+            <button type="button" class="metro-flat-btn xs gh-lock-btn" ${ghLockAttr()} onclick="ghManualPublish()">☁ data.js'i GitHub'a Yayınla</button>
+        </div>
+
+        <form onsubmit="adminSaveAiSettings(event)" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.14);">
+            <label class="row-center" style="font-size:0.8rem;cursor:pointer;">
+                <input type="checkbox" id="aai-enabled" ${cfg.enabled ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent);">
+                <span>Ana sayfada Hibrit AI Kutucuğunu etkinleştir</span>
+            </label>
+            <div class="two-col-grid" style="gap:8px;">
+                <input id="aai-title" class="metro-input" required placeholder="Başlık" value="${escapeHtml(cfg.title)}">
+                <input id="aai-duck" class="metro-input" required placeholder="https://duck.ai" value="${escapeHtml(cfg.duckUrl)}">
+            </div>
+            <div style="display:grid;grid-template-columns:2fr 110px;gap:8px;">
+                <input id="aai-placeholder" class="metro-input" placeholder="Giriş placeholder metni" value="${escapeHtml(cfg.placeholder)}">
+                <input type="number" min="1" max="10" id="aai-minscore" class="metro-input" title="Minimum eşleşme skoru" value="${escapeHtml(String(cfg.minMatchScore))}">
+            </div>
+            <input id="aai-chips" class="metro-input" placeholder="Hızlı çipler (| veya satırla ayır: Kayseri'de hava nasıl? | Setup?)" value="${escapeHtml((cfg.quickChips || []).join(" | "))}">
+            <div><button type="submit" class="metro-btn-primary">Genel AI Ayarlarını Kaydet</button></div>
+        </form>
+
+        <div class="ai-test-box">
+            <div class="metro-micro" style="color:var(--accent-light);margin-bottom:6px;">Canlı Kuralı Test Et</div>
+            <input id="adm-ai-test-input" class="metro-input" placeholder="Örnek soru yazın (ör. Kayseri'de bugün hava nasıl?)..." value="${escapeHtml(state.adminAiTestQuery || "")}" oninput="adminRunAiTest(this.value)">
+            <div id="adm-ai-test-result" style="margin-top:8px;">${buildAiTestHtml(state.adminAiTestQuery || "")}</div>
+        </div>
+
+        <form onsubmit="adminSaveAiRule(event)" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.14);">
+            <div class="metro-micro">${edit ? "AI Kuralını Düzenle" : "Yeni AI Kuralı Ekle"}</div>
+            <div style="display:grid;grid-template-columns:2fr 1fr 90px;gap:8px;">
+                <input id="air-title" class="metro-input" required placeholder="Kural Başlığı" value="${escapeHtml(edit?.title || "")}">
+                <select id="air-mode" class="metro-select">
+                    <option value="any" ${(edit?.matchMode || "any") === "any" ? "selected" : ""}>Mod: any (herhangi)</option>
+                    <option value="all" ${edit?.matchMode === "all" ? "selected" : ""}>Mod: all (tümü)</option>
+                    <option value="exact" ${edit?.matchMode === "exact" ? "selected" : ""}>Mod: exact (tam)</option>
+                </select>
+                <input type="number" id="air-priority" class="metro-input" placeholder="Öncelik" title="Öncelik (yüksek olan kazanır)" value="${escapeHtml(String(edit?.priority ?? 80))}">
+            </div>
+            <input id="air-keywords" class="metro-input" required placeholder="Anahtar kelimeler (virgülle ayır: hava, sicaklik, kayseri)" value="${escapeHtml((edit?.keywords || []).join(", "))}">
+            <textarea id="air-answer" rows="4" class="metro-textarea" required placeholder="Yanıt metni (Yer tutucular: {{WEATHER}}, {{HADITH}}, {{LATEST_POST}}, {{LATEST_NEWS}}, {{TIME}})">${escapeHtml(edit?.answer || "")}</textarea>
+            <div class="two-col-grid" style="gap:8px;">
+                <input id="air-action-label" class="metro-input" placeholder="Aksiyon Buton Metni (opsiyonel, ör. Setup →)" value="${escapeHtml(edit?.actionLabel || "")}">
+                <input id="air-action-url" class="metro-input" placeholder="Aksiyon URL (opsiyonel, ör. #setup veya blog.html)" value="${escapeHtml(edit?.actionUrl || "")}">
+            </div>
+            <div class="row-center">
+                <button type="submit" class="metro-btn-primary">${edit ? "Kuralı Güncelle" : "Kural Ekle"}</button>
+                ${edit ? `<button type="button" class="metro-flat-btn" onclick="state.adminEditAiRuleId=null;renderAdminModal()">İptal</button>` : ""}
+            </div>
+        </form>
+
+        <div style="max-height:290px;overflow-y:auto;">
+            ${sortedRules.map(r => `
+                <div class="admin-list-item">
+                    <div class="min-w-0" style="flex:1;">
+                        <div style="font-size:0.82rem;font-weight:600;">
+                            ${escapeHtml(r.title)}
+                            <span class="corner-badge" style="margin-left:4px;">P:${escapeHtml(String(r.priority ?? 0))}</span>
+                            <span class="source-badge" style="margin-left:3px;">${escapeHtml(r.matchMode || "any")}</span>
+                        </div>
+                        <div class="truncate mono-sm" style="opacity:0.7;max-width:440px;margin-top:2px;">${escapeHtml((r.keywords || []).join(", "))}</div>
+                    </div>
+                    <div class="row-center" style="gap:5px;">
+                        <button type="button" class="metro-flat-btn" onclick="adminShiftAiRulePriority('${escapeHtml(r.id)}',5)" title="Önceliği +5 artır">↑</button>
+                        <button type="button" class="metro-flat-btn" onclick="adminShiftAiRulePriority('${escapeHtml(r.id)}',-5)" title="Önceliği -5 azalt">↓</button>
+                        <button type="button" class="metro-flat-btn" onclick="state.adminEditAiRuleId='${escapeHtml(r.id)}';renderAdminModal()">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteAiRule('${escapeHtml(r.id)}')">Sil</button>
+                    </div>
+                </div>`).join("")}
+        </div>`;
+}
+
+function adminSaveAiSettings(e) {
+    e.preventDefault();
+    SITE_CONFIG.aiAssistant = getAiConfig();
+    SITE_CONFIG.aiAssistant.enabled = Boolean($("aai-enabled")?.checked);
+    SITE_CONFIG.aiAssistant.title = ($("aai-title")?.value || "").trim() || "Hibrit AI Kutucuğu";
+    SITE_CONFIG.aiAssistant.duckUrl = ($("aai-duck")?.value || "").trim() || "https://duck.ai";
+    SITE_CONFIG.aiAssistant.placeholder = ($("aai-placeholder")?.value || "").trim() || "Bir soru sor...";
+    SITE_CONFIG.aiAssistant.minMatchScore = Math.max(1, Number($("aai-minscore")?.value) || 1);
+    SITE_CONFIG.aiAssistant.quickChips = ($("aai-chips")?.value || "")
+        .split(/\||\n/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .slice(0, 6);
+    syncAllViewsAfterEdit("Hibrit AI ayarları kaydedildi.");
+}
+
+function adminSaveAiRule(e) {
+    e.preventDefault();
+    SITE_CONFIG.aiAssistant = getAiConfig();
+    const keywords = ($("air-keywords")?.value || "")
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+    if (!keywords.length) return showToast("En az bir anahtar kelime girin.");
+
+    const entry = {
+        id: state.adminEditAiRuleId || ("ai-" + Date.now()),
+        title: ($("air-title")?.value || "").trim(),
+        keywords,
+        matchMode: $("air-mode")?.value || "any",
+        priority: Number($("air-priority")?.value) || 0,
+        answer: ($("air-answer")?.value || "").trim(),
+        actionLabel: ($("air-action-label")?.value || "").trim(),
+        actionUrl: ($("air-action-url")?.value || "").trim()
+    };
+    const rules = SITE_CONFIG.aiAssistant.rules;
+    const idx = rules.findIndex(r => r.id === entry.id);
+    idx >= 0 ? (rules[idx] = entry) : rules.unshift(entry);
+    state.adminEditAiRuleId = null;
+    syncAllViewsAfterEdit("AI kuralı kaydedildi.");
+}
+
+function adminDeleteAiRule(id) {
+    SITE_CONFIG.aiAssistant = getAiConfig();
+    SITE_CONFIG.aiAssistant.rules = SITE_CONFIG.aiAssistant.rules.filter(r => r.id !== id);
+    if (state.adminEditAiRuleId === id) state.adminEditAiRuleId = null;
+    syncAllViewsAfterEdit("AI kuralı silindi.");
+}
+
+function adminShiftAiRulePriority(id, delta) {
+    SITE_CONFIG.aiAssistant = getAiConfig();
+    const rule = SITE_CONFIG.aiAssistant.rules.find(r => r.id === id);
+    if (!rule) return;
+    rule.priority = (Number(rule.priority) || 0) + delta;
+    syncAllViewsAfterEdit(`Kural önceliği güncellendi (${rule.priority}).`);
+}
+
+/* =====================================================================
+   11c. FAZ 9C: ADMİN HABERLER SEKMESİ & PASİF OTOMASYON / SUNUCU PANELİ
+   (Veriler data.js yerine yalnızca ayrı news.json üzerinde yönetilir)
+   ===================================================================== */
+function getTodayTrIso() {
+    try {
+        const p = Object.fromEntries(istanbulPartsFmt.formatToParts(new Date()).map(x => [x.type, x.value]));
+        if (p.year && p.month && p.day) return `${p.year}-${p.month}-${p.day}`;
+    } catch {}
+    return new Date().toISOString().slice(0, 10);
+}
+
+function ensureAdminNewsDoc() {
+    if (!state.newsDoc) {
+        if (window.NewsProvider?.cachedDoc) {
+            state.newsDoc = clone(window.NewsProvider.cachedDoc);
+        } else if (window.NewsProvider) {
+            state.newsDoc = window.NewsProvider.createEmptyDoc();
+            loadHomeNewsBriefTile().then(() => {
+                if (state.adminUnlocked && state.adminTab === "news") renderAdminModal();
+            });
+        } else {
+            state.newsDoc = { schemaVersion: 2, mode: "manual", categories: [], ingestion: {}, items: [] };
+        }
+    }
+    return state.newsDoc;
+}
+
+function createDefaultNewsForm(categories) {
+    const cats = (categories && categories.length) ? categories : (window.DEFAULT_NEWS_CATEGORIES || ["Savunma Sanayii"]);
+    const today = getTodayTrIso();
+    return {
+        id: "",
+        date: today,
+        title: "",
+        readTime: "3 dk okuma",
+        status: "draft",
+        source: "manual",
+        locked: true, // Varsayılan true (sunucu ezmesin)
+        pinned: false,
+        audioUrl: "",
+        tags: "",
+        highlights: [
+            { category: cats[0], title: "", summary: "", url: "" }
+        ],
+        deepDive: ""
+    };
+}
+
+function syncAdminNewsDraftFromDom() {
+    if (!$("an-title")) return;
+    const doc = ensureAdminNewsDoc();
+    const cats = doc.categories || window.DEFAULT_NEWS_CATEGORIES || ["Savunma Sanayii"];
+    const cur = state.adminNewsDraftForm || createDefaultNewsForm(cats);
+    cur.title = $("an-title")?.value ?? cur.title;
+    cur.date = $("an-date")?.value ?? cur.date;
+    cur.status = $("an-status")?.value ?? cur.status;
+    cur.readTime = $("an-readtime")?.value ?? cur.readTime;
+    cur.audioUrl = $("an-audio")?.value ?? cur.audioUrl;
+    cur.tags = $("an-tags")?.value ?? cur.tags;
+    cur.locked = Boolean($("an-locked")?.checked);
+    cur.pinned = Boolean($("an-pinned")?.checked);
+    cur.deepDive = $("an-deepdive")?.value ?? cur.deepDive;
+
+    const hlRows = $$("[data-an-hl-idx]");
+    if (hlRows.length) {
+        cur.highlights = Array.from(hlRows).map(row => {
+            const idx = row.getAttribute("data-an-hl-idx");
+            return {
+                category: $(`an-hl-cat-${idx}`)?.value || cats[0],
+                title: $(`an-hl-title-${idx}`)?.value || "",
+                summary: $(`an-hl-sum-${idx}`)?.value || "",
+                url: $(`an-hl-url-${idx}`)?.value || ""
+            };
+        });
+    }
+    state.adminNewsDraftForm = cur;
+}
+
+function adminStartEditNews(id) {
+    const doc = ensureAdminNewsDoc();
+    const item = (doc.items || []).find(it => it.id === id);
+    if (!item) return;
+    state.adminEditNewsId = item.id;
+    const cats = doc.categories || window.DEFAULT_NEWS_CATEGORIES || ["Savunma Sanayii"];
+    state.adminNewsDraftForm = {
+        id: item.id,
+        date: item.date || getTodayTrIso(),
+        title: item.title || "",
+        readTime: item.readTime || "3 dk okuma",
+        status: item.status || "draft",
+        source: item.source || "manual",
+        locked: typeof item.locked === "boolean" ? item.locked : true,
+        pinned: Boolean(item.pinned),
+        audioUrl: item.audioUrl || "",
+        tags: (item.tags || []).join(", "),
+        highlights: (item.highlights && item.highlights.length)
+            ? clone(item.highlights)
+            : [{ category: cats[0], title: "", summary: "", url: "" }],
+        deepDive: item.deepDive || ""
+    };
+    renderAdminModal();
+}
+
+function adminResetNewsForm() {
+    const doc = ensureAdminNewsDoc();
+    state.adminEditNewsId = null;
+    state.adminNewsDraftForm = createDefaultNewsForm(doc.categories);
+    renderAdminModal();
+}
+
+function adminAddNewsHighlightRow() {
+    syncAdminNewsDraftFromDom();
+    const doc = ensureAdminNewsDoc();
+    const cats = doc.categories || window.DEFAULT_NEWS_CATEGORIES || ["Savunma Sanayii"];
+    if (!state.adminNewsDraftForm) state.adminNewsDraftForm = createDefaultNewsForm(cats);
+    state.adminNewsDraftForm.highlights.push({ category: cats[0], title: "", summary: "", url: "" });
+    renderAdminModal();
+}
+
+function adminRemoveNewsHighlightRow(idx) {
+    syncAdminNewsDraftFromDom();
+    const list = state.adminNewsDraftForm?.highlights;
+    if (!Array.isArray(list)) return;
+    if (list.length <= 1) {
+        list[0] = { category: list[0]?.category || "Savunma Sanayii", title: "", summary: "", url: "" };
+    } else {
+        list.splice(idx, 1);
+    }
+    renderAdminModal();
+}
+
+function adminToggleNewsSubpanel(which) {
+    syncAdminNewsDraftFromDom();
+    if (which === "raw") state.adminNewsRawOpen = !state.adminNewsRawOpen;
+    if (which === "server") state.adminNewsServerOpen = !state.adminNewsServerOpen;
+    renderAdminModal();
+}
+
+function adminParseRawBriefingToForm() {
+    syncAdminNewsDraftFromDom();
+    const raw = ($("an-raw-paste")?.value || "").trim();
+    if (!raw) return showToast("Önce ayrıştırılacak ham brifing metnini yapıştırın.");
+    if (typeof window.parseRawBriefing !== "function") return showToast("Ayrıştırıcı modülü (news.js) bulunamadı.");
+
+    const doc = ensureAdminNewsDoc();
+    const cur = state.adminNewsDraftForm || createDefaultNewsForm(doc.categories);
+    const parsed = window.parseRawBriefing(raw, {
+        categories: doc.categories,
+        date: cur.date || getTodayTrIso(),
+        status: cur.status || "draft",
+        id: state.adminEditNewsId || undefined
+    });
+
+    state.adminNewsDraftForm = {
+        id: state.adminEditNewsId || parsed.id,
+        date: parsed.date,
+        title: parsed.title,
+        readTime: parsed.readTime,
+        status: cur.status || "draft",
+        source: "manual",
+        locked: true,
+        pinned: Boolean(cur.pinned),
+        audioUrl: cur.audioUrl || "",
+        tags: (parsed.tags || []).join(", "),
+        highlights: parsed.highlights.length
+            ? parsed.highlights
+            : [{ category: (doc.categories || [])[0] || "Savunma Sanayii", title: "", summary: "", url: "" }],
+        deepDive: parsed.deepDive || ""
+    };
+    state.adminNewsRawOpen = false;
+    renderAdminModal();
+    showToast(`Ayrıştırıldı: ${parsed.highlights.length} özet maddesi forma dolduruldu. Kontrol edip kaydedin.`);
+}
+
+function commitNewsDocLocally(nextDoc, toastMsg) {
+    const norm = window.normalizeNewsDoc ? window.normalizeNewsDoc(nextDoc) : nextDoc;
+    state.newsDoc = norm;
+    window.NewsProvider?.saveLocalOverride(norm);
+    renderHomeNewsBriefTile();
+    renderAdminModal();
+    if (toastMsg) showToast(toastMsg);
+}
+
+function adminSaveNewsItem(e) {
+    e.preventDefault();
+    syncAdminNewsDraftFromDom();
+    const doc = ensureAdminNewsDoc();
+    const f = state.adminNewsDraftForm;
+    if (!f || !f.title.trim()) return showToast("Brifing başlığı zorunludur.");
+
+    const existing = (doc.items || []).find(it => it.id === state.adminEditNewsId);
+    const nowIso = new Date().toISOString();
+    const cleanHighlights = (f.highlights || [])
+        .filter(h => String(h.title || "").trim() || String(h.summary || "").trim())
+        .map(h => ({
+            category: h.category,
+            title: String(h.title || "").trim(),
+            summary: String(h.summary || "").trim(),
+            url: String(h.url || "").trim()
+        }));
+
+    const itemId = state.adminEditNewsId || (f.id && !(doc.items || []).some(x => x.id === f.id)
+        ? f.id
+        : `brief-${f.date || getTodayTrIso()}-${String(Date.now()).slice(-4)}`);
+
+    const nextSource = existing?.source === "server" ? "mixed" : (existing?.source || "manual");
+    const normItem = window.normalizeNewsItem({
+        id: itemId,
+        date: f.date || getTodayTrIso(),
+        title: f.title.trim(),
+        readTime: f.readTime.trim(),
+        status: f.status,
+        source: nextSource,
+        locked: Boolean(f.locked),
+        pinned: Boolean(f.pinned),
+        generatedAt: existing?.generatedAt || null,
+        updatedAt: nowIso,
+        audioUrl: f.audioUrl.trim(),
+        tags: f.tags.split(",").map(s => s.trim()).filter(Boolean),
+        highlights: cleanHighlights,
+        deepDive: f.deepDive.trim()
+    }, doc.categories);
+
+    const nextItems = [...(doc.items || [])];
+    const idx = nextItems.findIndex(it => it.id === normItem.id);
+    if (idx >= 0) nextItems[idx] = normItem;
+    else nextItems.unshift(normItem);
+
+    state.adminEditNewsId = null;
+    state.adminNewsDraftForm = createDefaultNewsForm(doc.categories);
+
+    commitNewsDocLocally(Object.assign({}, doc, {
+        updatedAt: nowIso,
+        lastManualEditAt: nowIso,
+        items: nextItems
+    }), `Brifing kaydedildi (${normItem.status === "published" ? "Yayında" : (normItem.status === "archived" ? "Arşiv" : "Taslak")}). Kalıcı yayın için news.json commit edin.`);
+}
+
+function adminQuickToggleNewsStatus(id) {
+    const doc = ensureAdminNewsDoc();
+    const nowIso = new Date().toISOString();
+    const nextItems = (doc.items || []).map(it => {
+        if (it.id !== id) return it;
+        const nextSt = it.status === "published" ? "draft" : "published";
+        return Object.assign({}, it, { status: nextSt, updatedAt: nowIso });
+    });
+    commitNewsDocLocally(Object.assign({}, doc, {
+        updatedAt: nowIso,
+        lastManualEditAt: nowIso,
+        items: nextItems
+    }), "Brifing yayın durumu güncellendi.");
+}
+
+function adminDeleteNewsItem(id) {
+    const doc = ensureAdminNewsDoc();
+    const nowIso = new Date().toISOString();
+    const nextItems = (doc.items || []).filter(it => it.id !== id);
+    if (state.adminEditNewsId === id) {
+        state.adminEditNewsId = null;
+        state.adminNewsDraftForm = createDefaultNewsForm(doc.categories);
+    }
+    commitNewsDocLocally(Object.assign({}, doc, {
+        updatedAt: nowIso,
+        lastManualEditAt: nowIso,
+        items: nextItems
+    }), "Brifing kaydı silindi.");
+}
+
+function exportNewsJson() {
+    try {
+        const doc = ensureAdminNewsDoc();
+        const jsonStr = window.NewsProvider
+            ? window.NewsProvider.buildCleanJsonString(doc)
+            : (JSON.stringify(doc, null, 2) + "\n");
+        downloadFile(jsonStr, "news.json", "application/json;charset=utf-8");
+        showToast("Güncel news.json indirildi.");
+    } catch (err) {
+        showToast("news.json dışa aktarılamadı: " + (err?.message || "hata"));
+    }
+}
+
+function importNewsJsonFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        try {
+            const parsed = JSON.parse(String(ev.target?.result || "{}"));
+            const norm = window.normalizeNewsDoc ? window.normalizeNewsDoc(parsed) : parsed;
+            if (!Array.isArray(norm.items)) throw new Error("Geçersiz items[] alanı");
+            norm.updatedAt = new Date().toISOString();
+            state.adminEditNewsId = null;
+            state.adminNewsDraftForm = createDefaultNewsForm(norm.categories);
+            commitNewsDocLocally(norm, `news.json içe aktarıldı (${norm.items.length} kayıt, schemaVersion: ${norm.schemaVersion}).`);
+        } catch (err) {
+            showToast("Geçersiz news.json dosyası: " + (err?.message || "JSON okunamadı"));
+        } finally {
+            e.target.value = "";
+        }
+    };
+    reader.readAsText(file, "utf-8");
+}
+
+async function ghPublishNewsJson() {
+    if (state.ghBusy) return;
+    if (!ghHasToken()) return showToast("news.json yayınlamak için önce Ayarlar sekmesinden GitHub token kaydedin.");
+    const cfg = ghGetSettings();
+    const doc = ensureAdminNewsDoc();
+    ghSetBusy(true);
+    try {
+        const cleanJson = window.NewsProvider
+            ? window.NewsProvider.buildCleanJsonString(doc)
+            : (JSON.stringify(doc, null, 2) + "\n");
+        const content = utf8ToBase64(cleanJson);
+        let result = null;
+
+        for (let attempt = 0; attempt < 2 && !result; attempt++) {
+            let existingSha = null;
+            try {
+                const meta = await ghFetch(ghContentsUrl(cfg, "news.json", true));
+                existingSha = meta?.sha || null;
+            } catch (err) {
+                if (err.status !== 404) throw err;
+            }
+
+            try {
+                const payload = {
+                    message: `Admin Paneli: news.json güncellendi (${new Date().toISOString()})`,
+                    content,
+                    branch: cfg.branch
+                };
+                if (existingSha) payload.sha = existingSha;
+                result = await ghFetch(ghContentsUrl(cfg, "news.json", false), "PUT", payload);
+            } catch (err) {
+                if (err.status !== 409 || attempt === 1) throw err;
+            }
+        }
+
+        const shaShort = String(result?.commit?.sha || "").slice(0, 7);
+        showToast(`✓ Yalnızca news.json GitHub'a commit edildi (${shaShort}).`);
+    } catch (err) {
+        showToast("⚠ news.json yayınlanamadı: " + (err?.message || "bilinmeyen hata"));
+    } finally {
+        ghSetBusy(false);
+    }
+}
+
+function readNewsServerInputs() {
+    const mode = $("an-srv-mode")?.value || "manual";
+    const apiBaseUrl = ($("an-srv-base")?.value || "").trim().replace(/\/+$/, "");
+    const statusEndpoint = ($("an-srv-health")?.value || "").trim();
+    const requestTimeoutMs = Math.max(500, Math.min(20000, Number($("an-srv-timeout")?.value) || 4000));
+    const enabled = Boolean($("an-srv-enabled")?.checked);
+    const preferServerOverStatic = Boolean($("an-srv-prefer")?.checked);
+    const fallbackToStatic = $("an-srv-fallback") ? Boolean($("an-srv-fallback").checked) : true;
+    const typedKey = ($("an-srv-key")?.value || "").trim();
+    if (typedKey) {
+        window.NewsProvider?.setServerKey(typedKey);
+        if ($("an-srv-key")) $("an-srv-key").value = "";
+    }
+    return { mode, ingestion: { enabled, apiBaseUrl, statusEndpoint, preferServerOverStatic, requestTimeoutMs, fallbackToStatic } };
+}
+
+function adminSaveNewsAutomation(e) {
+    e.preventDefault();
+    syncAdminNewsDraftFromDom();
+    const doc = ensureAdminNewsDoc();
+    const { mode, ingestion } = readNewsServerInputs();
+    const nowIso = new Date().toISOString();
+    state.newsServerStatus = `✓ Otomasyon ayarları kaydedildi (kip: ${mode}, aktif: ${ingestion.enabled ? "evet" : "pasif"}).`;
+    commitNewsDocLocally(Object.assign({}, doc, {
+        mode,
+        ingestion,
+        updatedAt: nowIso,
+        lastManualEditAt: nowIso
+    }), "Otomasyon & Sunucu ayarları kaydedildi (anahtar yalnızca localStorage'da tutuldu).");
+}
+
+function adminClearNewsServerKey() {
+    syncAdminNewsDraftFromDom();
+    window.NewsProvider?.setServerKey("");
+    state.newsServerStatus = "Sunucu anahtarı bu tarayıcının localStorage alanından silindi.";
+    renderAdminModal();
+    showToast("Sunucu anahtarı temizlendi.");
+}
+
+async function adminTestNewsServer() {
+    syncAdminNewsDraftFromDom();
+    const { ingestion } = readNewsServerInputs();
+    if (!ingestion.apiBaseUrl) return showToast("Test için önce API Base URL girin.");
+    state.newsServerStatus = "⏳ Sunucu bağlantısı test ediliyor...";
+    renderAdminModal();
+    try {
+        const res = await window.NewsProvider.testServerConnection(ingestion);
+        const srvVer = res.payload?.schemaVersion ? ` · schemaVersion: ${res.payload.schemaVersion}` : "";
+        state.newsServerStatus = `✓ Bağlantı başarılı (${res.latencyMs} ms) · ${res.url}${srvVer}`;
+        showToast(`Sunucu yanıt verdi (${res.latencyMs} ms).`);
+    } catch (err) {
+        const msg = err?.name === "AbortError" ? `Zaman aşımı (${ingestion.requestTimeoutMs} ms)` : (err?.message || "Ulaşılamadı");
+        state.newsServerStatus = `⚠ Bağlantı başarısız: ${msg}`;
+        showToast("Sunucu testi başarısız: " + msg);
+    }
+    renderAdminModal();
+}
+
+async function adminPullNewsFromServer() {
+    syncAdminNewsDraftFromDom();
+    const doc = ensureAdminNewsDoc();
+    const { mode, ingestion } = readNewsServerInputs();
+    if (!ingestion.apiBaseUrl) return showToast("Çekmek için önce API Base URL girin.");
+    state.newsServerStatus = "⏳ Sunucudan güncel brifingler çekiliyor...";
+    renderAdminModal();
+    try {
+        const { doc: mergedDoc, stats } = await window.NewsProvider.pullFromServerIntoDoc(
+            Object.assign({}, doc, { mode, ingestion }),
+            ingestion
+        );
+        state.newsServerStatus = `✓ Senkronize edildi: +${stats.added} yeni, ${stats.updated} güncellendi, ${stats.skippedLocked} kilitli manuel kayıt korundu.`;
+        commitNewsDocLocally(mergedDoc, `Sunucudan çekildi (+${stats.added} yeni, ${stats.updated} güncel, ${stats.skippedLocked} kilitli korundu).`);
+    } catch (err) {
+        const msg = err?.name === "AbortError" ? `Zaman aşımı (${ingestion.requestTimeoutMs} ms)` : (err?.message || "Çekilemedi");
+        state.newsServerStatus = `⚠ Çekme hatası: ${msg}`;
+        renderAdminModal();
+        showToast("Sunucudan çekilemedi: " + msg);
+    }
+}
+
+function renderAdminNewsTab() {
+    const doc = ensureAdminNewsDoc();
+    const cats = (doc.categories && doc.categories.length) ? doc.categories : (window.DEFAULT_NEWS_CATEGORIES || ["Savunma Sanayii"]);
+    if (!state.adminNewsDraftForm) {
+        state.adminNewsDraftForm = createDefaultNewsForm(cats);
+    }
+    const f = state.adminNewsDraftForm;
+    const isEditing = Boolean(state.adminEditNewsId);
+    const ing = doc.ingestion || {};
+    const hasSrvKey = Boolean(window.NewsProvider?.getServerKey());
+    const lockAttr = ghLockAttr();
+
+    const statusBadgeHtml = st => {
+        if (st === "published") return `<span class="source-badge live">YAYINDA</span>`;
+        if (st === "archived") return `<span class="corner-badge" style="opacity:0.7;">ARŞİV</span>`;
+        return `<span class="corner-badge" style="color:#fcd34d;border-color:rgba(252,211,77,0.5);">TASLAK</span>`;
+    };
+
+    return `
+        <div class="row-between flex-wrap" style="gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.14);">
+            <div>
+                <div class="metro-micro">Günlük Haberler &amp; Brifing Merkezi (schemaVersion: 2 · Ayrı news.json)</div>
+                <div class="mono-sm" style="opacity:0.72;margin-top:2px;">Kip: <strong>${escapeHtml(doc.mode)}</strong> · Son güncelleme: ${escapeHtml((doc.updatedAt || "").slice(0, 19).replace("T", " "))}</div>
+            </div>
+            <div class="row-center flex-wrap" style="gap:6px;">
+                <button type="button" class="metro-btn-primary gh-lock-btn" style="padding:6px 12px;font-size:0.76rem;" ${lockAttr} onclick="ghPublishNewsJson()">☁ Yalnızca news.json Commit Et</button>
+                <button type="button" class="metro-flat-btn" onclick="exportNewsJson()">⬇ news.json İndir</button>
+                <label class="metro-flat-btn" style="cursor:pointer;">📂 İçe Aktar<input type="file" accept=".json,application/json" style="display:none;" onchange="importNewsJsonFile(event)"></label>
+                <a href="news.html" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">news.html ↗</a>
+            </div>
+        </div>
+
+        <div class="row-center flex-wrap" style="gap:7px;margin-bottom:12px;">
+            <button type="button" class="metro-flat-btn ${state.adminNewsRawOpen ? "active-flag" : ""}" onclick="adminToggleNewsSubpanel('raw')">
+                📋 Ham Brifing Yapıştır &amp; Otomatik Ayrıştır ${state.adminNewsRawOpen ? "▴" : "▾"}
+            </button>
+            <button type="button" class="metro-flat-btn ${state.adminNewsServerOpen ? "active-flag" : ""}" onclick="adminToggleNewsSubpanel('server')">
+                🖥 Otomasyon &amp; Sunucu (${escapeHtml(doc.mode)}) ${state.adminNewsServerOpen ? "▴" : "▾"}
+            </button>
+        </div>
+
+        ${state.adminNewsRawOpen ? `
+            <div class="admin-subpanel">
+                <div class="metro-micro" style="color:var(--accent-light);margin-bottom:6px;">Ham Brifing Yapıştır &amp; Otomatik Ayrıştır</div>
+                <p style="font-size:0.75rem;color:rgba(255,255,255,0.74);margin-bottom:8px;">Kategori başlıkları (<code>## Savunma Sanayii</code>, <code>## Yapay Zekâ</code> vb.), madde işaretleri (<code>- Başlık: Özet</code>) ve <code>## Derinlemesine Analiz</code> bölümleri otomatik ayrıştırılıp aşağıdaki forma doldurulur.</p>
+                <textarea id="an-raw-paste" rows="7" class="metro-textarea mono-sm" placeholder="# Günlük Teknoloji & Gündem Brifingi&#10;Tarih: ${escapeHtml(getTodayTrIso())}&#10;&#10;## Savunma Sanayii&#10;- **Örnek Başlık:** Kısa teknik özet cümlesi.&#10;&#10;## Derinlemesine Analiz&#10;Analiz paragrafı..."></textarea>
+                <div class="row-center" style="margin-top:8px;">
+                    <button type="button" class="metro-btn-primary" style="padding:6px 13px;font-size:0.78rem;" onclick="adminParseRawBriefingToForm()">⚡ Otomatik Ayrıştır &amp; Forma Doldur</button>
+                </div>
+            </div>` : ""}
+
+        ${state.adminNewsServerOpen ? `
+            <form onsubmit="adminSaveNewsAutomation(event)" class="admin-subpanel">
+                <div class="row-between flex-wrap" style="margin-bottom:6px;">
+                    <span class="metro-micro" style="color:var(--accent-light);">Otomasyon &amp; Sunucu (Oracle Cloud Ubuntu · Pasif Hazırlık)</span>
+                    <span class="corner-badge">${ing.enabled ? "Aktif" : "Pasif"}</span>
+                </div>
+                <p style="font-size:0.74rem;color:rgba(255,255,255,0.72);margin-bottom:9px;">Opsiyonel sunucu anahtarı yalnızca bu tarayıcının <code>localStorage</code> alanında tutulur; <code>news.json</code> veya <code>data.js</code> içine kesinlikle yazılmaz. <code>locked: true</code> manuel kayıtlar sunucu çekiminde korunur.</p>
+                <div class="two-col-grid" style="gap:8px;margin-bottom:8px;">
+                    <div>
+                        <label class="metro-micro" for="an-srv-mode">Çalışma Kipi (mode)</label>
+                        <select id="an-srv-mode" class="metro-select" style="margin-top:4px;">
+                            <option value="manual" ${doc.mode === "manual" ? "selected" : ""}>manual (Elle Yönetim — Varsayılan)</option>
+                            <option value="server-push" ${doc.mode === "server-push" ? "selected" : ""}>server-push (Oracle Cron → GitHub Push)</option>
+                            <option value="server-pull" ${doc.mode === "server-pull" ? "selected" : ""}>server-pull (İstemci API'den Çeker + Statik Yedek)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="metro-micro" for="an-srv-timeout">Zaman Aşımı (ms)</label>
+                        <input type="number" id="an-srv-timeout" min="500" max="20000" step="250" class="metro-input" style="margin-top:4px;" value="${escapeHtml(String(ing.requestTimeoutMs || 4000))}">
+                    </div>
+                    <div>
+                        <label class="metro-micro" for="an-srv-base">API Base URL</label>
+                        <input id="an-srv-base" class="metro-input" style="margin-top:4px;" placeholder="https://news-api.sabanefebenzil.dev" value="${escapeHtml(ing.apiBaseUrl || "")}">
+                    </div>
+                    <div>
+                        <label class="metro-micro" for="an-srv-health">Status / Health Endpoint</label>
+                        <input id="an-srv-health" class="metro-input" style="margin-top:4px;" placeholder="/health" value="${escapeHtml(ing.statusEndpoint || "")}">
+                    </div>
+                </div>
+                <div style="margin-bottom:8px;">
+                    <label class="metro-micro" for="an-srv-key">Opsiyonel Sunucu Okuma Anahtarı (Yalnızca localStorage)</label>
+                    <div class="row-center flex-wrap" style="gap:6px;margin-top:4px;">
+                        <input type="password" id="an-srv-key" class="metro-input" style="flex:1;min-width:200px;" autocomplete="new-password" placeholder="${hasSrvKey ? "Kayıtlı sunucu anahtarı var — değiştirmek için yenisini girin" : "Opsiyonel Bearer / X-News-Key..."}">
+                        ${hasSrvKey ? `<button type="button" class="metro-btn-danger" onclick="adminClearNewsServerKey()">Anahtarı Temizle</button>` : ""}
+                    </div>
+                </div>
+                <div class="row-center flex-wrap" style="gap:14px;margin-bottom:10px;font-size:0.78rem;">
+                    <label class="row-center" style="cursor:pointer;"><input type="checkbox" id="an-srv-enabled" ${ing.enabled ? "checked" : ""} style="width:15px;height:15px;accent-color:var(--accent);"><span>Otomasyon etkin (enabled)</span></label>
+                    <label class="row-center" style="cursor:pointer;"><input type="checkbox" id="an-srv-prefer" ${ing.preferServerOverStatic ? "checked" : ""} style="width:15px;height:15px;accent-color:var(--accent);"><span>Kilitsiz kayıtta sunucuyu tercih et</span></label>
+                    <label class="row-center" style="cursor:pointer;"><input type="checkbox" id="an-srv-fallback" ${ing.fallbackToStatic !== false ? "checked" : ""} style="width:15px;height:15px;accent-color:var(--accent);"><span>Hata/timeoutta statik news.json'a düş</span></label>
+                </div>
+                <div class="row-center flex-wrap" style="gap:7px;">
+                    <button type="submit" class="metro-btn-primary" style="padding:6px 13px;font-size:0.78rem;">💾 Otomasyon Ayarlarını Kaydet</button>
+                    <button type="button" class="metro-flat-btn" onclick="adminTestNewsServer()">🔌 Sunucu Bağlantısını Test Et</button>
+                    <button type="button" class="metro-flat-btn" onclick="adminPullNewsFromServer()">⬇ Sunucudan Şimdi Çek (mergeNewsItems)</button>
+                </div>
+                ${state.newsServerStatus ? `<div id="an-server-status" class="mono-sm" style="margin-top:8px;color:var(--accent-light);">${escapeHtml(state.newsServerStatus)}</div>` : ""}
+            </form>` : ""}
+
+        <form onsubmit="adminSaveNewsItem(event)" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.14);">
+            <div class="row-between flex-wrap">
+                <div class="metro-micro">${isEditing ? `Brifingi Düzenle (${escapeHtml(state.adminEditNewsId)})` : "Yeni Günlük Brifing Oluştur"}</div>
+                ${isEditing ? `<button type="button" class="metro-flat-btn xs" onclick="adminResetNewsForm()">+ Yeni Kayıt Formuna Dön</button>` : ""}
+            </div>
+
+            <div style="display:grid;grid-template-columns:2fr 135px 135px 120px;gap:8px;">
+                <input id="an-title" class="metro-input" required placeholder="Brifing Başlığı (ör. Günlük Teknoloji & Savunma Brifingi)" value="${escapeHtml(f.title)}">
+                <input type="date" id="an-date" class="metro-input" required value="${escapeHtml(f.date)}">
+                <select id="an-status" class="metro-select">
+                    <option value="draft" ${f.status === "draft" ? "selected" : ""}>Durum: draft (Taslak)</option>
+                    <option value="published" ${f.status === "published" ? "selected" : ""}>Durum: published (Yayında)</option>
+                    <option value="archived" ${f.status === "archived" ? "selected" : ""}>Durum: archived (Arşiv)</option>
+                </select>
+                <input id="an-readtime" class="metro-input" placeholder="3 dk okuma" value="${escapeHtml(f.readTime)}">
+            </div>
+
+            <div class="two-col-grid" style="gap:8px;">
+                <input id="an-tags" class="metro-input" placeholder="Etiketler (virgülle ayır: Savunma, Yapay Zekâ, EV)" value="${escapeHtml(f.tags)}">
+                <input id="an-audio" class="metro-input" placeholder="Opsiyonel Ses Özeti URL (https://...mp3)" value="${escapeHtml(f.audioUrl)}">
+            </div>
+
+            <div class="row-center flex-wrap" style="gap:16px;font-size:0.8rem;">
+                <label class="row-center" style="cursor:pointer;">
+                    <input type="checkbox" id="an-locked" ${f.locked ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent);">
+                    <span>🔒 <strong>Kilitli (locked: true)</strong> — Sunucu otomasyonu bu kaydı ezmesin</span>
+                </label>
+                <label class="row-center" style="cursor:pointer;">
+                    <input type="checkbox" id="an-pinned" ${f.pinned ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--accent);">
+                    <span>📌 Üstte Sabitle (pinned)</span>
+                </label>
+            </div>
+
+            <div style="margin-top:4px;">
+                <div class="row-between" style="margin-bottom:6px;">
+                    <span class="metro-micro">Günün Özeti Başlıkları (highlights[])</span>
+                    <button type="button" class="metro-flat-btn xs" onclick="adminAddNewsHighlightRow()">+ Başlık Satırı Ekle</button>
+                </div>
+                ${(f.highlights || []).map((hl, idx) => `
+                    <div class="admin-hl-row" data-an-hl-idx="${idx}">
+                        <select id="an-hl-cat-${idx}" class="metro-select" style="padding:7px 8px;font-size:0.77rem;">
+                            ${cats.map(c => `<option value="${escapeHtml(c)}" ${hl.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                        </select>
+                        <input id="an-hl-title-${idx}" class="metro-input" style="padding:7px 9px;font-size:0.8rem;" placeholder="Madde başlığı" value="${escapeHtml(hl.title || "")}">
+                        <input id="an-hl-sum-${idx}" class="metro-input" style="padding:7px 9px;font-size:0.8rem;" placeholder="Kısa özet açıklaması" value="${escapeHtml(hl.summary || "")}">
+                        <input id="an-hl-url-${idx}" class="metro-input" style="padding:7px 9px;font-size:0.76rem;" placeholder="Kaynak URL (ops.)" value="${escapeHtml(hl.url || "")}">
+                        <button type="button" class="metro-btn-danger" style="padding:6px 0;text-align:center;" title="Satırı Sil" onclick="adminRemoveNewsHighlightRow(${idx})">✕</button>
+                    </div>`).join("")}
+            </div>
+
+            <div>
+                <label class="metro-micro" for="an-deepdive">Derinlemesine Analiz (deepDive — ### Alt Başlık ve Paragraf Destekli)</label>
+                <textarea id="an-deepdive" rows="6" class="metro-textarea" style="margin-top:4px;font-family:ui-monospace,Consolas,monospace;font-size:0.81rem;line-height:1.5;" placeholder="### Günün Teknik Değerlendirmesi&#10;&#10;Detaylı analiz metni...">${escapeHtml(f.deepDive)}</textarea>
+            </div>
+
+            <div class="row-center flex-wrap" style="gap:8px;">
+                <button type="submit" class="metro-btn-primary">${isEditing ? "Brifingi Güncelle" : "Brifingi Kaydet"}</button>
+                ${isEditing ? `<button type="button" class="metro-flat-btn" onclick="adminResetNewsForm()">İptal</button>` : ""}
+            </div>
+        </form>
+
+        <div style="max-height:280px;overflow-y:auto;">
+            ${(doc.items || []).map(it => `
+                <div class="admin-list-item">
+                    <div class="min-w-0" style="flex:1;">
+                        <div class="row-center flex-wrap" style="gap:5px;font-size:0.83rem;font-weight:600;">
+                            ${statusBadgeHtml(it.status)}
+                            <span class="mono-sm" style="color:var(--accent-light);">${escapeHtml(it.date)}</span>
+                            <span>${escapeHtml(it.title)}</span>
+                            ${it.locked ? `<span class="corner-badge" title="Kilitli: Sunucu ezemez">🔒</span>` : ""}
+                            ${it.pinned ? `<span class="corner-badge" title="Sabitlenmiş">📌</span>` : ""}
+                            <span class="corner-badge">${escapeHtml(it.source)}</span>
+                        </div>
+                        <div class="mono-sm truncate" style="opacity:0.68;margin-top:2px;">${(it.highlights || []).length} özet başlığı · ${escapeHtml(it.readTime || "")} · id: ${escapeHtml(it.id)}</div>
+                    </div>
+                    <div class="row-center flex-wrap" style="gap:5px;">
+                        <button type="button" class="metro-flat-btn xs" onclick="adminQuickToggleNewsStatus('${escapeHtml(it.id).replace(/'/g, "\\'")}')">${it.status === "published" ? "Taslağa Al" : "Yayınla"}</button>
+                        <button type="button" class="metro-flat-btn" onclick="adminStartEditNews('${escapeHtml(it.id).replace(/'/g, "\\'")}')">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteNewsItem('${escapeHtml(it.id).replace(/'/g, "\\'")}')">Sil</button>
+                    </div>
+                </div>`).join("")}
+        </div>`;
+}
+
+/* =====================================================================
    12. BAŞLATMA (DOMContentLoaded)
    ===================================================================== */
 function syncRouteFromHash() {
     const hash = window.location.hash.replace(/^#/, "").trim().toLowerCase();
     if (hash === "admin-blog") {
         openAdminBlogShortcut();
+    } else if (hash === "admin-news") {
+        openAdminNewsShortcut();
     } else if (hash === "blog") {
         window.location.href = "blog.html";
+    } else if (hash === "news") {
+        window.location.href = "news.html";
     } else if (VALID_SUBPAGES.has(hash)) {
         navigateTo(hash, false);
     } else if (!hash && state.view !== "home") {
@@ -3121,15 +4330,18 @@ function initApp() {
             state.confirmResetStep = false;
         },
         onEscape: () => {
+            if (state.aiDrawerOpen) { closeAiDrawer(); return; }
             if (state.view !== "home") handleBackAction();
         }
     });
 
+    renderAiHomeWidget();
     liveTilesEngine.init();
     bindMetroTilt();
     syncRouteFromHash();
 
     fetchKayseriWeather(false);
+    loadHomeNewsBriefTile();
     detectClientHardwareAndBrowser();
     fetchVisitorIpInfo(false);
     measureVisitorLatency(false);

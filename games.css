@@ -1,0 +1,728 @@
+/* =====================================================================
+   sabanefebenzil.dev — Xbox Games Hub Metro Arcade & Minecraft Tools
+   Bağımsız stil katmanı (games.css) — 6 Tema & Low-End uyumlu
+   ===================================================================== */
+
+/* Kompakt Hub Mod Sekmeleri (Metro Arcade / Minecraft Yardımcıları) */
+.hub-mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.hub-mode-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    background: rgba(15, 22, 34, 0.78);
+    border: 1px solid var(--border-subtle);
+    border-bottom: 3px solid transparent;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.hub-mode-tab:hover {
+    background: rgba(var(--accent-rgb), 0.24);
+    border-color: var(--border-hover);
+    color: #ffffff;
+}
+.hub-mode-tab.active {
+    background: rgba(var(--accent-rgb), 0.88);
+    border-color: var(--border-hover);
+    border-bottom-color: #ffffff;
+    color: #ffffff;
+}
+
+/* Xbox Games Hub Hero Şeridi */
+.arcade-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4.4fr) minmax(0, 7.6fr);
+    gap: 14px;
+    margin-bottom: 16px;
+}
+.random-game-tile {
+    background: linear-gradient(145deg, rgba(16, 124, 16, 0.92) 0%, rgba(10, 68, 22, 0.95) 65%, rgba(8, 36, 20, 0.96) 100%);
+    border-left: 4px solid #86efac;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: left;
+    cursor: pointer;
+    color: #ffffff;
+    min-height: 172px;
+}
+.random-game-tile:hover {
+    background: linear-gradient(145deg, rgba(20, 148, 24, 0.95) 0%, rgba(12, 82, 26, 0.96) 100%);
+}
+.random-tile-center {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+.random-dice-icon {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.85rem;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+}
+.random-tile-title {
+    font-size: 1.55rem;
+    line-height: 1.12;
+}
+.random-tile-sub {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.86);
+    margin-top: 3px;
+}
+
+.arcade-stats-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 17px;
+}
+.arcade-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+.arcade-kpi-box {
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 2px solid var(--accent);
+    padding: 8px 10px;
+}
+.arcade-kpi-num {
+    font-size: 1.42rem;
+    line-height: 1.05;
+}
+.arcade-kpi-lbl {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+/* Son Oynananlar Yatay Şerit */
+.arcade-recent-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 3px;
+}
+.recent-chip-btn {
+    flex: 0 0 auto;
+    max-width: 210px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-left: 3px solid var(--accent-light);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+.recent-chip-btn:hover {
+    background: rgba(var(--accent-rgb), 0.34);
+    border-color: var(--border-hover);
+}
+.recent-chip-title {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.recent-chip-meta {
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    color: var(--accent-light);
+}
+
+/* Arama & Filtre Çubuğu */
+.arcade-controls-panel {
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+.arcade-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 11px;
+}
+.arcade-search-wrap {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+.arcade-sort-select {
+    width: auto;
+    min-width: 170px;
+    flex: 0 0 auto;
+}
+.arcade-filter-row {
+    margin-bottom: 0;
+}
+
+/* 51 Oyun Metro Izgarası */
+.arcade-games-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.hub-game-card {
+    position: relative;
+    background: rgba(15, 22, 34, 0.80);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--accent);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.18s var(--metro-ease);
+}
+.hub-game-card:hover {
+    border-color: var(--border-hover);
+    background: rgba(var(--accent-rgb), 0.22);
+    transform: translateY(-2px);
+}
+.hub-game-card.is-fav {
+    border-left-color: #facc15;
+}
+.hub-game-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 9px;
+}
+.hub-game-title {
+    font-family: var(--font-display);
+    font-size: 1.14rem;
+    font-weight: 600;
+    line-height: 1.24;
+    color: var(--text-primary);
+}
+.hub-fav-btn {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.96rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.hub-fav-btn:hover {
+    border-color: #facc15;
+    color: #facc15;
+}
+.hub-fav-btn.active {
+    background: rgba(250, 204, 21, 0.2);
+    border-color: #facc15;
+    color: #facc15;
+}
+.hub-game-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.hub-game-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+}
+.hub-score-pill {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.42);
+    color: #fde68a;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.hub-empty-box {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 34px 18px;
+}
+
+/* =====================================================================
+   TAM EKRAN IFRAME OYNATICI & DOKUNMATİK SANAL TUŞ KATMANI
+   ===================================================================== */
+.game-player-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: #060a12;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.player-topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background: #0b111e;
+    border-bottom: 2px solid var(--accent);
+}
+.player-title-group {
+    gap: 9px;
+    flex: 1 1 200px;
+}
+.player-game-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    background: rgba(var(--accent-rgb), 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.player-game-title {
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+.player-timer-line {
+    color: var(--accent-light);
+    margin-top: 1px;
+}
+.player-score-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 280px;
+    min-width: 0;
+}
+.player-score-input {
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    border-width: 1px;
+    min-width: 110px;
+}
+.player-actions-group {
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.player-actions-group .active-flag {
+    background: var(--accent);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+.player-close-btn {
+    padding: 6px 12px;
+    white-space: nowrap;
+}
+
+.player-stage {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    background: #04070d;
+    overflow: hidden;
+}
+.player-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #ffffff;
+}
+
+/* Dokunmatik Sanal Tuş Katmanı */
+.touch-pad-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+.touch-mode-pill {
+    pointer-events: auto;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(6, 11, 20, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.touch-mini-btn {
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.touch-mini-btn.active {
+    background: var(--accent);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+.touch-clusters {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+}
+.touch-dpad {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 5px;
+}
+.touch-dpad-core {
+    background: rgba(10, 16, 28, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.touch-actions {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+.touch-action-row {
+    display: flex;
+    gap: 6px;
+}
+.touch-key {
+    min-width: 52px;
+    height: 52px;
+    padding: 0 10px;
+    background: rgba(8, 15, 28, 0.72);
+    border: 2px solid rgba(255, 255, 255, 0.44);
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.touch-key-sm {
+    min-width: 68px;
+    height: 40px;
+    font-size: 0.72rem;
+}
+.touch-key-accent {
+    min-width: 68px;
+    height: 48px;
+    background: rgba(var(--accent-rgb), 0.62);
+}
+.touch-key-wide {
+    width: 142px;
+    height: 44px;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+}
+.touch-key.is-pressed,
+.touch-key:active {
+    background: var(--accent);
+    border-color: #ffffff;
+    transform: scale(0.95);
+}
+
+/* =====================================================================
+   MİNECRAFT YARDIMCILARI (NETHER KOORDİNAT + ÖRS / ANVIL)
+   ===================================================================== */
+.mc-tools-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.8fr);
+    gap: 16px;
+    align-items: start;
+}
+.mc-card {
+    border-top: 3px solid var(--accent);
+}
+.mc-card-title {
+    font-size: 1.42rem;
+    margin-top: 2px;
+}
+.mc-coord-pair {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.mc-dim-box {
+    padding: 12px 13px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.mc-dim-overworld {
+    border-left: 4px solid #22c55e;
+}
+.mc-dim-nether {
+    border-left: 4px solid #ef4444;
+}
+.mc-xyz-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.mc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+.mc-num-input {
+    padding: 7px 9px;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    border-width: 1px;
+}
+.mc-chunk-line {
+    margin-top: 7px;
+    color: var(--text-muted);
+}
+.mc-portal-tip {
+    font-size: 0.8rem;
+    margin-bottom: 12px;
+}
+.mc-portal-form {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 9px;
+}
+.mc-portal-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    border-width: 1px;
+}
+.mc-portal-save-btn {
+    padding: 7px 12px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+.mc-portal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.mc-portal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mc-portal-meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--accent-light);
+}
+
+/* Örs Hesaplayıcı */
+.mc-anvil-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.mc-presets-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.mc-ench-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 14px;
+}
+.mc-ench-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    padding: 7px 9px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 0.78rem;
+}
+.mc-ench-item.is-selected {
+    background: rgba(var(--accent-rgb), 0.24);
+    border-color: var(--accent-light);
+}
+.mc-ench-item.is-conflict {
+    opacity: 0.45;
+}
+.mc-ench-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    min-width: 0;
+    flex: 1;
+}
+.mc-ench-lvl {
+    width: auto;
+    padding: 3px 6px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    border-width: 1px;
+}
+.mc-anvil-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.mc-anvil-kpi {
+    padding: 9px 10px;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-left: 3px solid var(--accent-light);
+}
+.mc-anvil-kpi.is-danger {
+    border-left-color: #ef4444;
+    background: rgba(153, 27, 27, 0.26);
+}
+.mc-anvil-kpi.is-ok {
+    border-left-color: #22c55e;
+}
+.mc-step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+.mc-step-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 3px solid var(--accent);
+    font-size: 0.8rem;
+}
+.mc-step-row.is-expensive {
+    border-left-color: #ef4444;
+    background: rgba(153, 27, 27, 0.22);
+}
+
+/* Tema & Low-End Uyumları */
+body[data-theme="gothic"] :is(.hub-game-card, .mc-card, .arcade-stats-panel, .arcade-controls-panel) {
+    box-shadow: inset 0 0 0 3px rgba(11, 9, 12, 0.85), inset 0 0 0 4px rgba(200, 194, 184, 0.28), 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+body[data-theme="lale"] .hub-game-card,
+body[data-theme="lale"] .mc-card {
+    border-color: rgba(212, 175, 55, 0.45);
+}
+body.low-end :is(.hub-game-card, .hub-mode-tab, .arcade-kpi-box, .mc-dim-box, .mc-ench-item, .touch-key) {
+    background: #121826 !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+body.low-end .random-game-tile {
+    background: #105e1a !important;
+}
+
+/* Duyarlı Kırılım Noktaları */
+@media (max-width: 980px) {
+    .arcade-hero-grid,
+    .mc-tools-grid {
+        grid-template-columns: 1fr;
+    }
+    .arcade-games-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    .arcade-kpi-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .arcade-games-grid,
+    .mc-ench-grid,
+    .mc-anvil-controls,
+    .mc-anvil-summary {
+        grid-template-columns: 1fr;
+    }
+    .player-topbar {
+        padding: 7px 8px;
+        gap: 6px;
+    }
+    .player-cat-badge {
+        display: none;
+    }
+    .player-score-box {
+        order: 3;
+        flex: 1 1 100%;
+    }
+    .touch-dpad {
+        grid-template-columns: repeat(3, 46px);
+        grid-template-rows: repeat(3, 46px);
+    }
+    .touch-key {
+        min-width: 46px;
+        height: 46px;
+        font-size: 0.84rem;
+    }
+    .touch-key-sm,
+    .touch-key-accent {
+        min-width: 58px;
+        height: 40px;
+    }
+    .touch-key-wide {
+        width: 122px;
+        height: 40px;
+    }
+}

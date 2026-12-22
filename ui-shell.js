@@ -465,8 +465,9 @@
        ================================================================= */
     const pivotRegistry = [
         { id: "blog",     href: "blog.html",          i18n: "navBlog",     label: "blog",          labelEn: "blog",          count: () => (getConfig().blogPosts || []).length },
+        { id: "news",     href: "news.html",                               label: "haberler",      labelEn: "news",          count: () => (window.NewsProvider?.cachedDoc ? window.NewsProvider.getPublishedItems().length : null) },
         { id: "projects", view: "projects", href: "index.html#projects", i18n: "navProjects", label: "projeler", labelEn: "projects", count: () => (getConfig().projects || []).length },
-        { id: "games",    view: "games",    href: "index.html#games",    i18n: "navGames",    label: "oyunlar",  labelEn: "games",    count: () => (getConfig().games || []).length },
+        { id: "games",    href: "games.html",         i18n: "navGames",    label: "oyunlar",       labelEn: "games",         count: () => (getConfig().games || []).length },
         { id: "about",    view: "about",    href: "index.html#about",    i18n: "navAbout",    label: "hakkımda", labelEn: "about" },
         { id: "setup",    view: "setup",    href: "index.html#setup",    i18n: "navSetup",    label: "setup",    labelEn: "setup" },
         { id: "hadis",    view: "hadis",    href: "index.html#hadis",    i18n: "navHadis",    label: "40 hadis", labelEn: "40 hadiths" },
@@ -772,17 +773,33 @@
         registerSearchSource({
             id: "games",
             search(q) {
+                const qTr = q.toLocaleLowerCase("tr-TR");
                 const games = getConfig().games || [];
                 const out = [];
+                if ("minecraft nether overworld örs ors anvil büyü buyu koordinat".includes(qTr) || qTr.includes("minecraft") || qTr.includes("nether") || qTr.includes("anvil") || qTr.includes("örs")) {
+                    out.push({
+                        badge: "Minecraft",
+                        title: isEn() ? "⛏️ Minecraft Helpers (Nether & Anvil)" : "⛏️ Minecraft Yardımcıları (Nether & Örs)",
+                        sub: isEn() ? "Overworld ↔ Nether (÷8/×8) & Anvil XP Optimizer" : "Overworld ↔ Nether (÷8/×8) & Örs Büyü Sırası",
+                        onSelect: () => {
+                            closeModal();
+                            if (typeof window.openGamesHubTab === "function") window.openGamesHubTab("minecraft");
+                            else window.location.href = "games.html?tab=minecraft";
+                        }
+                    });
+                }
                 for (const g of games) {
-                    if (`${g.num} ${g.title} ${g.cat}`.toLowerCase().includes(q)) {
+                    const cat = g.category || g.cat || "Arcade";
+                    const hay = `${g.num} ${g.id} ${g.title} ${cat} ${gameCatLabel(cat)}`.toLocaleLowerCase("tr-TR");
+                    if (hay.includes(qTr)) {
                         out.push({
                             badge: isEn() ? "Game" : "Oyun",
                             title: `${g.icon || "🎮"} ${g.title}`,
-                            sub: `#${g.num} · ${gameCatLabel(g.cat)}`,
+                            sub: `#${g.num} · ${gameCatLabel(cat)}`,
                             onSelect: () => {
-                                if (typeof window.openGameModal === "function") window.openGameModal(g.id);
-                                else window.location.href = g.path || "index.html#games";
+                                closeModal();
+                                if (typeof window.openGamesHubPlayer === "function") window.openGamesHubPlayer(g.id);
+                                else window.location.href = `games.html?play=${encodeURIComponent(g.id)}`;
                             }
                         });
                     }
@@ -806,6 +823,30 @@
                                 closeModal();
                                 if (typeof window.openArticle === "function") window.openArticle(b.id, true);
                                 else window.location.href = `blog.html?post=${encodeURIComponent(b.id)}`;
+                            }
+                        });
+                    }
+                }
+                return out;
+            }
+        });
+
+        registerSearchSource({
+            id: "news",
+            search(q) {
+                const items = shellLazyNewsItems || [];
+                const out = [];
+                for (const n of items) {
+                    const hl = (n.highlights || []).map(h => `${h.category || ""} ${h.title || ""} ${h.summary || ""}`).join(" ");
+                    const hay = `${n.date || ""} ${n.title || ""} ${(n.tags || []).join(" ")} ${hl} ${n.deepDive || ""}`.toLocaleLowerCase("tr-TR");
+                    if (hay.includes(q.toLocaleLowerCase("tr-TR"))) {
+                        out.push({
+                            badge: isEn() ? "Briefing" : "Haber",
+                            title: n.title,
+                            sub: `${n.date}${n.highlights?.[0]?.title ? " · " + n.highlights[0].title : ""}`,
+                            onSelect: () => {
+                                closeModal();
+                                window.location.href = `news.html?id=${encodeURIComponent(n.id)}`;
                             }
                         });
                     }
@@ -898,9 +939,30 @@
         });
     }
 
+    let shellLazyNewsItems = null;
+    let shellLazyNewsLoading = false;
+
+    function ensureShellNewsSearchCache() {
+        if (window.NewsProvider || shellLazyNewsItems !== null || shellLazyNewsLoading) return;
+        shellLazyNewsLoading = true;
+        fetch("news.json", { cache: "no-store" })
+            .then(r => (r.ok ? r.json() : null))
+            .then(doc => {
+                const rawItems = Array.isArray(doc?.items) ? doc.items : [];
+                shellLazyNewsItems = rawItems.filter(it => {
+                    const st = it?.status || (typeof it?.draft === "boolean" ? (it.draft ? "draft" : "published") : "draft");
+                    return st === "published";
+                });
+                if (shellState.searchQuery && $("global-search-results")) renderSearchResults();
+            })
+            .catch(() => { shellLazyNewsItems = []; })
+            .finally(() => { shellLazyNewsLoading = false; });
+    }
+
     function openSearchCharm() {
         closeCharms();
         ensureChrome();
+        ensureShellNewsSearchCache();
         const box = $("metro-modal-body");
         if (!box) return;
         box.classList.remove("game-modal", "cinema-mode");
@@ -926,6 +988,7 @@
 
         if (!q) {
             const jumps = [
+                { icon: "📰", label: isEn() ? "news & briefing" : "günlük haberler", view: "news" },
                 { icon: "🎮", label: `${t("navGames", "oyunlar")} (${(getConfig().games || []).length})`, view: "games" },
                 { icon: "⬇",  label: t("navToolkit", "format & iso"), view: "toolkit" },
                 { icon: "📱", label: t("navAndroid", "android & adb"), view: "android" },
@@ -1097,6 +1160,8 @@
         copyText,
         t,
         _navigateView(view) {
+            if (view === "news") { window.location.href = "news.html"; return; }
+            if (view === "games") { window.location.href = "games.html"; return; }
             if (typeof shellOpts.onNavigate === "function") shellOpts.onNavigate(view);
             else window.location.href = view === "home" ? "index.html" : `index.html#${view}`;
         },

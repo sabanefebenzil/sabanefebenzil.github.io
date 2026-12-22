@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Oyunlar &amp; Minecraft Yardımcıları — sabanefebenzil.dev</title>
+    <meta name="description" content="Şaban Efe Benzil — Xbox Games Hub tarzı 51 tarayıcı oyunu, tam ekran oynatıcı, dokunmatik sanal tuş katmanı ve Minecraft Overworld/Nether + Örs (Anvil) hesaplayıcıları.">
+    <meta name="theme-color" content="#0078D7">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@300;400;600&family=UnifrakturMaguntia&family=Work+Sans:wght@200;300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="games.css?v=1">
+</head>
+<body data-theme="harmony" data-density="auto">
+
+    <div id="app-shell">
+        <main class="subpage-wrap metro-enter" id="games-page-main">
+            <div class="row-between flex-wrap" style="margin-bottom:14px;">
+                <div class="row-center" style="gap:12px;">
+                    <a href="index.html" class="win-backbutton" title="Ana Sayfa" aria-label="Ana Sayfa">←</a>
+                    <div class="metro-micro">
+                        <a href="index.html" style="color:var(--text-secondary);" data-i18n="brandCrumb">SABANEFEBENZIL</a>
+                        <span style="margin:0 5px;opacity:0.45;">/</span>
+                        <span id="games-breadcrumb-label" style="color:var(--text-primary);">OYUNLAR HUB</span>
+                    </div>
+                </div>
+                <div class="top-quick-bar" data-shell-topbar="page"></div>
+            </div>
+
+            <nav class="pivot-bar" id="pivot-bar" aria-label="Bölümler"></nav>
+
+            <!-- KOMPAKT ALT SEKME GEÇİŞİ: METRO ARCADE & MINECRAFT YARDIMCILARI -->
+            <div class="hub-mode-bar" role="tablist" aria-label="Oyun Merkezi Sekmeleri">
+                <button type="button" class="hub-mode-tab active" id="tab-btn-arcade" role="tab" aria-selected="true" aria-controls="hub-panel-arcade" data-hub-tab="arcade">
+                    <span aria-hidden="true">🎮</span>
+                    <span id="tab-lbl-arcade">Metro Arcade (51)</span>
+                </button>
+                <button type="button" class="hub-mode-tab" id="tab-btn-minecraft" role="tab" aria-selected="false" aria-controls="hub-panel-minecraft" data-hub-tab="minecraft">
+                    <span aria-hidden="true">⛏️</span>
+                    <span id="tab-lbl-minecraft">Minecraft Yardımcıları</span>
+                </button>
+            </div>
+
+            <!-- =========================================================
+                 SEKME 1: XBOX GAMES HUB TARZI METRO ARCADE (51 OYUN)
+                 ========================================================= -->
+            <section id="hub-panel-arcade" class="hub-panel" role="tabpanel" aria-labelledby="tab-btn-arcade">
+                <!-- ÜST HUB ŞERİDİ: RASTGELE OYUN + ÖZET + SON OYNANANLAR -->
+                <div class="arcade-hero-grid">
+                    <button type="button" class="metro-tile random-game-tile" id="btn-random-game" data-metro-tilt>
+                        <div class="row-between" style="width:100%;">
+                            <span class="metro-micro" style="color:#d9f99d;" id="lbl-xbox-kicker">XBOX GAMES HUB</span>
+                            <span class="corner-badge">51 OYUN</span>
+                        </div>
+                        <div class="random-tile-center">
+                            <span class="random-dice-icon" aria-hidden="true">🎲</span>
+                            <div>
+                                <div class="metro-display random-tile-title" id="lbl-random-title">Rastgele Oyun Aç</div>
+                                <div class="random-tile-sub" id="lbl-random-sub">Tek tıkla sürpriz bir tarayıcı oyunu başlat</div>
+                            </div>
+                        </div>
+                        <div class="row-between" style="width:100%;">
+                            <span class="mono-sm" id="random-preview-name" style="opacity:0.9;">Hazır</span>
+                            <span style="font-size:0.86rem;font-weight:600;">OYNA ▶</span>
+                        </div>
+                    </button>
+
+                    <div class="metro-panel arcade-stats-panel">
+                        <div class="row-between" style="margin-bottom:10px;">
+                            <span class="metro-micro" id="lbl-stats-head" style="color:var(--accent-light);">Oyuncu Özeti</span>
+                            <span class="source-badge">localStorage</span>
+                        </div>
+                        <div class="arcade-kpi-row">
+                            <div class="arcade-kpi-box">
+                                <div class="metro-display arcade-kpi-num" id="stat-total-games">51</div>
+                                <div class="arcade-kpi-lbl" id="lbl-stat-games">Oyun</div>
+                            </div>
+                            <div class="arcade-kpi-box">
+                                <div class="metro-display arcade-kpi-num" id="stat-fav-count">0</div>
+                                <div class="arcade-kpi-lbl" id="lbl-stat-favs">Favori</div>
+                            </div>
+                            <div class="arcade-kpi-box">
+                                <div class="metro-display arcade-kpi-num" id="stat-recent-count">0</div>
+                                <div class="arcade-kpi-lbl" id="lbl-stat-played">Oynanan</div>
+                            </div>
+                            <div class="arcade-kpi-box">
+                                <div class="metro-display arcade-kpi-num" id="stat-playtime-total">0dk</div>
+                                <div class="arcade-kpi-lbl" id="lbl-stat-time">Süre</div>
+                            </div>
+                        </div>
+                        <div class="arcade-shelf-block" id="recent-shelf-wrap">
+                            <div class="row-between" style="margin-bottom:6px;">
+                                <span class="metro-micro" id="lbl-recent-head">Son Oynananlar</span>
+                                <button type="button" class="metro-flat-btn xs hidden" id="btn-clear-recent">Temizle</button>
+                            </div>
+                            <div class="arcade-recent-strip" id="arcade-recent-strip"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ARAMA, SIRALAMA & TÜR FİLTRELERİ -->
+                <div class="metro-panel arcade-controls-panel">
+                    <div class="arcade-search-row">
+                        <div class="arcade-search-wrap">
+                            <input type="search" id="games-search-input" class="metro-input" placeholder="51 oyun içinde ara (örn. Tetris, 2048, Satranç, Bulmaca)..." autocomplete="off">
+                        </div>
+                        <select id="games-sort-select" class="metro-select arcade-sort-select" aria-label="Sıralama">
+                            <option value="num">Sıra: #01 – #51</option>
+                            <option value="az">A – Z</option>
+                            <option value="playtime">En Çok Oynanan</option>
+                            <option value="recent">Son Oynanan</option>
+                        </select>
+                        <span class="source-badge" id="games-result-count">51 / 51</span>
+                    </div>
+                    <div class="filter-row arcade-filter-row" id="games-category-filters" role="group" aria-label="Oyun Türü Filtresi"></div>
+                </div>
+
+                <!-- 51 OYUN METRO IZGARASI -->
+                <div class="arcade-games-grid" id="games-grid"></div>
+            </section>
+
+            <!-- =========================================================
+                 SEKME 2: MİNECRAFT YARDIMCILARI (NETHER + ÖRS HESAPLAYICI)
+                 ========================================================= -->
+            <section id="hub-panel-minecraft" class="hub-panel hidden" role="tabpanel" aria-labelledby="tab-btn-minecraft">
+                <div class="mc-tools-grid">
+                    <!-- 1) OVERWORLD <-> NETHER KOORDİNAT ÇEVİRİCİSİ -->
+                    <article class="metro-panel mc-card">
+                        <div class="row-between flex-wrap" style="margin-bottom:12px;">
+                            <div>
+                                <div class="metro-micro" style="color:#a7f3d0;">MİNECRAFT KOORDİNAT</div>
+                                <h2 class="metro-display mc-card-title">Overworld ↔ Nether (÷8 / ×8)</h2>
+                            </div>
+                            <span class="source-badge">1:8 Ölçek</span>
+                        </div>
+
+                        <div class="mc-coord-pair">
+                            <div class="mc-dim-box mc-dim-overworld">
+                                <div class="row-between" style="margin-bottom:8px;">
+                                    <span class="metro-micro" style="color:#86efac;">🌿 Overworld</span>
+                                    <button type="button" class="metro-flat-btn xs" id="btn-copy-ow">Kopyala</button>
+                                </div>
+                                <div class="mc-xyz-grid">
+                                    <label class="mc-field">
+                                        <span>X</span>
+                                        <input type="number" id="mc-ow-x" class="metro-input mc-num-input" value="800" step="1">
+                                    </label>
+                                    <label class="mc-field">
+                                        <span>Y</span>
+                                        <input type="number" id="mc-ow-y" class="metro-input mc-num-input" value="64" step="1">
+                                    </label>
+                                    <label class="mc-field">
+                                        <span>Z</span>
+                                        <input type="number" id="mc-ow-z" class="metro-input mc-num-input" value="-400" step="1">
+                                    </label>
+                                </div>
+                                <div class="mono-sm mc-chunk-line" id="mc-ow-chunk">Chunk: 50, -25</div>
+                            </div>
+
+                            <div class="mc-dim-box mc-dim-nether">
+                                <div class="row-between" style="margin-bottom:8px;">
+                                    <span class="metro-micro" style="color:#fca5a5;">🔥 Nether</span>
+                                    <button type="button" class="metro-flat-btn xs" id="btn-copy-nt">Kopyala</button>
+                                </div>
+                                <div class="mc-xyz-grid">
+                                    <label class="mc-field">
+                                        <span>X (÷8)</span>
+                                        <input type="number" id="mc-nt-x" class="metro-input mc-num-input" value="100" step="1">
+                                    </label>
+                                    <label class="mc-field">
+                                        <span>Y (1:1)</span>
+                                        <input type="number" id="mc-nt-y" class="metro-input mc-num-input" value="64" step="1">
+                                    </label>
+                                    <label class="mc-field">
+                                        <span>Z (÷8)</span>
+                                        <input type="number" id="mc-nt-z" class="metro-input mc-num-input" value="-50" step="1">
+                                    </label>
+                                </div>
+                                <div class="mono-sm mc-chunk-line" id="mc-nt-chunk">Chunk: 6, -4</div>
+                            </div>
+                        </div>
+
+                        <div class="info-stripe mc-portal-tip" id="mc-portal-tip">
+                            Portal hizalama: Overworld (800, 64, -400) ↔ Nether (100, 64, -50). Y ekseni değişmez, X ve Z tam bölünür (<code>Math.floor</code>).
+                        </div>
+
+                        <!-- KAYITLI PORTALLAR (localStorage) -->
+                        <div class="mc-portals-box">
+                            <div class="row-between" style="margin-bottom:7px;">
+                                <span class="metro-micro">Kayıtlı Portallar</span>
+                                <span class="mono-sm" style="opacity:0.7;">localStorage</span>
+                            </div>
+                            <form class="mc-portal-form" id="mc-portal-form">
+                                <input type="text" id="mc-portal-name" class="metro-input mc-portal-input" placeholder="Portal adı (örn. Ana Üs, End Kalesi)..." maxlength="40" autocomplete="off">
+                                <button type="submit" class="metro-btn-primary mc-portal-save-btn">+ Kaydet</button>
+                            </form>
+                            <div class="mc-portal-list" id="mc-portal-list"></div>
+                        </div>
+                    </article>
+
+                    <!-- 2) ÖRS (ANVIL) BÜYÜ BİRLEŞTİRME SIRASI & XP MALİYETİ -->
+                    <article class="metro-panel mc-card">
+                        <div class="row-between flex-wrap" style="margin-bottom:12px;">
+                            <div>
+                                <div class="metro-micro" style="color:#fcd34d;">MİNECRAFT ÖRS (ANVİL)</div>
+                                <h2 class="metro-display mc-card-title">Büyü Sırası &amp; Prior Work Penalty</h2>
+                            </div>
+                            <span class="source-badge">Max 39 Lv</span>
+                        </div>
+
+                        <div class="mc-anvil-controls">
+                            <label class="mc-field">
+                                <span>Hedef Eşya</span>
+                                <select id="mc-anvil-item" class="metro-select"></select>
+                            </label>
+                            <label class="mc-field">
+                                <span>Eşyanın Mevcut Örs Kullanımı (PWP)</span>
+                                <select id="mc-anvil-pwp" class="metro-select">
+                                    <option value="0">0 kez (Ceza: +0 Lv)</option>
+                                    <option value="1">1 kez (Ceza: +1 Lv)</option>
+                                    <option value="2">2 kez (Ceza: +3 Lv)</option>
+                                    <option value="3">3 kez (Ceza: +7 Lv)</option>
+                                    <option value="4">4 kez (Ceza: +15 Lv)</option>
+                                    <option value="5">5 kez (Ceza: +31 Lv)</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="mc-presets-row" id="mc-anvil-presets">
+                            <button type="button" class="metro-flat-btn xs" data-preset="god-sword">⚔️ God Kılıç</button>
+                            <button type="button" class="metro-flat-btn xs" data-preset="god-pick">⛏️ God Kazma</button>
+                            <button type="button" class="metro-flat-btn xs" data-preset="god-boots">🥾 God Bot</button>
+                            <button type="button" class="metro-flat-btn xs" data-preset="god-bow">🏹 God Yay</button>
+                            <button type="button" class="metro-flat-btn xs" data-preset="clear">✕ Temizle</button>
+                        </div>
+
+                        <div class="metro-micro" style="margin:10px 0 6px;">Eklenecek Büyü Kitapları</div>
+                        <div class="mc-ench-grid" id="mc-ench-grid"></div>
+
+                        <div class="mc-anvil-result" id="mc-anvil-result"></div>
+                    </article>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =================================================================
+         TAM EKRAN IFRAME OYUN OYNATICI + DOKUNMATİK SANAL TUŞ KATMANI
+         ================================================================= -->
+    <div id="game-player-overlay" class="game-player-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="player-game-title" aria-hidden="true">
+        <header class="player-topbar" id="player-topbar">
+            <div class="row-center min-w-0 player-title-group">
+                <span class="player-game-icon" id="player-game-icon" aria-hidden="true">🎮</span>
+                <div class="min-w-0">
+                    <div class="row-center" style="gap:6px;">
+                        <span class="corner-badge" id="player-game-num">#01</span>
+                        <h2 class="player-game-title truncate" id="player-game-title">Oyun</h2>
+                        <span class="source-badge player-cat-badge" id="player-game-cat">Arcade</span>
+                    </div>
+                    <div class="mono-sm player-timer-line" id="player-timer-line">⏱ Oturum: 00:00 · Toplam: 0dk</div>
+                </div>
+            </div>
+
+            <div class="player-score-box">
+                <label for="player-score-input" class="mono-sm" style="opacity:0.78;white-space:nowrap;">🏆 En İyi:</label>
+                <input type="text" id="player-score-input" class="metro-input player-score-input" placeholder="Skor / not ekle..." maxlength="48" autocomplete="off">
+                <button type="button" class="metro-flat-btn xs" id="btn-score-save" title="En iyi skor notunu kaydet">Kaydet</button>
+            </div>
+
+            <div class="row-center player-actions-group">
+                <button type="button" class="metro-flat-btn xs" id="btn-player-fav" title="Favorilere ekle/çıkar">☆ Favori</button>
+                <button type="button" class="metro-flat-btn xs" id="btn-touch-toggle" aria-pressed="false" title="Tablet/Telefon dokunmatik tuş katmanı">🎮 Tuşlar</button>
+                <button type="button" class="metro-flat-btn xs" id="btn-player-restart" title="Oyunu yeniden başlat">↻</button>
+                <button type="button" class="metro-flat-btn xs" id="btn-player-fs" title="Tarayıcı tam ekranı">⛶</button>
+                <a href="#" id="btn-player-newtab" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs" title="Yeni sekmede aç">↗</a>
+                <button type="button" class="metro-btn-danger player-close-btn" id="btn-player-close" title="Menüye dön (Esc)">✕ Kapat (Esc)</button>
+            </div>
+        </header>
+
+        <div class="player-stage" id="player-stage">
+            <iframe id="game-iframe" class="player-iframe" title="Oyun Sahnesi" allow="fullscreen; autoplay; gamepad"></iframe>
+
+            <!-- İSTEĞE BAĞLI DOKUNMATİK SANAL TUŞ KATMANI -->
+            <div id="touch-pad-overlay" class="touch-pad-overlay hidden" aria-label="Dokunmatik Sanal Tuş Katmanı">
+                <div class="touch-mode-pill">
+                    <button type="button" class="touch-mini-btn active" id="btn-dpad-arrows" data-dpad-mode="arrows">Ok Tuşları</button>
+                    <button type="button" class="touch-mini-btn" id="btn-dpad-wasd" data-dpad-mode="wasd">WASD</button>
+                    <button type="button" class="touch-mini-btn" id="btn-touch-hide" title="Katmanı kapat">✕</button>
+                </div>
+
+                <div class="touch-clusters">
+                    <!-- SOL: D-PAD (OK / WASD) -->
+                    <div class="touch-dpad" role="group" aria-label="Yön Tuşları">
+                        <span class="touch-spacer"></span>
+                        <button type="button" class="touch-key" data-vkey="up" aria-label="Yukarı"><span id="vk-lbl-up">▲</span></button>
+                        <span class="touch-spacer"></span>
+                        <button type="button" class="touch-key" data-vkey="left" aria-label="Sol"><span id="vk-lbl-left">◀</span></button>
+                        <span class="touch-dpad-core" aria-hidden="true"></span>
+                        <button type="button" class="touch-key" data-vkey="right" aria-label="Sağ"><span id="vk-lbl-right">▶</span></button>
+                        <span class="touch-spacer"></span>
+                        <button type="button" class="touch-key" data-vkey="down" aria-label="Aşağı"><span id="vk-lbl-down">▼</span></button>
+                        <span class="touch-spacer"></span>
+                    </div>
+
+                    <!-- SAĞ: AKSİYON TUŞLARI (SPACE, ENTER, SHIFT, Z, X) -->
+                    <div class="touch-actions" role="group" aria-label="Aksiyon Tuşları">
+                        <div class="touch-action-row">
+                            <button type="button" class="touch-key touch-key-sm" data-vkey="shift">SHIFT</button>
+                            <button type="button" class="touch-key touch-key-sm" data-vkey="enter">ENTER</button>
+                        </div>
+                        <div class="touch-action-row">
+                            <button type="button" class="touch-key touch-key-accent" data-vkey="z">Z</button>
+                            <button type="button" class="touch-key touch-key-accent" data-vkey="x">X</button>
+                        </div>
+                        <button type="button" class="touch-key touch-key-wide" data-vkey="space">SPACE</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js?v=8"></script>
+    <script src="ui-shell.js?v=3"></script>
+    <script src="games.js?v=1"></script>
+</body>
+</html>

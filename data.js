@@ -1878,6 +1878,121 @@ const DEFAULT_SITE_CONFIG = {
             "path": "games/51-Saltline/index.html"
         }
     ],
+    "aiAssistant": {
+        "enabled": true,
+        "title": "Hibrit AI Kutucuğu",
+        "placeholder": "Site, donanım, hava durumu veya başka bir şey sor...",
+        "duckUrl": "https://duck.ai",
+        "minMatchScore": 1,
+        "quickChips": [
+            "Kayseri'de hava nasıl?",
+            "Ana PC ve setup özelliklerin?",
+            "Son blog yazın ve gündem ne?",
+            "51 oyun ve araçlar nerede?"
+        ],
+        "rules": [
+            {
+                "id": "ai-weather",
+                "title": "Kayseri Hava Durumu",
+                "keywords": ["hava", "sicaklik", "derece", "kayseri", "yagmur", "kar", "semsiye", "kiyafet", "weather"],
+                "matchMode": "any",
+                "priority": 95,
+                "answer": "Kayseri'de anlık hava durumu: {{WEATHER}}.\nAnlık saat: {{TIME}} (UTC+3).\nAna ekrandaki hava durumu kutucuğundan kıyafet, şemsiye ve atmosfer tema önerilerini de görebilirsin.",
+                "actionLabel": "",
+                "actionUrl": ""
+            },
+            {
+                "id": "ai-hadith",
+                "title": "Günün Hadisi & 40 Hadis",
+                "keywords": ["hadis", "gunun hadisi", "40 hadis", "kirk hadis", "hadith"],
+                "matchMode": "any",
+                "priority": 92,
+                "answer": "Günün Hadisi:\n{{HADITH}}",
+                "actionLabel": "40 Hadis →",
+                "actionUrl": "#hadis"
+            },
+            {
+                "id": "ai-whoami",
+                "title": "Şaban Efe Benzil Hakkında",
+                "keywords": ["kimsin", "hakkinda", "saban", "efe", "benzil", "neonpeekr", "bolum", "universite", "erciyes", "makine"],
+                "matchMode": "any",
+                "priority": 90,
+                "answer": "Ben Şaban Efe Benzil (@sabanefebenzil / NeonPeekr). Kayseri Melikgazi merkezli, Erciyes Üniversitesi Makine Mühendisliği 1. sınıf öğrencisiyim. 3D CAD (SolidWorks, AutoCAD), 3 kW fiber lazer CNC, donanım modifikasyonu, Android ROM/Kernel ve @nptechtr üzerine çalışıyorum.",
+                "actionLabel": "Hakkımda →",
+                "actionUrl": "#about"
+            },
+            {
+                "id": "ai-blog",
+                "title": "Son Blog Yazısı & Gündem",
+                "keywords": ["blog", "yazi", "son yazi", "makale", "gundem", "haber", "duyuru", "news", "post"],
+                "matchMode": "any",
+                "priority": 88,
+                "answer": "Son blog yazısı: {{LATEST_POST}}\n\nSon akış / duyuru: {{LATEST_NEWS}}",
+                "actionLabel": "Blog'u Aç ↗",
+                "actionUrl": "blog.html"
+            },
+            {
+                "id": "ai-setup",
+                "title": "PC Setup, Mobil Lab & Garaj",
+                "keywords": ["setup", "pc", "bilgisayar", "ekran karti", "islemci", "ryzen", "arc b580", "garaj", "togg", "t10f", "telefon", "14t pro"],
+                "matchMode": "any",
+                "priority": 86,
+                "answer": "Ana PC: AMD Ryzen 5 5500, Intel Arc B580 12GB LE, MSI A520M-A PRO, 16 GB DDR4, Lian Li Vector V100 Mini.\nEv Sunucusu: Core 2 Quad Q6600 · 8 GB DDR2.\nGaraj: Togg T10F V2 Long Range (Gemlik · LFP) · Mobil Lab: Xiaomi 14T Pro (Rothko) & Galaxy S8.",
+                "actionLabel": "Setup & Garaj →",
+                "actionUrl": "#setup"
+            },
+            {
+                "id": "ai-time",
+                "title": "Anlık Saat (Kayseri UTC+3)",
+                "keywords": ["saat", "saat kac", "zaman", "tarih", "time"],
+                "matchMode": "any",
+                "priority": 85,
+                "answer": "Kayseri (UTC+3) anlık saat ve tarih: {{TIME}}.\nHava durumu: {{WEATHER}}.",
+                "actionLabel": "",
+                "actionUrl": ""
+            },
+            {
+                "id": "ai-games",
+                "title": "51 Tarayıcı Oyunu (Arcade)",
+                "keywords": ["oyun", "oyunlar", "arcade", "game", "2048", "tetris", "saltline", "oyna"],
+                "matchMode": "any",
+                "priority": 84,
+                "answer": "Sitede doğrudan tarayıcıda çalışan 51 adet klasik ve modern oyun bulunuyor. Sinema Modu ve tam ekran desteğiyle hemen oynayabilirsin.",
+                "actionLabel": "Oyunlar Hub →",
+                "actionUrl": "games.html"
+            },
+            {
+                "id": "ai-tools",
+                "title": "Yerleşik Araçlar (ISO, ADB, EV, Sistem)",
+                "keywords": ["arac", "araclar", "format", "iso", "winget", "adb", "android", "rom", "root", "ev", "sarj", "sistem", "ip", "ping"],
+                "matchMode": "any",
+                "priority": 82,
+                "answer": "Sitedeki yerleşik araç modülleri:\n• Format & ISO (#toolkit): Winget toplu kurulum ve ISO kaynakları\n• Android & ADB (#android): Fastboot/ADB komutları ve WebUSB\n• EV Şarj (#evcharge): Şarj süresi ve yol maliyeti karşılaştırıcı\n• Sistem & IP (#sysinfo): Anlık IP, ping ve donanım özeti",
+                "actionLabel": "Format & ISO →",
+                "actionUrl": "#toolkit"
+            },
+            {
+                "id": "ai-nptech",
+                "title": "nptech (@nptechtr) & Projeler",
+                "keywords": ["nptech", "nptechtr", "youtube", "video", "kanal", "proje", "projeler", "teng", "tubitak", "cad", "solidworks", "cnc"],
+                "matchMode": "any",
+                "priority": 80,
+                "answer": "@nptechtr YouTube kanalında donanım, Android modifikasyonu ve teknik rehberler paylaşıyorum. Projeler bölümünde TÜBİTAK 2209-A TENG araştırması, 3D CAD tasarımları ve Oracle Cloud otomasyonları yer alıyor.",
+                "actionLabel": "Projeler →",
+                "actionUrl": "#projects"
+            },
+            {
+                "id": "ai-contact",
+                "title": "İletişim & Sosyal Ağlar",
+                "keywords": ["iletisim", "mail", "eposta", "ulas", "sosyal", "instagram", "github", "steam", "telegram", "contact"],
+                "matchMode": "any",
+                "priority": 75,
+                "answer": "E-posta, GitHub, YouTube (@nptechtr), X, Instagram, Telegram ve Steam üzerinden ulaşabilir ya da İletişim sayfasındaki hızlı mesaj formunu kullanabilirsin.",
+                "actionLabel": "İletişim →",
+                "actionUrl": "#contact"
+            }
+        ]
+    },
     "customPinHash": "6e254b59"
 };
 
