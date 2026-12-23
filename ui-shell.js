@@ -361,16 +361,6 @@
             veil.setAttribute("aria-hidden", "true");
             frag.appendChild(veil);
 
-            const handle = document.createElement("button");
-            handle.type = "button";
-            handle.className = "charms-handle";
-            handle.title = "Windows 8 Charms Bar (Alt+C)";
-            handle.setAttribute("aria-label", "Charms Bar Aç");
-            handle.setAttribute("data-i18n", "charmsHandle");
-            handle.textContent = t("charmsHandle", "CHARMS");
-            handle.addEventListener("click", () => openCharms("theme"));
-            frag.appendChild(handle);
-
             const toastStack = document.createElement("div");
             toastStack.id = "metro-toast-stack";
             toastStack.setAttribute("aria-live", "polite");
@@ -488,15 +478,16 @@
        PIVOT SEKMELERİ KAYIT DEFTERİ (TEK SATIRDA YENİ SAYFA EKLEME)
        ================================================================= */
     const pivotRegistry = [
-        { id: "blog",     href: "blog.html",          i18n: "navBlog",     label: "blog",          labelEn: "blog",          count: () => (getConfig().blogPosts || []).filter(isBlogPostPublic).length },
-        { id: "news",     href: "news.html",                               label: "haberler",      labelEn: "news",          count: () => (window.NewsProvider?.cachedDoc ? window.NewsProvider.getPublishedItems().length : null) },
+        { id: "home",     view: "home",     href: "index.html",         label: "ana sayfa",     labelEn: "home",          inPivot: true },
+        { id: "blog",     href: "blog.html",          i18n: "navBlog",     label: "blog",          labelEn: "blog",          inPivot: true, count: () => (getConfig().blogPosts || []).filter(isBlogPostPublic).length },
+        { id: "news",     href: "news.html",                               label: "haberler",      labelEn: "news",          inPivot: true, count: () => (window.NewsProvider?.cachedDoc ? window.NewsProvider.getPublishedItems().length : null) },
+        { id: "tools",    href: "tools.html",                              label: "araçlar",       labelEn: "tools",         inPivot: true, count: () => 44 },
+        { id: "games",    href: "games.html",         i18n: "navGames",    label: "oyunlar",       labelEn: "games",         inPivot: true, count: () => (getConfig().games || []).length },
+        { id: "about",    view: "about",    href: "index.html#about",    i18n: "navAbout",    label: "hakkımda", labelEn: "about", inPivot: true },
         { id: "projects", view: "projects", href: "index.html#projects", i18n: "navProjects", label: "projeler", labelEn: "projects", count: () => (getConfig().projects || []).length },
         { id: "releases", view: "releases", href: "index.html#releases", i18n: "navReleases", label: "sürümler", labelEn: "releases", count: () => (getConfig().githubReleases || []).length, visible: () => (getConfig().githubReleases || []).length > 0 },
-        { id: "games",    href: "games.html",         i18n: "navGames",    label: "oyunlar",       labelEn: "games",         count: () => (getConfig().games || []).length },
-        { id: "tools",    href: "tools.html",                              label: "araçlar",       labelEn: "tools",         count: () => 17 },
         { id: "now",      href: "now.html",           i18n: "navNow",      label: "now",           labelEn: "now" },
         { id: "cv",       href: "cv.html",            i18n: "navCv",       label: "cv",            labelEn: "cv" },
-        { id: "about",    view: "about",    href: "index.html#about",    i18n: "navAbout",    label: "hakkımda", labelEn: "about" },
         { id: "setup",    view: "setup",    href: "index.html#setup",    i18n: "navSetup",    label: "setup",    labelEn: "setup" },
         { id: "hadis",    view: "hadis",    href: "index.html#hadis",    i18n: "navHadis",    label: "40 hadis", labelEn: "40 hadiths" },
         { id: "sysinfo",  view: "sysinfo",  href: "index.html#sysinfo",  i18n: "navSysinfo",  label: "sistem & ip", labelEn: "system & ip" },
@@ -544,7 +535,7 @@
         const activeId = shellState.activePivot ?? shellOpts.activePage;
 
         bar.innerHTML = pivotRegistry
-            .filter(item => typeof item.visible !== "function" || item.visible())
+            .filter(item => item.inPivot === true && (typeof item.visible !== "function" || item.visible()))
             .map(item => {
             const label = resolvePivotLabel(item);
             const active = activeId === item.id;
@@ -913,87 +904,6 @@
         }
     }
 
-    /* =================================================================
-       TABLET/MOBİL YATAY START SCREEN SWIPE & YT MUSIC KAPAK ÖNİZLEME
-       ================================================================= */
-    function initMobileStartSwipe() {
-        const home = $("home-view");
-        if (!home) return;
-        const grid = home.querySelector(".hub-grid");
-        if (!grid || $("mobile-start-pager")) return;
-
-        const pager = document.createElement("div");
-        pager.id = "mobile-start-pager";
-        pager.className = "mobile-start-pager";
-        pager.setAttribute("role", "tablist");
-        pager.setAttribute("aria-label", isEn() ? "Start Screen Panels" : "Start Screen Panelleri");
-        pager.innerHTML = `
-            <button type="button" class="mobile-pager-btn active" data-pane="0" role="tab" aria-selected="true">${escapeHtml(isEn() ? "Start & Tiles" : "Başlat & Kutucuklar")}</button>
-            <button type="button" class="mobile-pager-btn" data-pane="1" role="tab" aria-selected="false">${escapeHtml(isEn() ? "Live Feed" : "Canlı Akış")}</button>`;
-        grid.parentNode.insertBefore(pager, grid);
-
-        const btns = Array.from(pager.querySelectorAll(".mobile-pager-btn"));
-        const setActiveDot = idx => {
-            btns.forEach((b, i) => {
-                b.classList.toggle("active", i === idx);
-                b.setAttribute("aria-selected", String(i === idx));
-            });
-        };
-
-        const scrollToPane = idx => {
-            if (window.innerWidth > 980) return;
-            const target = grid.children[idx];
-            if (target) grid.scrollTo({ left: target.offsetLeft, behavior: shellState.lowEnd ? "auto" : "smooth" });
-            setActiveDot(idx);
-        };
-
-        btns.forEach((b, i) => b.addEventListener("click", () => scrollToPane(i)));
-
-        let scrollRaf = 0;
-        grid.addEventListener("scroll", () => {
-            if (window.innerWidth > 980 || scrollRaf) return;
-            scrollRaf = requestAnimationFrame(() => {
-                scrollRaf = 0;
-                const idx = grid.scrollLeft > grid.clientWidth * 0.42 ? 1 : 0;
-                setActiveDot(idx);
-            });
-        }, { passive: true });
-
-        let sx = 0, sy = 0;
-        grid.addEventListener("touchstart", e => {
-            if (window.innerWidth > 980 || !e.touches.length) return;
-            sx = e.touches[0].clientX;
-            sy = e.touches[0].clientY;
-        }, { passive: true });
-
-        grid.addEventListener("touchend", e => {
-            if (window.innerWidth > 980 || !e.changedTouches.length) return;
-            const dx = e.changedTouches[0].clientX - sx;
-            const dy = e.changedTouches[0].clientY - sy;
-            if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-                scrollToPane(dx < 0 ? 1 : 0);
-            }
-        }, { passive: true });
-    }
-
-    function initYtmCoverPreview() {
-        const titleEl = $("ytm-active-title");
-        const strip = $("ytm-strip");
-        const badge = $("ytm-cover-badge");
-        if (!titleEl || !strip) return;
-
-        const syncCover = () => {
-            const txt = (titleEl.textContent || "").toLowerCase();
-            const isBergen = txt.includes("bergen");
-            strip.setAttribute("data-ytm-artist", isBergen ? "bergen" : "tame");
-            if (badge) badge.textContent = isBergen ? "BERGEN" : "TAME IMPALA";
-        };
-        syncCover();
-        if (typeof MutationObserver !== "undefined") {
-            new MutationObserver(syncCover).observe(titleEl, { childList: true, characterData: true, subtree: true });
-        }
-    }
-
     function applyLanguage(lang, notify = true) {
         shellState.lang = lang === "en" ? "en" : "tr";
         document.documentElement.lang = shellState.lang;
@@ -1123,7 +1033,7 @@
             : `<a href="index.html" class="wp-choice-btn" style="justify-content:space-between;"><span style="font-size:0.85rem;font-weight:600;text-transform:capitalize;">${escapeHtml(t("homeHub", "Ana Sayfa"))}</span><span>→</span></a>`;
 
         const itemsHtml = pivotRegistry
-            .filter(item => typeof item.visible !== "function" || item.visible())
+            .filter(item => item.id !== "home" && (typeof item.visible !== "function" || item.visible()))
             .map(item => {
             const base = resolvePivotLabel(item);
             const cnt = typeof item.count === "function" ? item.count() : null;
@@ -1230,7 +1140,7 @@
                         }
                     },
                     { keys: ["git haberler", "go news", "haberler"], badge: "Komut", title: "📰 Git: Günlük Haberler (news.html)", sub: "Günlük Brifing Merkezi", run: () => { closeModal(); window.location.href = "news.html"; } },
-                    { keys: ["git araclar", "go tools", "araclar"], badge: "Komut", title: "🧰 Git: Tarayıcı Araçları (tools.html)", sub: "17 istemci tarafı araç", run: () => { closeModal(); window.location.href = "tools.html"; } },
+                    { keys: ["git araclar", "go tools", "araclar"], badge: "Komut", title: "🧰 Git: Tarayıcı Araçları (tools.html)", sub: "44 istemci tarafı araç", run: () => { closeModal(); window.location.href = "tools.html"; } },
                     { keys: ["ambient", "masa saati"], badge: "Komut", title: "🕒 Ambient Masa Saati (#ambient)", sub: "Tam ekran saat & Pomodoro", run: () => { closeModal(); api._openAmbient(); } },
                     { keys: ["lowend", "low-end", "dusuk guc", "performans"], badge: "Komut", title: "⚡ Low-End Performans Modunu Aç/Kapa", sub: shellState.lowEnd ? "Şu an AÇIK → Standart moda geç" : "Şu an KAPALI → Düşük güç modunu aç", run: () => { closeModal(); toggleLowEndMode(); } },
                     { keys: ["terminal", "konsol", "cmd", "alt+t"], badge: "Komut", title: "⌨ İnteraktif Terminal Aç (Alt+T / ~)", sub: "help, neofetch, ls, open, theme, density", run: () => { closeModal(); openTerminal(); } },
@@ -1460,7 +1370,34 @@
                     { id: "qr-barcode",    icon: "🏁", tr: "QR Kod & Barkod (EAN/128)",   en: "QR Code & Barcode",           kw: "qr kod barkod barcode ean13 code128 jsbarcode png svg" },
                     { id: "latex-render",  icon: "∑",  tr: "LaTeX → PNG / SVG",           en: "LaTeX → PNG / SVG",           kw: "latex katex matematik formul denklem png svg" },
                     { id: "tr-text",       icon: "🇹🇷", tr: "Türkçe tr-TR Metin Temizleyici", en: "Turkish tr-TR Text Cleaner", kw: "turkce tr-tr metin temizle tekrar slug kelime okuma suresi buyuk kucuk harf" },
-                    { id: "diff-checker",  icon: "⚖",  tr: "Yan Yana Renkli Diff Checker", en: "Side-by-Side Diff Checker",  kw: "diff karsilastir fark yan yana renkli kod" }
+                    { id: "diff-checker",  icon: "⚖",  tr: "Yan Yana Renkli Diff Checker", en: "Side-by-Side Diff Checker",  kw: "diff karsilastir fark yan yana renkli kod" },
+                    { id: "ip-cidr",       icon: "🌐", tr: "IP / CIDR Subnet Hesaplayıcı", en: "IP / CIDR Subnet Calculator", kw: "ip cidr subnet ag maske broadcast host ikili network" },
+                    { id: "chmod-calc",    icon: "🛡", tr: "Linux chmod İzin Hesaplayıcı", en: "Linux chmod Calculator",     kw: "linux chmod izin 0755 rwx oktal sembolik permission" },
+                    { id: "cron-explain",  icon: "⏰", tr: "Cron İfade Türkçe Açıklayıcı", en: "5-Field Cron Explainer",     kw: "cron zamanlayici schedule ifade acikla" },
+                    { id: "unix-time",     icon: "🕒", tr: "Unix Timestamp ↔ Tarih",       en: "Unix Timestamp ↔ Date",      kw: "unix timestamp epoch tarih utc iso saniye milisaniye" },
+                    { id: "base64-utf8",   icon: "🔤", tr: "Base64 Encode / Decode (UTF-8)", en: "Base64 Encode / Decode (UTF-8)", kw: "base64 encode decode utf8 url-safe dosya" },
+                    { id: "sha256-hash",   icon: "#️⃣", tr: "SHA-256 Hash (Metin / Dosya)", en: "SHA-256 Hash (Text / File)", kw: "sha256 sha512 hash ozet checksum web crypto" },
+                    { id: "jwt-decode",    icon: "🪪", tr: "Yerel JWT Decode",             en: "Local JWT Decoder",          kw: "jwt token header payload base64url decode" },
+                    { id: "url-codec",     icon: "🔗", tr: "URL Encode / Decode & Query",  en: "URL Encode / Decode & Query", kw: "url encode decode query parametre querystring" },
+                    { id: "regex-tester",  icon: "🔎", tr: "Canlı RegEx Test Alanı",       en: "Live RegEx Tester",          kw: "regex regexp duzenli ifade test eslesme replace" },
+                    { id: "pass-gen",      icon: "🔑", tr: "Kriptografik Şifre Üretici",   en: "Cryptographic Password Generator", kw: "sifre parola password uretici entropi kripto" },
+                    { id: "aes-vault",     icon: "🔐", tr: "Şifreli Not / Dosya Kasası (.enc)", en: "Encrypted Note / File Vault (.enc)", kw: "aes gcm pbkdf2 sifreli kasa enc not dosya" },
+                    { id: "aero-glass",    icon: "💧", tr: "Frutiger Aero Cam & Gradyan",  en: "Frutiger Aero Glass & Gradient", kw: "frutiger aero cam glassmorphism backdrop filter css gradyan" },
+                    { id: "pomodoro-timer", icon: "🍅", tr: "Pomodoro Çalışma Sayacı",     en: "Pomodoro Focus Timer",       kw: "pomodoro odak sayac timer mola calisma" },
+                    { id: "mfg-calc",      icon: "⚙",  tr: "Freze/Torna Devir-İlerleme & ISO Geçme", en: "Speed/Feed & ISO Fits", kw: "freze torna cnc devir ilerleme vc vf iso h7 g6 tolerans gecme imalat" },
+                    { id: "beam-calc",     icon: "📐", tr: "Basit Kiriş Sehim & Emniyet Katsayısı", en: "Beam Deflection & SF", kw: "kiris sehim mukavemet statik egilme gerilme emniyet katsayisi" },
+                    { id: "inj-calc",      icon: "🏭", tr: "Plastik Enjeksiyon Gramaj & Kapama", en: "Injection Weight & Clamp", kw: "plastik enjeksiyon gramaj tonaj kapama kuvveti kalip" },
+                    { id: "matrix-calc",   icon: "🧮", tr: "2x2 & 3x3 Matris İşlemcisi",   en: "2x2 & 3x3 Matrix Calc",      kw: "matris determinant ters transpoz ozdeger lineer cebir" },
+                    { id: "complex-calc",  icon: "ℂ",  tr: "Karmaşık Sayı (Kartezyen ↔ Kutupsal)", en: "Complex Number Lab", kw: "karmasik sayi complex kartezyen kutupsal fazor" },
+                    { id: "error-calc",    icon: "σ",  tr: "Hata & Belirsizlik Analizi",   en: "Error & Uncertainty Analysis", kw: "hata belirsizlik ortalama standart sapma lab istatistik" },
+                    { id: "unit-conv",     icon: "⇄",  tr: "Mühendislik Birim Çevirici",   en: "Engineering Unit Converter", kw: "birim cevirici nm lbf mpa bar psi kw hp mm inc" },
+                    { id: "llm-vram",      icon: "🧠", tr: "Yerel LLM VRAM Hesaplayıcı",   en: "Local LLM VRAM Calculator",  kw: "llm vram gpu arc b580 quantize q4 fp16 kv cache yapay zeka ai" },
+                    { id: "profile-cut",   icon: "📏", tr: "Profil Ağırlık & 1D Boy Kesim (FFD)", en: "Metal Weight & 1D Cut", kw: "profil agirlik kutu boru lama kosebent mil 1d boy kesim fire ffd" },
+                    { id: "filament-calc", icon: "🧵", tr: "3D Baskı Filament Gramaj & Maliyet", en: "3D Print Filament Calc", kw: "3d baski filament stl pla petg abs gramaj maliyet" },
+                    { id: "solar-size",    icon: "☀",  tr: "Çatı Solar Panel & Batarya Boyutlandırma", en: "Roof Solar & Battery", kw: "solar gunes panel batarya cati kwh enerji" },
+                    { id: "tire-compare",  icon: "🛞", tr: "Lastik Ebadı Karşılaştırıcı",  en: "Tire Size Comparator",       kw: "lastik ebat jant cap farki hiz sapmasi otomotiv" },
+                    { id: "fuel-compare",  icon: "⛽", tr: "AC / Solar / DC / Benzin / Dizel / LPG", en: "100 km Energy Cost", kw: "yakit maliyet benzin dizel lpg ac dc solar 100 km" },
+                    { id: "ev-trip",       icon: "🔋", tr: "EV Kış/Hız Menzil & Şarj Molası", en: "EV Range & Charging Stops", kw: "ev menzil togg t10f kis hiz sarj molasi elektrikli arac" }
                 ];
                 const out = [];
                 for (const item of catalog) {
@@ -1767,8 +1704,6 @@
 
         applyLanguage(shellState.lang, false);
         focusTrap.observeKnownModals();
-        initMobileStartSwipe();
-        initYtmCoverPreview();
         initAnalytics();
         initPwaServiceWorker();
         if (shellState.lockScreenEnabled && !sessionStorage.getItem("seb_lock_dismissed")) {

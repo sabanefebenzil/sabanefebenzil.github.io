@@ -187,351 +187,344 @@
     }
 
     /* =================================================================
-       ARAÇ KATALOĞU & KATEGORİLER
+       ARAÇ KATALOĞU & 3 ANA KATEGORİ + SIK KULLANILANLAR
        ================================================================= */
     const CATEGORIES = [
-        { id: "all",    tr: "Tümü",               en: "All" },
-        { id: "doc",    tr: "Belge & PDF",        en: "Docs & PDF" },
-        { id: "data",   tr: "Tablo & Grafik",     en: "Tables & Charts" },
-        { id: "media",  tr: "Görsel, SVG & ZIP",  en: "Image, SVG & ZIP" },
-        { id: "code",   tr: "Kod & Metin",        en: "Code & Text" },
-        { id: "net",    tr: "Ağ & Sistem",        en: "Network & System" },
-        { id: "crypto", tr: "Kodlama & Güvenlik", en: "Encoding & Security" },
-        { id: "design",   tr: "Tasarım & Odak",       en: "Design & Focus" },
-        { id: "mfg",      tr: "İmalat & Enjeksiyon",  en: "Machining & Molding" },
-        { id: "eng",      tr: "Mühendislik & Lab",    en: "Engineering & Lab" },
-        { id: "ai",       tr: "Yerel AI / VRAM",      en: "Local AI / VRAM" },
-        { id: "workshop", tr: "Atölye & 3D Baskı",    en: "Workshop & 3D Print" },
-        { id: "ev",       tr: "Solar & Otomotiv/EV",  en: "Solar & Auto/EV" }
+        { id: "cad",   tr: "Atölye & CAD",  en: "Workshop & CAD" },
+        { id: "pc",    tr: "PC & Donanım",  en: "PC & Hardware" },
+        { id: "daily", tr: "Dosya & Günlük", en: "Files & Daily" }
     ];
 
+    const FAVS_STORAGE_KEY = "seb_tools_favs_v1";
+    const DEFAULT_FAV_IDS = ["pdf-edit", "img-batch", "mfg-calc", "llm-vram", "unit-conv"];
+
     const TOOLS = [
-        // 1. Belge & PDF
+        // 1. Belge & PDF → Dosya & Günlük
         {
-            id: "html-pdf", cat: "doc", icon: "📄", lib: "html2pdf / jsPDF",
+            id: "html-pdf", cat: "daily", icon: "📄", lib: "html2pdf / jsPDF",
             tr: "HTML → PDF", en: "HTML → PDF",
             subTr: "Vektörel print, html2pdf.js, jsPDF & sandbox önizleme",
             subEn: "Vector print, html2pdf.js, jsPDF & sandboxed preview",
             render: renderHtmlPdfTool
         },
         {
-            id: "json-pdf", cat: "doc", icon: "🧾", lib: "jsPDF",
+            id: "json-pdf", cat: "daily", icon: "🧾", lib: "jsPDF",
             tr: "JSON Doğrulayıcı & PDF", en: "JSON Validator & PDF",
             subTr: "Doğrula, biçimlendir, küçült, sırala & PDF dışa aktar",
             subEn: "Validate, format, minify, sort keys & export PDF",
             render: renderJsonPdfTool
         },
         {
-            id: "md-pdf", cat: "doc", icon: "📝", lib: "marked.js / html2pdf",
+            id: "md-pdf", cat: "daily", icon: "📝", lib: "marked.js / html2pdf",
             tr: "Markdown → PDF", en: "Markdown → PDF",
             subTr: "Canlı marked.js önizleme, vektörel & html2pdf çıktısı",
             subEn: "Live marked.js preview, vector print & html2pdf export",
             render: renderMdPdfTool
         },
         {
-            id: "pdf-edit", cat: "doc", icon: "📑", lib: "pdf-lib",
+            id: "pdf-edit", cat: "daily", icon: "📑", lib: "pdf-lib",
             tr: "PDF Birleştir / Böl / Döndür", en: "PDF Merge / Split / Rotate",
             subTr: "Çoklu PDF birleştir, sayfa ayır, sil veya döndür",
             subEn: "Merge multiple PDFs, extract, delete or rotate pages",
             render: renderPdfEditTool
         },
         {
-            id: "pdf-extract", cat: "doc", icon: "🔍", lib: "PDF.js + Opsiyonel OCR",
+            id: "pdf-extract", cat: "daily", icon: "🔍", lib: "PDF.js + Opsiyonel OCR",
             tr: "PDF → PNG/JPG & Metin / OCR", en: "PDF → Image & Text / OCR",
             subTr: "Sayfaları görsele çevir, metin çıkar, onaylı Türkçe OCR",
             subEn: "Render pages to PNG/JPG, extract text, opt-in Turkish OCR",
             render: renderPdfExtractTool
         },
 
-        // 2. Tablo & Grafik
+        // 2. Tablo & Grafik → Dosya & Günlük
         {
-            id: "sheet-convert", cat: "data", icon: "📊", lib: "SheetJS",
+            id: "sheet-convert", cat: "daily", icon: "📊", lib: "SheetJS",
             tr: "Excel/CSV ↔ JSON/HTML/MD", en: "Excel/CSV ↔ JSON/HTML/MD",
             subTr: "XLSX, CSV, JSON, HTML ve Markdown tablo dönüştürücü",
             subEn: "Convert between XLSX, CSV, JSON, HTML & Markdown tables",
             render: renderSheetConvertTool
         },
         {
-            id: "csv-chart", cat: "data", icon: "📈", lib: "Chart.js",
+            id: "csv-chart", cat: "daily", icon: "📈", lib: "Chart.js",
             tr: "CSV → Grafik PNG", en: "CSV → Chart PNG",
             subTr: "Çizgi, sütun, alan grafiği oluştur ve PNG indir",
             subEn: "Generate line, bar & area charts from CSV as PNG",
             render: renderCsvChartTool
         },
 
-        // 3. Görsel, Favicon, SVG & Arşiv
+        // 3. Görsel, Favicon, SVG & Arşiv → Dosya & Günlük
         {
-            id: "img-to-pdf", cat: "media", icon: "🖼", lib: "jsPDF",
+            id: "img-to-pdf", cat: "daily", icon: "🖼", lib: "jsPDF",
             tr: "Çoklu Görsel → Tek PDF", en: "Multi-Image → Single PDF",
             subTr: "PNG/JPG/WebP dosyalarını sırala ve tek PDF yap",
             subEn: "Order multiple images and combine into one PDF",
             render: renderImgToPdfTool
         },
         {
-            id: "img-batch", cat: "media", icon: "🗜", lib: "Canvas / JSZip",
+            id: "img-batch", cat: "daily", icon: "🗜", lib: "Canvas / JSZip",
             tr: "Toplu Görsel Sıkıştırıcı", en: "Batch Image Compressor",
             subTr: "Canvas ile boyut, kalite ve WebP/JPG/PNG dönüştürme",
             subEn: "Resize, compress & convert WebP/JPG/PNG on Canvas",
             render: renderImgBatchTool
         },
         {
-            id: "favicon-gen", cat: "media", icon: "⭐", lib: "Canvas / JSZip",
+            id: "favicon-gen", cat: "daily", icon: "⭐", lib: "Canvas / JSZip",
             tr: "Favicon.ico + PNG Seti", en: "Favicon.ico + PNG Set",
             subTr: "Tek logodan gerçek favicon.ico, Apple/PWA PNG & ZIP",
             subEn: "Generate real favicon.ico, Apple/PWA PNGs & manifest ZIP",
             render: renderFaviconTool
         },
         {
-            id: "svg-tool", cat: "media", icon: "✒", lib: "Yerel Canvas",
+            id: "svg-tool", cat: "daily", icon: "✒", lib: "Yerel Canvas",
             tr: "SVG ↔ PNG / JSX & Temizle", en: "SVG ↔ PNG / JSX & Cleaner",
             subTr: "SVG temizle, PNG'ye veya React JSX bileşenine çevir",
             subEn: "Clean SVG, export PNG, convert to React JSX or wrap PNG",
             render: renderSvgTool
         },
         {
-            id: "exif-clean", cat: "media", icon: "🧭", lib: "Yerel EXIF + Canvas",
+            id: "exif-clean", cat: "daily", icon: "🧭", lib: "Yerel EXIF + Canvas",
             tr: "EXIF / GPS Oku & Temizle", en: "EXIF / GPS Reader & Stripper",
             subTr: "Kamera/konum verisini oku ve Canvas ile tamamen sil",
             subEn: "Inspect JPEG EXIF/GPS metadata & strip cleanly via Canvas",
             render: renderExifTool
         },
         {
-            id: "zip-tool", cat: "media", icon: "📦", lib: "JSZip",
+            id: "zip-tool", cat: "daily", icon: "📦", lib: "JSZip",
             tr: "Toplu .zip Paketle & Listele", en: "Batch .zip Pack & Inspect",
             subTr: "Dosyaları .zip paketle veya mevcut .zip içeriğini çıkar",
             subEn: "Pack files into .zip or list & extract existing .zip files",
             render: renderZipTool
         },
 
-        // 4. Kod & Metin
+        // 4. Kod & Metin → QR & TR Metin (Dosya & Günlük), LaTeX & Diff (PC & Donanım)
         {
-            id: "qr-barcode", cat: "code", icon: "🏁", lib: "QR + JsBarcode",
+            id: "qr-barcode", cat: "daily", icon: "🏁", lib: "QR + JsBarcode",
             tr: "QR Kod & Barkod (EAN/128)", en: "QR Code & Barcode",
             subTr: "QR kod, EAN-13 ve Code 128 barkod (PNG & SVG)",
             subEn: "QR Code, EAN-13 & Code 128 barcode export (PNG/SVG)",
             render: renderQrBarcodeTool
         },
         {
-            id: "latex-render", cat: "code", icon: "∑", lib: "KaTeX",
+            id: "latex-render", cat: "pc", icon: "∑", lib: "KaTeX",
             tr: "LaTeX → PNG / SVG", en: "LaTeX → PNG / SVG",
             subTr: "KaTeX ile matematik formülü önizle, SVG/PNG indir",
             subEn: "Render math formulas with KaTeX to SVG or PNG",
             render: renderLatexTool
         },
         {
-            id: "tr-text", cat: "code", icon: "🇹🇷", lib: "Yerel tr-TR",
+            id: "tr-text", cat: "daily", icon: "🇹🇷", lib: "Yerel tr-TR",
             tr: "Türkçe tr-TR Metin Temizleyici", en: "Turkish tr-TR Text Cleaner",
             subTr: "i/İ, ı/I dönüşüm, tekrar sil, slug & okuma süresi",
             subEn: "tr-TR case (i/İ, ı/I), dedupe, slug & reading time",
             render: renderTrTextTool
         },
         {
-            id: "diff-checker", cat: "code", icon: "⚖", lib: "Yerel LCS Diff",
+            id: "diff-checker", cat: "pc", icon: "⚖", lib: "Yerel LCS Diff",
             tr: "Yan Yana Renkli Diff Checker", en: "Side-by-Side Diff Checker",
             subTr: "Satır ve kelime bazlı renkli fark karşılaştırıcı",
             subEn: "Color-coded line & inline word diff comparison",
             render: renderDiffTool
         },
 
-        // 5. Ağ & Sistem (Yerleşik Web API)
+        // 5. Ağ & Sistem → PC & Donanım
         {
-            id: "ip-cidr", cat: "net", icon: "🌐", lib: "Yerleşik Web API",
+            id: "ip-cidr", cat: "pc", icon: "🌐", lib: "Yerleşik Web API",
             tr: "IP / CIDR Subnet Hesaplayıcı", en: "IP / CIDR Subnet Calculator",
             subTr: "Ağ, yayın, maske, ilk/son IP, host sayısı & ikili görünüm",
             subEn: "Network, broadcast, mask, usable range, host count & binary",
             render: renderIpCidrTool
         },
         {
-            id: "chmod-calc", cat: "net", icon: "🛡", lib: "Yerleşik Web API",
+            id: "chmod-calc", cat: "pc", icon: "🛡", lib: "Yerleşik Web API",
             tr: "Linux chmod İzin Hesaplayıcı", en: "Linux chmod Calculator",
             subTr: "Onay kutusu ↔ oktal (0755) ↔ sembolik (rwxr-xr-x)",
             subEn: "Checkboxes ↔ octal (0755) ↔ symbolic (rwxr-xr-x) sync",
             render: renderChmodTool
         },
         {
-            id: "cron-explain", cat: "net", icon: "⏰", lib: "Yerleşik Web API",
+            id: "cron-explain", cat: "pc", icon: "⏰", lib: "Yerleşik Web API",
             tr: "Cron İfade Türkçe Açıklayıcı", en: "5-Field Cron Explainer",
             subTr: "5 alanlı cron ifadesini Türkçeye çevir & sonraki 5 çalışma",
             subEn: "Explain 5-field cron in Turkish & preview next 5 runs",
             render: renderCronTool
         },
         {
-            id: "unix-time", cat: "net", icon: "🕒", lib: "Yerleşik Web API",
+            id: "unix-time", cat: "pc", icon: "🕒", lib: "Yerleşik Web API",
             tr: "Unix Timestamp ↔ Tarih", en: "Unix Timestamp ↔ Date",
             subTr: "Saniye/milisaniye ↔ yerel/UTC/ISO tarih dönüştürücü",
             subEn: "Seconds/milliseconds ↔ local/UTC/ISO date converter",
             render: renderUnixTimeTool
         },
 
-        // 6. Kodlama & Güvenlik (Yerleşik Web API / Web Crypto)
+        // 6. Kodlama & Güvenlik → PC & Donanım
         {
-            id: "base64-utf8", cat: "crypto", icon: "🔤", lib: "TextEncoder / UTF-8",
+            id: "base64-utf8", cat: "pc", icon: "🔤", lib: "TextEncoder / UTF-8",
             tr: "Base64 Encode / Decode (UTF-8)", en: "Base64 Encode / Decode (UTF-8)",
             subTr: "Türkçe karakter & dosya uyumlu Base64 / URL-safe dönüşüm",
             subEn: "UTF-8/Turkish & file-safe Base64 and URL-safe encoder",
             render: renderBase64Tool
         },
         {
-            id: "sha256-hash", cat: "crypto", icon: "#️⃣", lib: "Web Crypto API",
+            id: "sha256-hash", cat: "pc", icon: "#️⃣", lib: "Web Crypto API",
             tr: "SHA-256 Hash (Metin / Dosya)", en: "SHA-256 Hash (Text / File)",
             subTr: "Tarayıcı içi Web Crypto SHA-256/512 özet & doğrulama",
             subEn: "In-browser Web Crypto SHA-256/512 digest & checksum verify",
             render: renderSha256Tool
         },
         {
-            id: "jwt-decode", cat: "crypto", icon: "🪪", lib: "Yerel Base64URL",
+            id: "jwt-decode", cat: "pc", icon: "🪪", lib: "Yerel Base64URL",
             tr: "Yerel JWT Decode", en: "Local JWT Decoder",
             subTr: "Header, Payload ve exp/iat çözümleme (imza doğrulanmaz)",
             subEn: "Inspect JWT Header, Payload & timestamps (no signature verify)",
             render: renderJwtTool
         },
         {
-            id: "url-codec", cat: "crypto", icon: "🔗", lib: "URL Web API",
+            id: "url-codec", cat: "pc", icon: "🔗", lib: "URL Web API",
             tr: "URL Encode / Decode & Query", en: "URL Encode / Decode & Query",
             subTr: "encodeURIComponent, encodeURI ve sorgu parametresi ayrıştırıcı",
             subEn: "encodeURIComponent, encodeURI & query string parser",
             render: renderUrlCodecTool
         },
         {
-            id: "regex-tester", cat: "crypto", icon: "🔎", lib: "Web Worker Korumalı",
+            id: "regex-tester", cat: "pc", icon: "🔎", lib: "Web Worker Korumalı",
             tr: "Canlı RegEx Test Alanı", en: "Live RegEx Tester",
             subTr: "Zaman aşımı korumalı eşleşme vurgulama, gruplar & değiştir",
             subEn: "Timeout-protected match highlighter, groups & replace",
             render: renderRegexTool
         },
         {
-            id: "pass-gen", cat: "crypto", icon: "🔑", lib: "crypto.getRandomValues",
+            id: "pass-gen", cat: "pc", icon: "🔑", lib: "crypto.getRandomValues",
             tr: "Kriptografik Şifre Üretici", en: "Cryptographic Password Generator",
             subTr: "crypto.getRandomValues() ile tarafsız şifre & entropi ölçümü",
             subEn: "Unbiased crypto.getRandomValues() passwords & entropy meter",
             render: renderPassGenTool
         },
         {
-            id: "aes-vault", cat: "crypto", icon: "🔐", lib: "AES-GCM + PBKDF2",
+            id: "aes-vault", cat: "pc", icon: "🔐", lib: "AES-GCM + PBKDF2",
             tr: "Şifreli Not / Dosya Kasası (.enc)", en: "Encrypted Note / File Vault (.enc)",
             subTr: "Parolalı AES-256-GCM + PBKDF2 şifreleme, .enc indir & çöz",
             subEn: "Password AES-256-GCM + PBKDF2 vault, download & decrypt .enc",
             render: renderAesVaultTool
         },
 
-        // 7. Tasarım & Odak (Yerleşik Web API)
+        // 7. Tasarım & Odak → Dosya & Günlük
         {
-            id: "aero-glass", cat: "design", icon: "💧", lib: "CSS / Frutiger Aero",
+            id: "aero-glass", cat: "daily", icon: "💧", lib: "CSS / Frutiger Aero",
             tr: "Frutiger Aero Cam & Gradyan", en: "Frutiger Aero Glass & Gradient",
             subTr: "backdrop-filter, saydamlık, kenarlık & parlaklık CSS üretici",
             subEn: "backdrop-filter, opacity, border & gloss CSS generator",
             render: renderAeroGlassTool
         },
         {
-            id: "pomodoro-timer", cat: "design", icon: "🍅", lib: "Web Audio / Title API",
+            id: "pomodoro-timer", cat: "daily", icon: "🍅", lib: "Web Audio / Title API",
             tr: "Pomodoro Çalışma Sayacı", en: "Pomodoro Focus Timer",
             subTr: "Sekme başlığı geri sayımı, Web Audio zil & Low-End görsel uyarı",
             subEn: "Tab-title countdown, Web Audio chime & Low-End visual alert",
             render: renderPomodoroTool
         },
 
-        // 8. Talaşlı İmalat & Enjeksiyon (Yerel / %100 Tarayıcı)
+        // 8. Talaşlı İmalat & Enjeksiyon → Atölye & CAD
         {
-            id: "mfg-calc", cat: "mfg", icon: "⚙", lib: "Yerel Formül",
+            id: "mfg-calc", cat: "cad", icon: "⚙", lib: "Yerel Formül",
             tr: "Freze/Torna Devir-İlerleme & ISO Geçme", en: "Speed/Feed & ISO Fits",
             subTr: "Vc, D → n; z, fz → Vf ve ISO H7/g6, H7/h6, H7/k6, H7/p6 tablosu",
             subEn: "Vc, D → n; z, fz → Vf and ISO H7/g6, H7/h6, H7/k6, H7/p6 table",
             render: renderMfgSpeedFeedIsoTool
         },
         {
-            id: "beam-calc", cat: "mfg", icon: "📐", lib: "Yerel Statik/Mukavemet",
+            id: "beam-calc", cat: "cad", icon: "📐", lib: "Yerel Statik/Mukavemet",
             tr: "Basit Kiriş Sehim & Emniyet Katsayısı", en: "Beam Deflection & SF",
             subTr: "Orta noktasal yükte sehim, eğilme gerilmesi ve akma emniyeti",
             subEn: "Mid-span point load deflection, bending stress & safety factor",
             render: renderBeamDeflectionTool
         },
         {
-            id: "inj-calc", cat: "mfg", icon: "🏭", lib: "Yerel Tahmin",
+            id: "inj-calc", cat: "cad", icon: "🏭", lib: "Yerel Tahmin",
             tr: "Plastik Enjeksiyon Gramaj & Kapama", en: "Injection Weight & Clamp",
             subTr: "Parça hacmi/yoğunluktan gramaj ve yaklaşık tonaj/kapama kuvveti",
             subEn: "Shot weight and approximate clamping force estimation",
             render: renderInjectionMoldingTool
         },
 
-        // 9. 1. Sınıf Mühendislik & Lab
+        // 9. 1. Sınıf Mühendislik & Lab → Atölye & CAD
         {
-            id: "matrix-calc", cat: "eng", icon: "🧮", lib: "Yerel Lineer Cebir",
+            id: "matrix-calc", cat: "cad", icon: "🧮", lib: "Yerel Lineer Cebir",
             tr: "2x2 & 3x3 Matris İşlemcisi", en: "2x2 & 3x3 Matrix Calc",
             subTr: "Determinant, ters, transpoz ve 2x2 özdeğerler",
             subEn: "Determinant, inverse, transpose & 2x2 eigenvalues",
             render: renderMatrixTool
         },
         {
-            id: "complex-calc", cat: "eng", icon: "ℂ", lib: "Yerel Matematik",
+            id: "complex-calc", cat: "cad", icon: "ℂ", lib: "Yerel Matematik",
             tr: "Karmaşık Sayı (Kartezyen ↔ Kutupsal)", en: "Complex Number Lab",
             subTr: "Kartezyen ↔ kutupsal dönüşüm ve dört işlem",
             subEn: "Cartesian ↔ polar conversion & arithmetic",
             render: renderComplexTool
         },
         {
-            id: "error-calc", cat: "eng", icon: "σ", lib: "Yerel İstatistik",
+            id: "error-calc", cat: "cad", icon: "σ", lib: "Yerel İstatistik",
             tr: "Hata & Belirsizlik Analizi", en: "Error & Uncertainty Analysis",
             subTr: "Ortalama, std sapma, standart hata ve % bağıl hata",
             subEn: "Mean, std deviation, standard error & % relative error",
             render: renderErrorAnalysisTool
         },
         {
-            id: "unit-conv", cat: "eng", icon: "⇄", lib: "Yerel Çevirici",
+            id: "unit-conv", cat: "cad", icon: "⇄", lib: "Yerel Çevirici",
             tr: "Mühendislik Birim Çevirici", en: "Engineering Unit Converter",
             subTr: "Nm ↔ lbf·ft, MPa ↔ bar ↔ psi, kW ↔ HP, mm ↔ inç",
             subEn: "Nm ↔ lbf·ft, MPa ↔ bar ↔ psi, kW ↔ HP, mm ↔ in",
             render: renderEngUnitConverterTool
         },
 
-        // 10. Yerel AI / VRAM
+        // 10. Yerel AI / VRAM → PC & Donanım
         {
-            id: "llm-vram", cat: "ai", icon: "🧠", lib: "Yerel Tahmin",
+            id: "llm-vram", cat: "pc", icon: "🧠", lib: "Yerel Tahmin",
             tr: "Yerel LLM VRAM Hesaplayıcı", en: "Local LLM VRAM Calculator",
             subTr: "7B–32B/özel, Q4_K_M–FP16, KV cache & 12 GB Arc B580 referansı",
             subEn: "7B–32B/custom, Q4_K_M–FP16, KV cache & 12 GB Arc B580 bar",
             render: renderLlmVramTool
         },
 
-        // 11. Atölye & 3D Baskı
+        // 11. Atölye & 3D Baskı → Atölye & CAD
         {
-            id: "profile-cut", cat: "workshop", icon: "📏", lib: "Yerel FFD Plan",
+            id: "profile-cut", cat: "cad", icon: "📏", lib: "Yerel FFD Plan",
             tr: "Profil Ağırlık & 1D Boy Kesim (FFD)", en: "Metal Weight & 1D Cut",
             subTr: "Kutu/boru/lama/köşebent/mil ağırlık ve 6000 mm fire optimizasyonu",
             subEn: "Profile weight & First-Fit Decreasing 6000 mm bar nesting",
             render: renderProfileAndCutTool
         },
         {
-            id: "filament-calc", cat: "workshop", icon: "🧵", lib: "Yerel STL / Hacim",
+            id: "filament-calc", cat: "cad", icon: "🧵", lib: "Yerel STL / Hacim",
             tr: "3D Baskı Filament Gramaj & Maliyet", en: "3D Print Filament Calc",
             subTr: "İkili/ASCII STL hacim okuma veya cm³ → PLA/PETG/ABS/PA maliyeti",
             subEn: "Binary/ASCII STL volume or cm³ → PLA/PETG/ABS/PA cost",
             render: renderFilamentTool
         },
 
-        // 12. Solar & Otomotiv/EV
+        // 12. Solar & Otomotiv/EV → Atölye & CAD
         {
-            id: "solar-size", cat: "ev", icon: "☀", lib: "Yerel Boyutlandırma",
+            id: "solar-size", cat: "cad", icon: "☀", lib: "Yerel Boyutlandırma",
             tr: "Çatı Solar Panel & Batarya Boyutlandırma", en: "Roof Solar & Battery",
             subTr: "Çatı m², günlük kWh, güneşlenme ve yedeklemeye göre sistem hesabı",
             subEn: "Size panels & battery from roof m², daily kWh, sun & backup",
             render: renderSolarSizingTool
         },
         {
-            id: "tire-compare", cat: "ev", icon: "🛞", lib: "Yerel Otomotiv",
+            id: "tire-compare", cat: "cad", icon: "🛞", lib: "Yerel Otomotiv",
             tr: "Lastik Ebadı Karşılaştırıcı", en: "Tire Size Comparator",
             subTr: "245/40 R19 vb. çap farkı %, yükseklik ve hız sapması",
             subEn: "Compare tire specs: diameter %, ride height & speedo error",
             render: renderTireCompareTool
         },
         {
-            id: "fuel-compare", cat: "ev", icon: "⛽", lib: "Yerel Maliyet",
+            id: "fuel-compare", cat: "cad", icon: "⛽", lib: "Yerel Maliyet",
             tr: "AC / Solar / DC / Benzin / Dizel / LPG", en: "100 km Energy Cost",
             subTr: "100 km ve yıllık yakıt/enerji maliyeti karşılaştırması",
             subEn: "100 km & annual cost comparison across EV and ICE fuels",
             render: renderFuelCostCompareTool
         },
         {
-            id: "ev-trip", cat: "ev", icon: "🔋", lib: "Yerel Menzil Modeli",
+            id: "ev-trip", cat: "cad", icon: "🔋", lib: "Yerel Menzil Modeli",
             tr: "EV Kış/Hız Menzil & Şarj Molası", en: "EV Range & Charging Stops",
             subTr: "90/110/130 km/s, kış etkisi & Togg T10F V2 LR profili",
             subEn: "Speed/winter impact & stops incl. Togg T10F V2 LR profile",
@@ -540,9 +533,10 @@
     ];
 
     const state = {
-        cat: "all",
+        cat: "daily",
         filter: "",
-        activeId: "html-pdf",
+        activeId: "pdf-edit",
+        favIds: [],
         activeChart: null,
         cleanup: null,
         defaultTitle: document.title
@@ -552,31 +546,92 @@
         return TOOLS.find(t => t.id === id) || TOOLS[0];
     }
 
+    function loadFavIds() {
+        try {
+            const raw = window.SEB_SHELL?.store?.get(FAVS_STORAGE_KEY) ?? localStorage.getItem(FAVS_STORAGE_KEY);
+            if (raw) {
+                const arr = JSON.parse(raw);
+                if (Array.isArray(arr)) {
+                    const valid = arr.filter(id => TOOLS.some(t => t.id === id));
+                    if (valid.length) {
+                        state.favIds = valid.slice(0, 6);
+                        return;
+                    }
+                }
+            }
+        } catch {}
+        state.favIds = DEFAULT_FAV_IDS.slice();
+    }
+
+    function saveFavIds() {
+        const payload = JSON.stringify(state.favIds);
+        if (window.SEB_SHELL?.store?.set) window.SEB_SHELL.store.set(FAVS_STORAGE_KEY, payload);
+        else { try { localStorage.setItem(FAVS_STORAGE_KEY, payload); } catch {} }
+    }
+
+    function toggleFavToolId(id) {
+        const idx = state.favIds.indexOf(id);
+        if (idx >= 0) {
+            state.favIds.splice(idx, 1);
+            if (!state.favIds.length) state.favIds = DEFAULT_FAV_IDS.slice();
+            toast(isEn() ? "Removed from favorites." : "Sık kullanılanlardan çıkarıldı.");
+        } else {
+            if (state.favIds.length >= 6) state.favIds.pop();
+            state.favIds.unshift(id);
+            toast(isEn() ? "Pinned to favorites." : "Sık kullanılanlara eklendi.");
+        }
+        saveFavIds();
+        renderFavsBar();
+        renderToolList();
+        syncWorkspaceFavBtn();
+    }
+
     function renderHeroTexts() {
         const en = isEn();
         if ($("tools-crumb")) $("tools-crumb").textContent = en ? "TOOLS" : "ARAÇLAR";
-        if ($("tools-kicker")) $("tools-kicker").textContent = en ? "SERVERLESS · 100% LOCAL" : "SUNUCUSUZ · %100 YEREL";
-        if ($("tools-privacy-badge")) $("tools-privacy-badge").textContent = en ? "🔒 Data Never Leaves Device" : "🔒 Veri Cihaz Dışına Çıkmaz";
-        if ($("tools-hero-title")) $("tools-hero-title").textContent = en ? "In-Browser Tool Studio" : "Tarayıcı İçi Araç Stüdyosu";
-        if ($("tools-hero-desc")) $("tools-hero-desc").textContent = en
-            ? "Docs & PDF, Tables & Charts, Image/SVG/EXIF/ZIP, Code/Text, Network/System, Encoding/Security, and Design/Focus utilities. Built-in Web API tools run instantly with zero downloads."
-            : "Belge & PDF, Tablo & Grafik, Görsel/SVG/EXIF/ZIP, Kod/Metin, Ağ & Sistem, Kodlama & Güvenlik ve Tasarım & Odak araçları. Yerleşik Web API araçları sıfır indirme ile anında çalışır.";
+        if ($("tools-hero-title")) $("tools-hero-title").textContent = en ? "Tools" : "Araçlar";
+        if ($("tools-count-meta")) $("tools-count-meta").textContent = en ? `${TOOLS.length} local tools` : `${TOOLS.length} yerel araç`;
         if ($("tools-filter-input")) $("tools-filter-input").placeholder = en
-            ? "Filter tools (PDF, CIDR, Cron, AES, JWT, Pomodoro...)"
-            : "Araç filtrele (PDF, CIDR, Cron, AES, JWT, Pomodoro...)";
+            ? `Search all ${TOOLS.length} tools (PDF, STL, VRAM, CIDR, AES, units, solar...)`
+            : `${TOOLS.length} araç içinde ara (PDF, STL, VRAM, CIDR, AES, birim, solar...)`;
+    }
+
+    function renderFavsBar() {
+        const bar = $("tools-favs-bar");
+        if (!bar) return;
+        const en = isEn();
+        const items = state.favIds.map(id => TOOLS.find(t => t.id === id)).filter(Boolean);
+        bar.innerHTML = `
+            <span class="metro-micro tools-favs-label">★ ${escapeHtml(en ? "FAVORITES" : "SIK KULLANILANLAR")}</span>
+            <div class="tools-favs-chips">
+                ${items.map(t => `
+                    <button type="button" class="tools-fav-chip${t.id === state.activeId ? " active" : ""}" data-fav-tool="${escapeHtml(t.id)}">
+                        <span aria-hidden="true">${t.icon}</span>
+                        <span>${escapeHtml(isEn() ? t.en : t.tr)}</span>
+                    </button>`).join("")}
+            </div>`;
+        bar.querySelectorAll("[data-fav-tool]").forEach(btn => {
+            btn.addEventListener("click", () => selectTool(btn.dataset.favTool, true, true));
+        });
     }
 
     function renderCatTabs() {
         const slot = $("tools-cat-tabs");
         if (!slot) return;
+        const isSearching = Boolean((state.filter || "").trim());
         slot.innerHTML = CATEGORIES.map(c => {
-            const count = c.id === "all" ? TOOLS.length : TOOLS.filter(t => t.cat === c.id).length;
+            const count = TOOLS.filter(t => t.cat === c.id).length;
             const label = isEn() ? c.en : c.tr;
-            return `<button type="button" class="filter-pill${state.cat === c.id ? " active" : ""}" data-cat="${escapeHtml(c.id)}">${escapeHtml(label)} (${count})</button>`;
+            const active = !isSearching && state.cat === c.id;
+            return `<button type="button" class="filter-pill${active ? " active" : ""}" role="tab" aria-selected="${active}" data-cat="${escapeHtml(c.id)}">${escapeHtml(label)} (${count})</button>`;
         }).join("");
         slot.querySelectorAll("[data-cat]").forEach(btn => {
             btn.addEventListener("click", () => {
                 state.cat = btn.dataset.cat;
+                if (state.filter) {
+                    state.filter = "";
+                    if ($("tools-filter-input")) $("tools-filter-input").value = "";
+                }
                 renderCatTabs();
                 renderToolList();
             });
@@ -588,34 +643,61 @@
         if (!slot) return;
         const q = (state.filter || "").trim().toLocaleLowerCase("tr-TR");
         const list = TOOLS.filter(t => {
-            if (state.cat !== "all" && t.cat !== state.cat) return false;
-            if (!q) return true;
-            const hay = `${t.id} ${t.tr} ${t.en} ${t.subTr} ${t.subEn} ${t.lib}`.toLocaleLowerCase("tr-TR");
-            return hay.includes(q);
+            if (q) {
+                const hay = `${t.id} ${t.tr} ${t.en} ${t.subTr} ${t.subEn} ${t.lib}`.toLocaleLowerCase("tr-TR");
+                return hay.includes(q);
+            }
+            return t.cat === state.cat;
         });
 
         if (!list.length) {
-            slot.innerHTML = `<div class="tool-box mono-sm" style="opacity:0.75;">${escapeHtml(isEn() ? "No matching tools." : "Eşleşen araç bulunamadı.")}</div>`;
+            slot.innerHTML = `<div class="tool-box mono-sm" style="opacity:0.75;grid-column:1 / -1;">${escapeHtml(isEn() ? "No matching tools." : "Eşleşen araç bulunamadı.")}</div>`;
             return;
         }
 
-        slot.innerHTML = list.map(t => `
-            <button type="button" class="tool-nav-btn${t.id === state.activeId ? " active" : ""}" data-tool-id="${escapeHtml(t.id)}">
+        slot.innerHTML = list.map(t => {
+            const starred = state.favIds.includes(t.id);
+            return `
+            <div class="tool-card${t.id === state.activeId ? " active" : ""}" data-tool-id="${escapeHtml(t.id)}" role="button" tabindex="0">
                 <span class="tool-nav-icon" aria-hidden="true">${t.icon}</span>
                 <span class="min-w-0" style="flex:1;">
-                    <span class="tool-nav-title" style="display:block;">${escapeHtml(isEn() ? t.en : t.tr)}</span>
-                    <span class="tool-nav-sub" style="display:block;">${escapeHtml(isEn() ? t.subEn : t.subTr)}</span>
+                    <span class="tool-nav-title truncate" style="display:block;">${escapeHtml(isEn() ? t.en : t.tr)}</span>
+                    <span class="tool-nav-sub truncate" style="display:block;">${escapeHtml(isEn() ? t.subEn : t.subTr)}</span>
                 </span>
-            </button>`).join("");
+                <button type="button" class="tool-card-star${starred ? " is-fav" : ""}" data-star-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(isEn() ? "Toggle favorite" : "Sık kullanılanlara ekle/çıkar")}" title="${escapeHtml(starred ? (isEn() ? "Remove favorite" : "Favoriden çıkar") : (isEn() ? "Add favorite" : "Sık kullanılanlara ekle"))}">${starred ? "★" : "☆"}</button>
+            </div>`;
+        }).join("");
 
-        slot.querySelectorAll("[data-tool-id]").forEach(btn => {
-            btn.addEventListener("click", () => selectTool(btn.dataset.toolId, true));
+        slot.querySelectorAll("[data-tool-id]").forEach(card => {
+            const open = () => selectTool(card.dataset.toolId, true, true);
+            card.addEventListener("click", open);
+            card.addEventListener("keydown", e => {
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+            });
+        });
+
+        slot.querySelectorAll("[data-star-id]").forEach(btn => {
+            btn.addEventListener("click", e => {
+                e.stopPropagation();
+                toggleFavToolId(btn.dataset.starId);
+            });
         });
     }
 
-    function selectTool(id, pushUrl = true) {
+    function syncWorkspaceFavBtn() {
+        const btn = $("tools-ws-fav-btn");
+        if (!btn) return;
+        const starred = state.favIds.includes(state.activeId);
+        btn.classList.toggle("active-flag", starred);
+        btn.textContent = starred ? (isEn() ? "★ Favorited" : "★ Favori") : (isEn() ? "☆ Favorite" : "☆ Favorile");
+    }
+
+    function selectTool(id, pushUrl = true, scrollIntoView = false) {
         const tool = getTool(id);
         state.activeId = tool.id;
+        if (!state.filter.trim()) {
+            state.cat = tool.cat;
+        }
         if (state.activeChart) {
             try { state.activeChart.destroy(); } catch {}
             state.activeChart = null;
@@ -625,6 +707,8 @@
             state.cleanup = null;
         }
         setStatus("");
+        renderCatTabs();
+        renderFavsBar();
         renderToolList();
 
         const head = $("tools-ws-head");
@@ -638,7 +722,12 @@
                         <span class="source-badge">${escapeHtml(tool.lib)}</span>
                     </div>
                     <p class="tools-ws-desc">${escapeHtml(isEn() ? tool.subEn : tool.subTr)}</p>
+                </div>
+                <div class="row-center" style="gap:6px;flex-shrink:0;">
+                    <button type="button" id="tools-ws-fav-btn" class="metro-flat-btn xs"></button>
                 </div>`;
+            syncWorkspaceFavBtn();
+            $("tools-ws-fav-btn")?.addEventListener("click", () => toggleFavToolId(tool.id));
         }
         if (body) {
             body.innerHTML = "";
@@ -650,6 +739,10 @@
                 u.searchParams.set("tool", tool.id);
                 window.history.replaceState(null, "", u.toString());
             } catch {}
+        }
+        if (scrollIntoView) {
+            const ws = $("tools-workspace");
+            ws?.scrollIntoView({ behavior: window.SEB_SHELL?.state?.lowEnd ? "auto" : "smooth", block: "start" });
         }
     }
 
@@ -5623,36 +5716,41 @@ Sunucu: 192.168.1.42 · Tarih: 22.12.2026 · https://sabanefebenzil.dev/tools.ht
        BAŞLATMA & UI-SHELL BAĞLANTISI
        ================================================================= */
     window.openToolById = id => {
-        state.cat = "all";
+        const tool = getTool(id);
+        state.cat = tool.cat;
         state.filter = "";
         if ($("tools-filter-input")) $("tools-filter-input").value = "";
-        renderCatTabs();
-        selectTool(id, true);
+        selectTool(tool.id, true, true);
     };
 
     function boot() {
+        loadFavIds();
+
         window.SEB_SHELL?.init({
             mode: "page",
             activePage: "tools",
             subpageVeil: true,
             onLangChange() {
                 renderHeroTexts();
+                renderFavsBar();
                 renderCatTabs();
                 renderToolList();
-                selectTool(state.activeId, false);
+                selectTool(state.activeId, false, false);
             }
         });
 
         renderHeroTexts();
-        renderCatTabs();
 
         $("tools-filter-input")?.addEventListener("input", e => {
             state.filter = e.target.value;
+            renderCatTabs();
             renderToolList();
         });
 
         const urlTool = new URLSearchParams(window.location.search).get("tool");
-        selectTool(urlTool || "html-pdf", false);
+        const initialTool = getTool(urlTool || state.favIds[0] || "pdf-edit");
+        state.cat = initialTool.cat;
+        selectTool(initialTool.id, false, false);
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

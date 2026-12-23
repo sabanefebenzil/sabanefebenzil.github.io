@@ -43,36 +43,30 @@
 
             <nav class="pivot-bar" id="pivot-bar" aria-label="Bölümler"></nav>
 
-            <section class="tools-hero metro-panel" aria-label="Araç Merkezi Özeti">
-                <div class="row-between flex-wrap" style="gap:12px;">
-                    <div class="min-w-0" style="flex:1;">
-                        <div class="row-center flex-wrap" style="gap:8px;margin-bottom:6px;">
-                            <span class="metro-micro" style="color:var(--accent-light);" id="tools-kicker">SUNUCUSUZ · %100 YEREL</span>
-                            <span class="source-badge live" id="tools-privacy-badge">🔒 Veri Cihaz Dışına Çıkmaz</span>
-                            <span class="source-badge" id="tools-lib-badge">⚡ Lazy-Load CDN</span>
-                        </div>
-                        <h1 class="metro-display tools-title" id="tools-hero-title">Tarayıcı İçi Araç Stüdyosu</h1>
-                        <p class="tools-lead" id="tools-hero-desc">Belge &amp; PDF, Tablo &amp; Grafik, Görsel/SVG/EXIF/ZIP, Kod/Metin, Ağ &amp; Sistem, Kodlama &amp; Güvenlik ve Tasarım &amp; Odak araçları. Yerleşik Web API araçları sıfır indirme ile anında çalışır.</p>
-                    </div>
-                    <div class="tools-search-wrap">
-                        <input type="search" id="tools-filter-input" class="metro-input" placeholder="Araç filtrele (PDF, CIDR, Cron, AES, JWT, Pomodoro...)" autocomplete="off">
-                    </div>
+            <section class="tools-hero metro-panel" aria-label="Araç Arama ve Kategoriler">
+                <div class="tools-hero-head">
+                    <h1 class="metro-display tools-title" id="tools-hero-title">Araçlar</h1>
+                    <span class="mono-sm tools-count-meta" id="tools-count-meta">44 yerel araç</span>
                 </div>
+
+                <div class="tools-search-wrap">
+                    <input type="search" id="tools-filter-input" class="metro-input tools-search-input" placeholder="44 araç içinde ara (PDF, STL, VRAM, CIDR, AES, birim, solar...)" autocomplete="off" aria-label="Araçlarda ara">
+                </div>
+
+                <div class="tools-favs-bar" id="tools-favs-bar" aria-label="Sık Kullanılanlar"></div>
 
                 <div class="filter-row tools-cat-row" id="tools-cat-tabs" role="tablist" aria-label="Araç Kategorileri"></div>
             </section>
 
-            <div class="tools-layout">
-                <aside class="tools-sidebar" aria-label="Araç Listesi">
-                    <div id="tools-list-slot" class="tools-list"></div>
-                </aside>
+            <section class="tools-catalog" aria-label="Araç Kartları">
+                <div id="tools-list-slot" class="tools-card-grid"></div>
+            </section>
 
-                <section class="tools-workspace metro-panel" id="tools-workspace" aria-live="polite">
-                    <div class="tools-ws-head row-between flex-wrap" id="tools-ws-head"></div>
-                    <div class="tools-ws-status hidden" id="tools-ws-status"></div>
-                    <div class="tools-ws-body" id="tools-ws-body"></div>
-                </section>
-            </div>
+            <section class="tools-workspace metro-panel" id="tools-workspace" aria-live="polite">
+                <div class="tools-ws-head row-between flex-wrap" id="tools-ws-head"></div>
+                <div class="tools-ws-status hidden" id="tools-ws-status"></div>
+                <div class="tools-ws-body" id="tools-ws-body"></div>
+            </section>
         </main>
     </div>
 

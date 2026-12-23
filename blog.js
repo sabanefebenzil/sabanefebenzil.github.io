@@ -26,7 +26,8 @@ const blogState = {
     lang: "tr",
     category: "Tümü",
     search: "",
-    activePostId: null
+    activePostId: null,
+    ttsOpen: false
 };
 
 const CAT_LABELS_EN = {
@@ -69,7 +70,6 @@ function handleBlogLangChange(lang) {
     if ($("blog-search-input")) $("blog-search-input").placeholder = tr("searchPh");
     renderCategoryFilters();
     renderBlogList();
-    renderCommunitySection();
     if (blogState.activePostId) openArticle(blogState.activePostId, false);
 }
 
@@ -144,13 +144,8 @@ function renderBlogList() {
                                 <h3 class="blog-row-title" style="margin-bottom:0;">${escapeHtml(post.title)}</h3>
                                 ${post.seriesId ? `<span class="corner-badge" style="color:var(--accent-light);">${escapeHtml(blogState.lang === "en" ? "Series" : "Seri")}: ${escapeHtml(post.seriesId)}${post.seriesOrder ? " #" + escapeHtml(String(post.seriesOrder)) : ""}</span>` : ""}
                             </div>
-                            <p style="font-size:0.89rem;color:var(--text-secondary);margin-bottom:5px;">${escapeHtml(post.excerpt)}</p>
-                            <div class="row-between flex-wrap" style="gap:8px;">
-                                <div class="mono-sm" style="opacity:0.68;">${escapeHtml(catLabel(post.category))} · ${escapeHtml(post.year)}${post.readTime ? " · " + escapeHtml(post.readTime) : ""}</div>
-                                <button type="button" class="metro-flat-btn xs blog-like-btn ${isPostLiked(post.id) ? "liked" : ""}" onclick="event.stopPropagation();togglePostLike('${escJsAttr(post.id)}')" title="${escapeHtml(blogState.lang === "en" ? "Helpful / Like" : "Beğen / Faydalı Oldu")}">
-                                    ${isPostLiked(post.id) ? "♥" : "♡"} ${getPostLikeCount(post.id)}
-                                </button>
-                            </div>
+                            <p style="font-size:0.89rem;color:var(--text-secondary);margin-bottom:6px;">${escapeHtml(post.excerpt)}</p>
+                            <div class="mono-sm" style="opacity:0.68;">${escapeHtml(catLabel(post.category))} · ${escapeHtml(post.year)}${post.readTime ? " · " + escapeHtml(post.readTime) : ""}</div>
                         </div>
                     </article>`).join("")}
             </div>
@@ -465,56 +460,59 @@ function openArticle(id, pushUrl = true) {
         }
     }
 
-    // Otomatik İçindekiler (TOC)
+    // Otomatik İçindekiler (TOC — varsayılan kapalı <details>)
     const tocHtml = toc.length >= 2 ? `
-        <nav class="article-toc" aria-label="${escapeHtml(en ? "Table of Contents" : "İçindekiler")}">
-            <div class="metro-micro" style="color:var(--accent-light);margin-bottom:6px;">📑 ${escapeHtml(en ? "TABLE OF CONTENTS" : "İÇİNDEKİLER")}</div>
+        <details class="article-toc" aria-label="${escapeHtml(en ? "Table of Contents" : "İçindekiler")}">
+            <summary class="article-toc-summary metro-micro">
+                <span>📑 ${escapeHtml(en ? "TABLE OF CONTENTS" : "İÇİNDEKİLER")} (${toc.length})</span>
+                <span class="article-toc-chevron" aria-hidden="true">▾</span>
+            </summary>
             <ul class="article-toc-list">
                 ${toc.map(item => `
                     <li class="toc-lvl-${item.level}">
                         <button type="button" class="article-toc-btn" onclick="scrollToArticleHeading('${escJsAttr(item.id)}')">${escapeHtml(item.text)}</button>
                     </li>`).join("")}
             </ul>
-        </nav>` : "";
+        </details>` : "";
 
     const previewBanner = isPreviewHidden ? `
-        <div class="article-callout callout-warn" style="margin-bottom:14px;">
+        <div class="article-callout callout-warn" style="margin-bottom:18px;">
             <div class="article-callout-title">⚠ ${escapeHtml(post.draft ? (en ? "Draft Preview" : "Taslak Önizleme") : (en ? "Scheduled Post Preview" : "Planlı Yazı Önizleme"))}</div>
             <div class="article-callout-body">${escapeHtml(post.draft ? (en ? "This post is marked as draft and hidden from visitors." : "Bu yazı taslak olarak işaretli ve ziyaretçilere gizlidir.") : ((en ? "Scheduled for: " : "Planlı yayın zamanı: ") + (post.publishAt || "")))}</div>
         </div>` : "";
 
+    blogState.ttsOpen = false;
+    SEB_SHELL.tts?.stop(false);
+    const hasTts = Boolean(SEB_SHELL.tts?.isSupported?.());
+
     $("blog-reader-body").innerHTML = `
-        <div class="row-between flex-wrap" style="padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid rgba(255,255,255,0.16);">
-            <div class="row-center" style="gap:10px;">
+        <div class="row-between flex-wrap blog-reader-topbar">
+            <div class="row-center flex-wrap" style="gap:8px;">
                 <button type="button" class="win-backbutton" style="width:36px;height:36px;min-width:36px;" onclick="closeArticle()" title="Esc" aria-label="Back">←</button>
                 <button type="button" class="metro-flat-btn" onclick="closeArticle()">${escapeHtml(tr("allPosts"))}</button>
                 <button type="button" class="metro-flat-btn" onclick="copyArticleLink('${escJsAttr(post.id)}')">${escapeHtml(tr("copyLink"))}</button>
+                ${hasTts ? `<button type="button" id="blog-tts-toggle-btn" class="metro-flat-btn" aria-expanded="false" onclick="toggleBlogTts()">🔊 ${escapeHtml(en ? "Listen" : "Dinle")}</button>` : ""}
             </div>
             <span class="mono-sm" style="opacity:0.82;">${escapeHtml(post.day)} ${escapeHtml(post.month)} ${escapeHtml(post.year)} · ${escapeHtml(catLabel(post.category))}${post.readTime ? " · " + escapeHtml(post.readTime) : ""}</span>
         </div>
+        <div id="blog-tts-slot" class="hidden" style="margin-bottom:20px;"></div>
         ${previewBanner}
         ${post.image && isSafeMediaUrl(post.image) ? `<div class="article-cover-wrap"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" class="article-cover-img article-zoomable" title="${escapeHtml(en ? "Click to zoom" : "Büyütmek için tıkla")}" onclick="openBlogLightbox(this.src, this.alt)" onerror="this.onerror=null;this.src='https://placehold.co/900x400/0f172a/0078D7?text=SEB+Blog'"></div>` : ""}
-        <h1 class="metro-display" style="font-size:clamp(1.7rem,3.6vw,2.5rem);margin-bottom:10px;">${escapeHtml(post.title)}</h1>
-        <p style="color:var(--accent-light);font-size:1.02rem;margin-bottom:16px;">${escapeHtml(post.excerpt)}</p>
-        <div id="blog-tts-slot" class="hidden" style="margin-bottom:16px;"></div>
+        <h1 class="metro-display blog-reader-title">${escapeHtml(post.title)}</h1>
+        <p class="blog-reader-excerpt">${escapeHtml(post.excerpt)}</p>
         ${seriesHtml}
         ${tocHtml}
         <div class="article-prose">${blocks}</div>
-        <div class="metro-panel row-between flex-wrap" style="margin-top:22px;gap:10px;border-left:4px solid var(--accent);">
-            <div class="row-center flex-wrap" style="gap:8px;">
-                <button type="button" id="reader-like-btn" class="metro-btn-primary blog-like-btn ${isPostLiked(post.id) ? "liked" : ""}" onclick="togglePostLike('${escJsAttr(post.id)}')">
-                    ${isPostLiked(post.id) ? "♥" : "👍"} ${escapeHtml(en ? "Helpful / Like" : "Beğen / Faydalı Oldu")} (${getPostLikeCount(post.id)})
-                </button>
-                <span class="mono-sm" style="opacity:0.75;">${escapeHtml(en ? "No login required · Saved locally" : "Giriş gerektirmez · Tarayıcıda saklanır")}</span>
-            </div>
-            <a href="rss.xml" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">📡 RSS 2.0 ↗</a>
-        </div>
-        <div class="row-between flex-wrap divider-top" style="margin-top:26px;padding-top:16px;gap:10px;">
+        <div class="row-between flex-wrap divider-top" style="margin-top:28px;padding-top:18px;gap:10px;">
             ${prevPost ? `<button type="button" class="metro-flat-btn" onclick="openArticle('${escJsAttr(prevPost.id)}')">← ${escapeHtml(prevPost.title.slice(0, 36))}${prevPost.title.length > 36 ? "…" : ""}</button>` : "<span></span>"}
             ${nextPost ? `<button type="button" class="metro-flat-btn" onclick="openArticle('${escJsAttr(nextPost.id)}')">${escapeHtml(nextPost.title.slice(0, 36))}${nextPost.title.length > 36 ? "…" : ""} →</button>` : `<button type="button" class="metro-btn-primary" onclick="closeArticle()">${escapeHtml(tr("closeReader"))}</button>`}
+        </div>
+        <div id="reader-giscus-wrap" class="reader-giscus-wrap hidden">
+            <div class="metro-micro" style="margin-bottom:10px;color:var(--accent-light);">💬 ${escapeHtml(en ? "Comments" : "Yorumlar")}</div>
+            <div id="reader-giscus-slot"></div>
         </div>`;
 
-    SEB_SHELL.tts?.mount("blog-tts-slot", buildBlogTtsSections(post));
+    mountGiscusInReader();
 
     const overlay = $("blog-reader-overlay");
     const fill = $("blog-reading-progress-fill");
@@ -525,8 +523,31 @@ function openArticle(id, pushUrl = true) {
     requestAnimationFrame(updateReadingProgress);
 }
 
+function toggleBlogTts() {
+    const slot = $("blog-tts-slot");
+    const btn = $("blog-tts-toggle-btn");
+    if (!slot || !blogState.activePostId) return;
+    const nextOpen = !blogState.ttsOpen;
+    blogState.ttsOpen = nextOpen;
+
+    if (nextOpen) {
+        const post = (SITE_CONFIG.blogPosts || []).find(b => b.id === blogState.activePostId);
+        if (post) SEB_SHELL.tts?.mount("blog-tts-slot", buildBlogTtsSections(post));
+        slot.classList.remove("hidden");
+    } else {
+        SEB_SHELL.tts?.stop(false);
+        slot.classList.add("hidden");
+    }
+
+    if (btn) {
+        btn.classList.toggle("active-flag", nextOpen);
+        btn.setAttribute("aria-expanded", String(nextOpen));
+    }
+}
+
 function closeArticle() {
     SEB_SHELL.tts?.stop(false);
+    blogState.ttsOpen = false;
     closeBlogLightbox();
     blogState.activePostId = null;
     activeCodeBlocks = [];
@@ -571,7 +592,6 @@ function initBlogPage() {
             loadConfigFromStorage();
             renderCategoryFilters();
             renderBlogList();
-            renderCommunitySection();
         },
         onResize: updateReadingProgress,
         onEscape: () => {
@@ -597,284 +617,24 @@ function initBlogPage() {
 
     const postParam = new URLSearchParams(window.location.search).get("post");
     if (postParam) openArticle(postParam, false);
-    renderCommunitySection();
 }
 
 /* =====================================================================
-   6. TOPLULUK & INDIE WEB (BEĞEN, GISCUS, RETRO SAYAÇ, PİKSEL DUVARI, GITHUB ISI HARİTASI)
+   6. OPSİYONEL GISCUS YORUMLARI (Yalnızca repoId & categoryId doluysa)
    ===================================================================== */
-const BLOG_LIKES_KEY = "seb_blog_likes_v1";
-const RETRO_HITS_KEY = "seb_retro_hits_v1";
-const PIXEL_WALL_KEY = "seb_pixel_wall_v1";
-
-function getLikesMap() {
-    try {
-        const raw = store.get(BLOG_LIKES_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch { return {}; }
-}
-
-function isPostLiked(postId) {
-    return Boolean(getLikesMap()[postId]?.liked);
-}
-
-function getPostLikeCount(postId) {
-    const entry = getLikesMap()[postId];
-    return Number(entry?.count || 0);
-}
-
-function togglePostLike(postId) {
-    const map = getLikesMap();
-    const cur = map[postId] || { liked: false, count: 0 };
-    const nextLiked = !cur.liked;
-    map[postId] = {
-        liked: nextLiked,
-        count: Math.max(0, Number(cur.count || 0) + (nextLiked ? 1 : -1))
-    };
-    store.set(BLOG_LIKES_KEY, JSON.stringify(map));
-    renderBlogList();
-    if (blogState.activePostId === postId) {
-        const btn = $("reader-like-btn");
-        if (btn) {
-            const en = blogState.lang === "en";
-            btn.classList.toggle("liked", nextLiked);
-            btn.textContent = `${nextLiked ? "♥" : "👍"} ${en ? "Helpful / Like" : "Beğen / Faydalı Oldu"} (${getPostLikeCount(postId)})`;
-        }
-    }
-    showToast(nextLiked ? tr("likedToast", "Geri bildirimin yerel olarak kaydedildi!") : (blogState.lang === "en" ? "Like removed." : "Beğeni kaldırıldı."));
-}
-
-let retroSessionIncremented = false;
-function getRetroCounterState() {
-    const cfgUrl = String(SITE_CONFIG.community?.counterUrl || DEFAULT_SITE_CONFIG.community?.counterUrl || "").trim();
-    let hits = Number(store.get(RETRO_HITS_KEY, "0")) || 0;
-    if (!retroSessionIncremented) {
-        hits += 1;
-        store.set(RETRO_HITS_KEY, String(hits));
-        retroSessionIncremented = true;
-    }
-    return { externalUrl: cfgUrl, hits };
-}
-
-let ghHeatmapCache = null;
-let ghHeatmapInFlight = null;
-async function loadGitHubHeatmap(containerId) {
-    const slot = $(containerId);
-    if (!slot) return;
-    const en = blogState.lang === "en";
-    const u = SITE_CONFIG.username || "sabanefebenzil";
-    const cacheKey = "seb_gh_heatmap_v1";
-    const ttlMs = 10 * 60 * 1000;
-
-    if (!ghHeatmapCache) {
-        try {
-            const raw = sessionStorage.getItem(cacheKey);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed && Date.now() - (parsed.ts || 0) < ttlMs) ghHeatmapCache = parsed;
-            }
-        } catch {}
-    }
-
-    if (!ghHeatmapCache) {
-        if (!ghHeatmapInFlight) {
-            ghHeatmapInFlight = (async () => {
-                try {
-                    const res = await fetch(`https://api.github.com/users/${encodeURIComponent(u)}/events/public?per_page=100`);
-                    if (!res.ok) throw new Error(String(res.status));
-                    const events = await res.json();
-                    const counts = {};
-                    if (Array.isArray(events)) {
-                        for (const ev of events) {
-                            const day = String(ev?.created_at || "").slice(0, 10);
-                            if (day) counts[day] = (counts[day] || 0) + 1;
-                        }
-                    }
-                    ghHeatmapCache = { live: true, ts: Date.now(), counts };
-                    try { sessionStorage.setItem(cacheKey, JSON.stringify(ghHeatmapCache)); } catch {}
-                } catch {
-                    ghHeatmapCache = { live: false, ts: Date.now(), counts: {} };
-                } finally {
-                    ghHeatmapInFlight = null;
-                }
-            })();
-        }
-        await ghHeatmapInFlight;
-    }
-    if (!$(containerId)) return;
-
-    const totalDays = 84; // 12 weeks
-    const today = new Date();
-    const cells = [];
-    let totalEvents = 0;
-
-    for (let i = totalDays - 1; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(today.getDate() - i);
-        const iso = d.toISOString().slice(0, 10);
-        let c = 0;
-        if (ghHeatmapCache.live) {
-            c = ghHeatmapCache.counts[iso] || 0;
-        } else {
-            // Deterministic lightweight fallback pattern
-            const seed = (d.getDate() * 7 + d.getMonth() * 13 + i * 3) % 11;
-            c = seed > 7 ? (seed - 6) : (seed % 3 === 0 ? 1 : 0);
-        }
-        totalEvents += c;
-        const lvl = c === 0 ? 0 : c === 1 ? 1 : c <= 3 ? 2 : c <= 5 ? 3 : 4;
-        cells.push(`<span class="gh-hm-cell lvl-${lvl}" title="${escapeHtml(iso)}: ${c} ${escapeHtml(en ? "events" : "etkinlik")}"></span>`);
-    }
-
-    slot.innerHTML = `
-        <div class="row-between flex-wrap" style="margin-bottom:8px;">
-            <span class="metro-micro" style="color:var(--accent-light);">🟩 ${escapeHtml(en ? "GitHub Activity Heatmap (12 Weeks)" : "GitHub Katkı Isı Haritası (12 Hafta)")}</span>
-            <span class="source-badge ${ghHeatmapCache.live ? "live" : ""}">${escapeHtml(ghHeatmapCache.live ? (en ? `Live · ${totalEvents} events` : `Canlı · ${totalEvents} etkinlik`) : (en ? "Fallback Cache" : "Önbellek / Fallback"))}</span>
-        </div>
-        <div class="gh-heatmap-grid" role="img" aria-label="${escapeHtml(en ? "GitHub contribution heatmap" : "GitHub katkı ısı haritası")}">${cells.join("")}</div>
-        <div class="row-between mono-sm" style="margin-top:8px;opacity:0.75;">
-            <span>@${escapeHtml(u)}</span>
-            <a href="https://github.com/${encodeURIComponent(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light);">GitHub ↗</a>
-        </div>`;
-}
-
-// Mini Piksel / İmza Duvarı (24x16)
-const PIXEL_COLS = 24;
-const PIXEL_ROWS = 16;
-const PIXEL_SCALE = 12;
-const PIXEL_PALETTE = ["#64beff", "#0078D7", "#34d399", "#fbbf24", "#f87171", "#c084fc", "#ffffff", "#0b111e"];
-let pixelColor = PIXEL_PALETTE[0];
-let pixelDrawing = false;
-let pixelGrid = Array.from({ length: PIXEL_COLS * PIXEL_ROWS }, () => "");
-
-function getSavedPixelWall() {
-    try {
-        const raw = store.get(PIXEL_WALL_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-    } catch { return []; }
-}
-
-function drawPixelCanvas() {
-    const cvs = $("pixel-wall-canvas");
-    if (!cvs) return;
-    const ctx = cvs.getContext("2d");
-    ctx.fillStyle = "#0b111e";
-    ctx.fillRect(0, 0, cvs.width, cvs.height);
-    for (let y = 0; y < PIXEL_ROWS; y++) {
-        for (let x = 0; x < PIXEL_COLS; x++) {
-            const col = pixelGrid[y * PIXEL_COLS + x];
-            if (col) {
-                ctx.fillStyle = col;
-                ctx.fillRect(x * PIXEL_SCALE, y * PIXEL_SCALE, PIXEL_SCALE, PIXEL_SCALE);
-            }
-            ctx.strokeStyle = "rgba(255,255,255,0.08)";
-            ctx.strokeRect(x * PIXEL_SCALE, y * PIXEL_SCALE, PIXEL_SCALE, PIXEL_SCALE);
-        }
-    }
-}
-
-function paintPixelAtEvent(e) {
-    const cvs = $("pixel-wall-canvas");
-    if (!cvs) return;
-    const rect = cvs.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    const x = Math.floor(((clientX - rect.left) / rect.width) * PIXEL_COLS);
-    const y = Math.floor(((clientY - rect.top) / rect.height) * PIXEL_ROWS);
-    if (x < 0 || x >= PIXEL_COLS || y < 0 || y >= PIXEL_ROWS) return;
-    pixelGrid[y * PIXEL_COLS + x] = pixelColor === "#0b111e" ? "" : pixelColor;
-    drawPixelCanvas();
-}
-
-function setPixelColor(col) {
-    pixelColor = col;
-    document.querySelectorAll(".pixel-swatch").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.color === col);
-    });
-}
-
-function clearPixelCanvas() {
-    pixelGrid.fill("");
-    drawPixelCanvas();
-}
-
-function savePixelToWall() {
-    const cvs = $("pixel-wall-canvas");
-    if (!cvs) return;
-    const author = ($("pixel-author-input")?.value || "").trim().slice(0, 24) || (blogState.lang === "en" ? "Visitor" : "Ziyaretçi");
-    const dataUrl = cvs.toDataURL("image/png");
-    const list = getSavedPixelWall();
-    list.unshift({ id: "px-" + Date.now(), author, date: new Date().toISOString().slice(0, 10), img: dataUrl });
-    store.set(PIXEL_WALL_KEY, JSON.stringify(list.slice(0, 12)));
-    if ($("pixel-author-input")) $("pixel-author-input").value = "";
-    renderPixelGallery();
-    showToast(blogState.lang === "en" ? "Saved to local pixel wall!" : "Yerel piksel duvarına kaydedildi!");
-}
-
-function downloadPixelPng() {
-    const cvs = $("pixel-wall-canvas");
-    if (!cvs) return;
-    const a = document.createElement("a");
-    a.href = cvs.toDataURL("image/png");
-    a.download = `sabanefebenzil-pixel-${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    showToast(blogState.lang === "en" ? "PNG downloaded." : "Piksel çizimi PNG olarak indirildi.");
-}
-
-function renderPixelGallery() {
-    const gal = $("pixel-wall-gallery");
-    if (!gal) return;
-    const en = blogState.lang === "en";
-    const list = getSavedPixelWall();
-    if (!list.length) {
-        gal.innerHTML = `<div class="mono-sm" style="opacity:0.68;">${escapeHtml(en ? "No saved signatures yet — draw above and save!" : "Henüz kayıtlı imza yok — yukarıda çizip duvara ekle!")}</div>`;
-        return;
-    }
-    gal.innerHTML = list.map(item => `
-        <div class="pixel-gal-card">
-            <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.author)}" width="144" height="96">
-            <div class="mono-sm truncate" style="margin-top:4px;">${escapeHtml(item.author)} · ${escapeHtml(item.date)}</div>
-        </div>`).join("");
-}
-
-let pixelWindowEventsBound = false;
-function bindPixelCanvasEvents() {
-    const cvs = $("pixel-wall-canvas");
-    if (!cvs || cvs.dataset.bound === "1") return;
-    cvs.dataset.bound = "1";
-    cvs.addEventListener("mousedown", e => { pixelDrawing = true; paintPixelAtEvent(e); });
-    cvs.addEventListener("mousemove", e => { if (pixelDrawing) paintPixelAtEvent(e); });
-    cvs.addEventListener("touchstart", e => { e.preventDefault(); pixelDrawing = true; paintPixelAtEvent(e); }, { passive: false });
-    cvs.addEventListener("touchmove", e => { e.preventDefault(); if (pixelDrawing) paintPixelAtEvent(e); }, { passive: false });
-    if (!pixelWindowEventsBound) {
-        pixelWindowEventsBound = true;
-        window.addEventListener("mouseup", () => { pixelDrawing = false; });
-        window.addEventListener("touchend", () => { pixelDrawing = false; });
-    }
-    drawPixelCanvas();
-}
-
-function mountGiscusBox() {
-    const host = $("giscus-mount-slot");
-    if (!host) return;
-    const en = blogState.lang === "en";
+function mountGiscusInReader() {
+    const wrap = $("reader-giscus-wrap");
+    const host = $("reader-giscus-slot");
+    if (!wrap || !host) return;
     const g = SITE_CONFIG.community?.giscus || DEFAULT_SITE_CONFIG.community?.giscus || {};
     const hasIds = Boolean(String(g.repoId || "").trim() && String(g.categoryId || "").trim());
     if (!hasIds) {
-        host.innerHTML = `
-            <div class="article-callout callout-info" style="margin:0;">
-                <div class="article-callout-title">💬 ${escapeHtml(en ? "Giscus Comments — Configuration Needed" : "Giscus Yorumlar — Yapılandırma Notu")}</div>
-                <div class="article-callout-body">
-                    ${escapeHtml(en
-                        ? "Giscus is ready to mount, but repoId and categoryId are currently empty in data.js (community.giscus). Enable GitHub Discussions on your repo, generate IDs at giscus.app, and add them to data.js."
-                        : "Giscus yorum sistemi hazır ancak data.js içindeki community.giscus.repoId ve categoryId alanları boş. GitHub deponuzda Discussions özelliğini açıp giscus.app üzerinden aldığınız ID'leri data.js dosyasına eklediğinizde yorumlar otomatik yüklenir.")}
-                </div>
-            </div>`;
+        host.innerHTML = "";
+        wrap.classList.add("hidden");
         return;
     }
+    const en = blogState.lang === "en";
+    wrap.classList.remove("hidden");
     host.innerHTML = "";
     const sc = document.createElement("script");
     sc.src = "https://giscus.app/client.js";
@@ -893,79 +653,6 @@ function mountGiscusBox() {
     sc.setAttribute("data-lang", en ? "en" : "tr");
     sc.setAttribute("data-loading", "lazy");
     host.appendChild(sc);
-}
-
-function renderCommunitySection() {
-    const sec = $("blog-community-section");
-    if (!sec) return;
-    const en = blogState.lang === "en";
-    const counter = getRetroCounterState();
-    const digits = String(counter.hits).padStart(6, "0");
-
-    sec.innerHTML = `
-        <h2 class="metro-section-head" style="margin-top:28px;">${escapeHtml(en ? "community & indie web" : "topluluk & indie web")}</h2>
-        <div class="two-col-grid" style="margin-bottom:16px;">
-            <article class="metro-panel" style="border-left:4px solid var(--accent);">
-                <div id="blog-gh-heatmap-slot" class="mono-sm">${escapeHtml(en ? "Loading GitHub heatmap..." : "GitHub ısı haritası yükleniyor...")}</div>
-            </article>
-            <article class="metro-panel" style="border-left:4px solid #f59e0b;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-                <div>
-                    <div class="row-between flex-wrap" style="margin-bottom:8px;">
-                        <span class="metro-micro" style="color:#fcd34d;">📟 ${escapeHtml(en ? "Retro Hit Counter" : "Retro Ziyaret Sayacı")}</span>
-                        <a href="rss.xml" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">📡 RSS 2.0</a>
-                    </div>
-                    ${counter.externalUrl && isSafeMediaUrl(counter.externalUrl)
-                        ? `<img src="${escapeHtml(counter.externalUrl)}" alt="Hit Counter" style="max-height:38px;display:block;margin-bottom:6px;" onerror="this.style.display='none'">`
-                        : ""}
-                    <div class="retro-counter-digits" aria-label="Counter">${digits.split("").map(d => `<span>${escapeHtml(d)}</span>`).join("")}</div>
-                    <p class="mono-sm" style="margin-top:8px;opacity:0.78;">
-                        ${counter.externalUrl
-                            ? escapeHtml(en ? "External counter configured." : "Harici sayaç bağlı.")
-                            : escapeHtml(en ? "Note: Local session counter (no external counter URL configured in data.js)." : "Not: Yerel oturum sayacı (data.js içinde harici sayaç URL'si tanımlanmadı).")}
-                    </p>
-                </div>
-                <div class="row-center flex-wrap" style="gap:8px;">
-                    <a href="now.html" class="metro-flat-btn xs">🧭 /now &amp; Indie Web →</a>
-                    <a href="cv.html" class="metro-flat-btn xs">📄 ${escapeHtml(en ? "Printable CV" : "Yazdırılabilir CV")} →</a>
-                </div>
-            </article>
-        </div>
-
-        <article class="metro-panel" style="margin-bottom:16px;border-left:4px solid #10b981;">
-            <div class="row-between flex-wrap" style="margin-bottom:10px;gap:8px;">
-                <div>
-                    <div class="metro-micro" style="color:var(--accent-light);">🎨 ${escapeHtml(en ? "Mini Pixel & Signature Wall (localStorage + PNG)" : "Mini Piksel / İmza Duvarı (localStorage + PNG)")}</div>
-                    <div class="mono-sm" style="opacity:0.72;">${escapeHtml(en ? "Draw a 24×16 pixel badge, save locally, or export as PNG." : "24×16 piksel imza çiz, yerel duvara kaydet veya PNG olarak indir.")}</div>
-                </div>
-                <div class="row-center flex-wrap" style="gap:6px;">
-                    <button type="button" class="metro-flat-btn xs" onclick="clearPixelCanvas()">${escapeHtml(en ? "Clear" : "Temizle")}</button>
-                    <button type="button" class="metro-flat-btn xs" onclick="downloadPixelPng()">⬇ ${escapeHtml(en ? "Download PNG" : "PNG İndir")}</button>
-                </div>
-            </div>
-            <div class="pixel-wall-layout">
-                <div>
-                    <canvas id="pixel-wall-canvas" width="${PIXEL_COLS * PIXEL_SCALE}" height="${PIXEL_ROWS * PIXEL_SCALE}" class="pixel-wall-canvas"></canvas>
-                    <div class="pixel-palette-row">
-                        ${PIXEL_PALETTE.map(c => `<button type="button" class="pixel-swatch ${pixelColor === c ? "active" : ""}" data-color="${c}" style="background:${c};" onclick="setPixelColor('${c}')" title="${c === "#0b111e" ? (en ? "Eraser" : "Silgi") : c}"></button>`).join("")}
-                    </div>
-                    <div class="row-center flex-wrap" style="margin-top:8px;gap:6px;">
-                        <input type="text" id="pixel-author-input" class="metro-input" style="flex:1;min-width:140px;padding:6px 9px;font-size:0.8rem;" maxlength="24" placeholder="${escapeHtml(en ? "Your nickname..." : "Adın / takma adın...")}">
-                        <button type="button" class="metro-btn-primary" style="padding:6px 12px;font-size:0.78rem;" onclick="savePixelToWall()">${escapeHtml(en ? "Save to Wall" : "Duvara Ekle")}</button>
-                    </div>
-                </div>
-                <div class="pixel-wall-gallery" id="pixel-wall-gallery"></div>
-            </div>
-        </article>
-
-        <article class="metro-panel" style="border-left:4px solid var(--accent-light);">
-            <div class="metro-micro" style="margin-bottom:10px;color:var(--accent-light);">💬 ${escapeHtml(en ? "Comments (Giscus)" : "Yorumlar (Giscus)")}</div>
-            <div id="giscus-mount-slot"></div>
-        </article>`;
-
-    bindPixelCanvasEvents();
-    renderPixelGallery();
-    mountGiscusBox();
-    loadGitHubHeatmap("blog-gh-heatmap-slot");
 }
 
 document.addEventListener("DOMContentLoaded", initBlogPage);

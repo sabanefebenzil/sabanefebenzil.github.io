@@ -73,10 +73,7 @@
                         <span id="blog-breadcrumb" style="color:var(--text-primary);" data-i18n="blogCrumb">BLOG</span>
                     </div>
                 </div>
-                <div class="top-quick-bar" data-shell-topbar="page">
-                    <a href="rss.xml" target="_blank" rel="noopener noreferrer" class="metro-bar-btn" style="text-decoration:none;display:inline-flex;align-items:center;" title="RSS 2.0 Feed">📡 <span data-i18n="rssFeedLbl">RSS</span></a>
-                    <a href="index.html#admin-blog" class="metro-bar-btn" style="text-decoration:none;display:inline-flex;align-items:center;" title="Yazı Yönet (yönetici şifresi gerekir)">✎ Yazı Yönet</a>
-                </div>
+                <div class="top-quick-bar" data-shell-topbar="page"></div>
             </div>
 
             <nav class="pivot-bar" id="pivot-bar" aria-label="Bölümler"></nav>
@@ -92,8 +89,11 @@
             <!-- Blog Yazı Listesi -->
             <section id="blog-list-container" aria-label="Blog Yazıları"></section>
 
-            <!-- Topluluk & Indie Web (Giscus, Retro Sayaç, Piksel Duvarı, GitHub Isı Haritası) -->
-            <section id="blog-community-section" class="community-section" aria-label="Topluluk ve Etkileşim"></section>
+            <!-- Tek Satır RSS Alt Bilgisi -->
+            <footer class="blog-list-footer row-between flex-wrap" aria-label="RSS Akışı">
+                <span class="mono-sm" style="opacity:0.72;">sabanefebenzil.dev · Blog</span>
+                <a href="rss.xml" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs" title="RSS 2.0 Feed">📡 <span data-i18n="rssFeedLbl">RSS Akışı</span> ↗</a>
+            </footer>
         </main>
     </div>
 

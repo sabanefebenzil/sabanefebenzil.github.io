@@ -73,7 +73,6 @@ const state = {
     weatherTemp: 8, weatherFeels: 6, weatherDesc: "parçalı bulutlu",
     weatherCode: 2, weatherIsDay: 1, weatherHumidity: 62, weatherWind: 11,
     weatherMin: 2, weatherMax: 11, weatherRainProb: 15, weatherLive: false,
-    activePlaylistIdx: 0, ytmEmbedOpen: false,
     todayHadithIdx: 0, hadithIdx: 0,
     sysInfo: {
         ip: "Algılanıyor...", ipVersion: "IPv4 / IPv6", isp: "Sorgulanıyor...", asn: "—",
@@ -299,8 +298,7 @@ const liveTilesEngine = {
         { key: "blog",     initialDelay: 1600, frontMin: 6200, frontMax: 9600, backMin: 4400, backMax: 6000 },
         { key: "games",    initialDelay: 4100, frontMin: 5800, frontMax: 9000, backMin: 4600, backMax: 6200 },
         { key: "projects", initialDelay: 6700, frontMin: 6800, frontMax: 10200, backMin: 4200, backMax: 5800 },
-        { key: "hadis",    initialDelay: 9200, frontMin: 7200, frontMax: 10800, backMin: 4800, backMax: 6400 },
-        { key: "setup",    initialDelay: 11600, frontMin: 6500, frontMax: 9800, backMin: 4300, backMax: 5900 }
+        { key: "setup",    initialDelay: 9600, frontMin: 6500, frontMax: 9800, backMin: 4300, backMax: 5900 }
     ],
 
     rand(min, max) {
@@ -359,17 +357,6 @@ const liveTilesEngine = {
                 <span class="lt-back-kicker">${escapeHtml(t("ltFeaturedProj"))}</span>
                 <span class="lt-back-title">${escapeHtml(p.title)}</span>
                 <span class="lt-back-meta">${escapeHtml(p.year)} · ${escapeHtml(t("detailArrow"))}</span>`;
-            return;
-        }
-
-        if (key === "hadis") {
-            const hadiths = getHadiths();
-            const h = hadiths[state.todayHadithIdx % hadiths.length];
-            if (!h) return;
-            back.innerHTML = `
-                <span class="lt-back-kicker">${escapeHtml(t("hadithOfDay"))}</span>
-                <span class="lt-back-title">${escapeHtml(h.title)}</span>
-                <span class="lt-back-meta">${escapeHtml(t("hadithWord"))} #${escapeHtml(h.id)} / ${hadiths.length}</span>`;
             return;
         }
 
@@ -449,7 +436,6 @@ function handleShellLangChange(lang) {
     document.title = t("homePageTitle", document.title);
     if ($("about-tile-summary")) $("about-tile-summary").textContent = t("aboutTileSummary");
     if ($("hub-footer-text")) $("hub-footer-text").textContent = SITE_CONFIG.footerText || DEFAULT_SITE_CONFIG.footerText || "sabanefebenzil.dev";
-    if ($("ytm-hint-text")) $("ytm-hint-text").innerHTML = escapeHtml(t("ytmHint")).replace(/\{\{PLAY\}\}/g, `<strong>${escapeHtml(t("play"))}</strong>`);
     if ($("feeds-head-title")) $("feeds-head-title").textContent = t("feedsHead");
     if ($("feeds-sub-label")) $("feeds-sub-label").textContent = t("feedsSub");
 
@@ -543,7 +529,6 @@ function updateLiveClock() {
         if (doyIdx !== state.todayHadithIdx) {
             state.todayHadithIdx = state.hadithIdx = doyIdx;
             renderHadithTile();
-            liveTilesEngine.updateBackFace("hadis");
         }
     } catch {}
 }
@@ -833,83 +818,43 @@ async function fetchKayseriWeather(notify = false) {
     renderWhoamiAndBrand();
 }
 
-function getActiveYtmEntry() {
-    const list = normalizeYtmPlaylists(SITE_CONFIG.youtubeMusic?.playlists);
-    if (!list.length) return { list: [], active: null };
-    if (state.activePlaylistIdx >= list.length) state.activePlaylistIdx = 0;
-    return { list, active: list[state.activePlaylistIdx] };
-}
-
-function getYtmLinks(active) {
-    if (!active) return { openHref: "https://music.youtube.com", embedUrl: "" };
-    const fallbackUrl = active.playlistId
-        ? `https://music.youtube.com/playlist?list=${encodeURIComponent(active.playlistId)}`
-        : (active.videoId
-            ? `https://music.youtube.com/watch?v=${encodeURIComponent(active.videoId)}`
-            : `https://music.youtube.com/search?q=${encodeURIComponent(active.name || "")}`);
-    const rawOpen = sanitizeUrl(active.url || fallbackUrl, false);
-    const openHref = rawOpen !== "#" ? rawOpen : fallbackUrl;
-    const embedUrl = active.playlistId
-        ? `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(active.playlistId)}`
-        : (active.videoId ? `https://www.youtube.com/embed/${encodeURIComponent(active.videoId)}?rel=0` : "");
-    return { openHref, embedUrl };
+function getYtmOpenHref(entry) {
+    if (!entry) return "https://music.youtube.com";
+    const fallbackUrl = entry.playlistId
+        ? `https://music.youtube.com/playlist?list=${encodeURIComponent(entry.playlistId)}`
+        : (entry.videoId
+            ? `https://music.youtube.com/watch?v=${encodeURIComponent(entry.videoId)}`
+            : `https://music.youtube.com/search?q=${encodeURIComponent(entry.name || "")}`);
+    const rawOpen = sanitizeUrl(entry.url || fallbackUrl, false);
+    return rawOpen !== "#" ? rawOpen : fallbackUrl;
 }
 
 function renderYtmTile() {
-    const { list, active } = getActiveYtmEntry();
-    if (!active) return;
-    const { openHref, embedUrl } = getYtmLinks(active);
-    const isBergen = active.id === "bergen" || /bergen/i.test(active.name || "");
+    const grid = $("ytm-cards-grid");
+    if (!grid) return;
+    const list = normalizeYtmPlaylists(SITE_CONFIG.youtubeMusic?.playlists).slice(0, 2);
+    if (!list.length) return;
 
-    if ($("ytm-tabs")) {
-        $("ytm-tabs").innerHTML = list.map((p, i) =>
-            `<button type="button" class="ytm-tab ${i === state.activePlaylistIdx ? "active" : ""}" onclick="selectYtmPlaylist(${i})">${escapeHtml(p.name)}</button>`
-        ).join("");
-    }
-    if ($("ytm-active-title")) $("ytm-active-title").textContent = active.name;
-    if ($("ytm-active-mood")) $("ytm-active-mood").textContent = active.artist || "";
-    if ($("ytm-open-link")) $("ytm-open-link").href = openHref;
-    if ($("ytm-cover-badge")) $("ytm-cover-badge").textContent = String(active.name || "").toUpperCase();
+    if ($("ytm-open-link")) $("ytm-open-link").href = "https://music.youtube.com";
 
-    const strip = $("ytm-strip");
-    if (strip) strip.dataset.ytmArtist = isBergen ? "bergen" : "tame";
-
-    const showEmbed = state.ytmEmbedOpen && Boolean(embedUrl);
-    if ($("ytm-embed-toggle")) {
-        $("ytm-embed-toggle").textContent = embedUrl ? (showEmbed ? t("hide") : t("play")) : `${t("play")} ↗`;
-    }
-    if ($("ytm-hint-text")) {
-        $("ytm-hint-text").innerHTML = escapeHtml(t("ytmHint")).replace(/\{\{PLAY\}\}/g, `<strong>${escapeHtml(t("play"))}</strong>`);
-    }
-    strip?.classList.toggle("hidden", showEmbed);
-    $("ytm-embed-wrap")?.classList.toggle("hidden", !showEmbed);
-    const iframe = $("ytm-iframe");
-    if (iframe) {
-        if (showEmbed && iframe.src !== embedUrl) iframe.src = embedUrl;
-        else if (!showEmbed && iframe.src) iframe.src = "";
-    }
-}
-
-const selectYtmPlaylist = i => {
-    state.activePlaylistIdx = i;
-    const { active } = getActiveYtmEntry();
-    if (!getYtmLinks(active).embedUrl) state.ytmEmbedOpen = false;
-    renderYtmTile();
-};
-
-function toggleYtmEmbed() {
-    const { active } = getActiveYtmEntry();
-    if (!active) return;
-    const { openHref, embedUrl } = getYtmLinks(active);
-    if (!embedUrl) {
-        state.ytmEmbedOpen = false;
-        renderYtmTile();
-        window.open(openHref, "_blank", "noopener,noreferrer");
-        showToast(isEn() ? `Opened ${active.name} on YouTube Music.` : `${active.name} YouTube Music'te açıldı.`);
-        return;
-    }
-    state.ytmEmbedOpen = !state.ytmEmbedOpen;
-    renderYtmTile();
+    grid.innerHTML = list.map(entry => {
+        const href = getYtmOpenHref(entry);
+        const isBergen = entry.id === "bergen" || /bergen/i.test(entry.name || "");
+        const artistKey = isBergen ? "bergen" : "tame";
+        return `
+            <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"
+               class="ytm-cover-card" data-ytm-artist="${artistKey}"
+               title="${escapeHtml(entry.name)} — YouTube Music">
+                <div class="ytm-card-art" aria-hidden="true">
+                    <span class="ytm-card-play">▶</span>
+                </div>
+                <div class="min-w-0 ytm-card-meta">
+                    <div class="ytm-card-name truncate">${escapeHtml(entry.name)}</div>
+                    <div class="ytm-card-mood truncate">${escapeHtml(entry.artist || "YouTube Music")}</div>
+                </div>
+                <span class="ytm-card-ext" aria-hidden="true">↗</span>
+            </a>`;
+    }).join("");
 }
 
 async function loadNptechVideosTile() {
@@ -1088,7 +1033,6 @@ function refreshAllLiveTiles() {
     loadHomeNewsBriefTile();
     fetchVisitorIpInfo(false);
     measureVisitorLatency(false);
-    refreshPresenceAndUptime(false);
     liveTilesEngine.refreshAllContent();
     showToast(t("toastRefreshed"));
 }
@@ -4527,7 +4471,6 @@ const horizontalMetro = {
         const sysinfoTile = leftSec.querySelector(".sysinfo-wide-tile");
         const socialGrid = leftSec.querySelector("#home-social-grid");
         const socialHead = socialGrid?.previousElementSibling;
-        const presenceTile = leftSec.querySelector("#presence-uptime-tile");
         const metaLine = leftSec.querySelector(".hub-meta-line");
 
         const topLiveRow = rightSec.querySelector(".top-live-row");
@@ -4544,7 +4487,7 @@ const horizontalMetro = {
         [jumpHead, jumpGrid, unpinnedTray, sysinfoTile].forEach(el => el && g2.appendChild(el));
 
         const g3 = mkGroup("social", "Sosyal Ağlar ve Steam");
-        [socialHead, socialGrid, presenceTile].forEach(el => el && g3.appendChild(el));
+        [socialHead, socialGrid].forEach(el => el && g3.appendChild(el));
 
         const g4 = mkGroup("live", "Canlı Kutucuklar, Hava Durumu ve Müzik");
         [liveHead, topLiveRow, weatherTile, ytmTile].forEach(el => el && g4.appendChild(el));
@@ -5773,10 +5716,9 @@ function renderAdminNewsTab() {
 }
 
 /* =====================================================================
-   11c. FAZ 6 + 12B: ANA EKRAN PIN / UNPIN SIRALAMA & CANLI PRESENCE / UPTIME
+   11c. FAZ 6 + 12B: ANA EKRAN PIN / UNPIN SIRALAMA
    ===================================================================== */
 const HOME_TILES_STORE_KEY = "seb_home_tiles_v1";
-const DISCORD_ID_STORE_KEY = "seb_discord_id";
 let homeTileDefaultOrder = [];
 let homeTileEditMode = false;
 
@@ -5909,165 +5851,6 @@ function resetHomeTileLayout() {
     showToast(isEn() ? "Tile order reset to default." : "Kutucuk sırası varsayılana sıfırlandı.");
 }
 
-// --- Canlı Presence (Discord Lanyard API — ID Boşsa Sıfır İstek + Steam) & Servis/Uptime ---
-function getDiscordUserId() {
-    const localId = String(store.get(DISCORD_ID_STORE_KEY, "") || "").trim();
-    const cfgId = String(SITE_CONFIG.presence?.discordUserId || "").trim();
-    const id = localId || cfgId;
-    return /^\d{17,20}$/.test(id) ? id : "";
-}
-
-function configureDiscordPresenceId() {
-    const cur = getDiscordUserId();
-    const msg = isEn()
-        ? "Enter your Discord User ID (17-20 digits) for Lanyard live status. Leave empty to disable (zero requests):"
-        : "Lanyard canlı durumu için Discord Kullanıcı ID'nizi girin (17-20 hane). Kapatmak ve sıfır istek için boş bırakın:";
-    const input = window.prompt(msg, cur);
-    if (input === null) return;
-    const clean = input.trim();
-    if (!clean) {
-        store.del(DISCORD_ID_STORE_KEY);
-        showToast(isEn() ? "Discord ID cleared (0 requests)." : "Discord ID temizlendi (sıfır istek).");
-        refreshPresenceAndUptime(false);
-        return;
-    }
-    if (!/^\d{17,20}$/.test(clean)) {
-        showToast(isEn() ? "Invalid Discord ID (must be 17-20 digits)." : "Geçersiz Discord ID (17-20 haneli sayı olmalı).");
-        return;
-    }
-    store.set(DISCORD_ID_STORE_KEY, clean);
-    showToast(isEn() ? "Discord ID saved in localStorage." : "Discord ID localStorage'a kaydedildi.");
-    refreshPresenceAndUptime(true);
-}
-
-function renderPresenceSlot(discordData) {
-    const slot = $("presence-status-slot");
-    if (!slot) return;
-    const en = isEn();
-    const steamTile = (SITE_CONFIG.socialTiles || []).find(s => s.icon === "steam" || /steam/i.test(s.name || ""));
-    const steamUrl = steamTile?.url || "https://steamcommunity.com/";
-    const steamHandle = steamTile?.handle || "Steam";
-
-    let discordHtml = "";
-    if (!discordData || discordData.state === "idle-empty") {
-        discordHtml = `
-            <div class="presence-row">
-                <span class="presence-dot is-off" aria-hidden="true"></span>
-                <div class="min-w-0" style="flex:1;">
-                    <div class="presence-title">Discord (Lanyard)</div>
-                    <div class="mono-sm truncate" style="opacity:0.74;">${escapeHtml(en ? "No ID set · 0 requests sent" : "ID ayarlanmadı · sıfır istek")}</div>
-                </div>
-                <span class="corner-badge">${escapeHtml(en ? "Idle" : "Pasif")}</span>
-            </div>`;
-    } else if (discordData.state === "ok") {
-        const d = discordData.data || {};
-        const st = String(d.discord_status || "offline");
-        const stLabel = { online: en ? "Online" : "Çevrimiçi", idle: en ? "Idle" : "Boşta", dnd: en ? "DND" : "Rahatsız Etme", offline: en ? "Offline" : "Çevrimdışı" }[st] || st;
-        const user = d.discord_user?.global_name || d.discord_user?.username || "Discord";
-        const act = Array.isArray(d.activities) ? d.activities.find(a => a.type === 0 || a.type === 2 || a.type === 4) : null;
-        const sub = d.listening_to_spotify && d.spotify
-            ? `🎵 ${d.spotify.song} — ${d.spotify.artist}`
-            : (act ? `${act.name}${act.details ? " · " + act.details : ""}` : stLabel);
-        discordHtml = `
-            <div class="presence-row">
-                <span class="presence-dot is-${escapeHtml(st)}" aria-hidden="true"></span>
-                <div class="min-w-0" style="flex:1;">
-                    <div class="presence-title truncate">${escapeHtml(user)}</div>
-                    <div class="mono-sm truncate" style="opacity:0.84;">${escapeHtml(sub)}</div>
-                </div>
-                <span class="source-badge ${st === "online" ? "live" : ""}">${escapeHtml(stLabel)}</span>
-            </div>`;
-    } else {
-        discordHtml = `
-            <div class="presence-row">
-                <span class="presence-dot is-unknown" aria-hidden="true"></span>
-                <div class="min-w-0" style="flex:1;">
-                    <div class="presence-title">Discord (Lanyard)</div>
-                    <div class="mono-sm truncate" style="opacity:0.74;">${escapeHtml(en ? "Unverified (API / Lanyard unreachable)" : "Doğrulanamadı (Lanyard erişilemedi)")}</div>
-                </div>
-                <span class="corner-badge">${escapeHtml(en ? "Unverified" : "Doğrulanamadı")}</span>
-            </div>`;
-    }
-
-    const steamHtml = `
-        <a href="${escapeHtml(sanitizeUrl(steamUrl, false))}" target="_blank" rel="noopener noreferrer" class="presence-row presence-link">
-            <span class="presence-dot is-steam" aria-hidden="true"></span>
-            <div class="min-w-0" style="flex:1;">
-                <div class="presence-title">Steam</div>
-                <div class="mono-sm truncate" style="opacity:0.8;">${escapeHtml(steamHandle)}</div>
-            </div>
-            <span class="corner-badge">Profil ↗</span>
-        </a>`;
-
-    slot.innerHTML = discordHtml + steamHtml;
-}
-
-async function probeServiceEndpoint(url, timeoutMs = 4500) {
-    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
-    const t0 = performance.now();
-    try {
-        // Bilinçli olarak CORS doğrulaması: opaque/no-cors ile sahte "online" üretilmez.
-        const res = await fetch(url, { mode: "cors", cache: "no-store", signal: ctrl?.signal });
-        const ms = Math.max(1, Math.round(performance.now() - t0));
-        if (res.type === "opaque") return { state: "unverified", ms: null, detail: "CORS" };
-        if (res.ok) return { state: "ok", ms, detail: `HTTP ${res.status}` };
-        return { state: "warn", ms, detail: `HTTP ${res.status}` };
-    } catch {
-        return { state: "unverified", ms: null, detail: "CORS / Ağ" };
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
-}
-
-async function refreshPresenceAndUptime(notify = false) {
-    const discordId = getDiscordUserId();
-    if (!discordId) {
-        // ID boşken sıfır istek
-        renderPresenceSlot({ state: "idle-empty" });
-    } else {
-        try {
-            const res = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(discordId)}`, { mode: "cors", cache: "no-store" });
-            if (!res.ok) throw new Error(String(res.status));
-            const json = await res.json();
-            if (json?.success && json.data) renderPresenceSlot({ state: "ok", data: json.data });
-            else renderPresenceSlot({ state: "unverified" });
-        } catch {
-            renderPresenceSlot({ state: "unverified" });
-        }
-    }
-
-    const slot = $("uptime-services-slot");
-    if (!slot) return;
-    const en = isEn();
-    const services = [
-        { name: "Site (news.json)", url: "news.json" },
-        { name: "Open-Meteo API", url: "https://api.open-meteo.com/v1/forecast?latitude=38.73&longitude=35.48&current=temperature_2m" },
-        { name: "GitHub API", url: "https://api.github.com/rate_limit" },
-        { name: "Steam Community", url: "https://steamcommunity.com/" }
-    ];
-    slot.innerHTML = `<div class="mono-sm" style="opacity:0.72;">${escapeHtml(en ? "Checking endpoints..." : "Servisler kontrol ediliyor...")}</div>`;
-
-    const results = await Promise.all(services.map(async svc => ({
-        name: svc.name,
-        res: await probeServiceEndpoint(svc.url)
-    })));
-
-    slot.innerHTML = results.map(({ name, res }) => {
-        const badgeCls = res.state === "ok" ? "source-badge live" : "corner-badge";
-        const label = res.state === "ok"
-            ? `${res.ms} ms`
-            : (res.state === "warn" ? res.detail : (en ? "Unverified" : "Doğrulanamadı"));
-        return `
-            <div class="uptime-row">
-                <span class="truncate" style="font-size:0.74rem;">${escapeHtml(name)}</span>
-                <span class="${badgeCls}" title="${escapeHtml(res.detail)}">${escapeHtml(label)}</span>
-            </div>`;
-    }).join("");
-
-    if (notify) showToast(en ? "Presence & service checks updated." : "Presence ve servis durumu güncellendi.");
-}
-
 /* =====================================================================
    12. BAŞLATMA (DOMContentLoaded)
    ===================================================================== */
@@ -6145,7 +5928,6 @@ function initApp() {
     detectClientHardwareAndBrowser();
     fetchVisitorIpInfo(false);
     measureVisitorLatency(false);
-    refreshPresenceAndUptime(false);
 
     window.addEventListener("hashchange", syncRouteFromHash);
     window.addEventListener("online", () => { state.sysInfo.online = true; if (state.view === "sysinfo") renderSubpage(); });
