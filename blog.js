@@ -8,6 +8,14 @@ const $ = id => document.getElementById(id);
 const clone = obj => JSON.parse(JSON.stringify(obj));
 const store = SEB_SHELL.store;
 
+function escJsAttr(str) {
+    return escapeHtml(String(str ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, "\\r")
+        .replace(/\n/g, "\\n"));
+}
+
 /* =====================================================================
    1. KONFİGÜRASYON, DİL SÖZLÜĞÜ & DURUM
    ===================================================================== */
@@ -49,6 +57,8 @@ function loadConfigFromStorage() {
         tr: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.tr, SITE_CONFIG.siteTexts?.tr),
         en: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.en, SITE_CONFIG.siteTexts?.en)
     };
+    SITE_CONFIG.community = Object.assign(clone(DEFAULT_SITE_CONFIG.community || {}), SITE_CONFIG.community || {});
+    SITE_CONFIG.community.giscus = Object.assign(clone(DEFAULT_SITE_CONFIG.community?.giscus || {}), SITE_CONFIG.community?.giscus || {});
 }
 
 function handleBlogLangChange(lang) {
@@ -84,7 +94,7 @@ function renderCategoryFilters() {
     const el = $("blog-category-filters");
     if (!el) return;
     el.innerHTML = getBlogCategories().map(cat => `
-        <button type="button" class="filter-pill ${blogState.category === cat ? "active" : ""}" onclick="setBlogCategory('${escapeHtml(cat)}')">
+        <button type="button" class="filter-pill ${blogState.category === cat ? "active" : ""}" onclick="setBlogCategory('${escJsAttr(cat)}')">
             ${escapeHtml(catLabel(cat))}
         </button>`).join("");
 }
@@ -122,13 +132,13 @@ function renderBlogList() {
             <div class="year-badge-square" style="margin-bottom:12px;">${escapeHtml(yr)}</div>
             <div>
                 ${byYear[yr].map(post => `
-                    <article class="blog-row" onclick="openArticle('${escapeHtml(post.id)}')" role="button" tabindex="0"
-                             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('${escapeHtml(post.id)}');}">
+                    <article class="blog-row" onclick="openArticle('${escJsAttr(post.id)}')" role="button" tabindex="0"
+                             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('${escJsAttr(post.id)}');}">
                         <div class="blog-date-tile">
                             <span class="blog-day-num">${escapeHtml(post.day)}</span>
                             <span class="blog-month-lbl">${escapeHtml(post.month)}</span>
                         </div>
-                        ${post.image ? `<div class="blog-thumb-box"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy" onerror="this.onerror=null;this.src='https://placehold.co/320x200/0f172a/0078D7?text=SEB+Blog'"></div>` : ""}
+                        ${post.image && isSafeMediaUrl(post.image) ? `<div class="blog-thumb-box"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" loading="lazy" onerror="this.onerror=null;this.src='https://placehold.co/320x200/0f172a/0078D7?text=SEB+Blog'"></div>` : ""}
                         <div class="min-w-0" style="flex:1;">
                             <div class="row-center flex-wrap" style="gap:6px;margin-bottom:3px;">
                                 <h3 class="blog-row-title" style="margin-bottom:0;">${escapeHtml(post.title)}</h3>
@@ -137,7 +147,7 @@ function renderBlogList() {
                             <p style="font-size:0.89rem;color:var(--text-secondary);margin-bottom:5px;">${escapeHtml(post.excerpt)}</p>
                             <div class="row-between flex-wrap" style="gap:8px;">
                                 <div class="mono-sm" style="opacity:0.68;">${escapeHtml(catLabel(post.category))} · ${escapeHtml(post.year)}${post.readTime ? " · " + escapeHtml(post.readTime) : ""}</div>
-                                <button type="button" class="metro-flat-btn xs blog-like-btn ${isPostLiked(post.id) ? "liked" : ""}" onclick="event.stopPropagation();togglePostLike('${escapeHtml(post.id)}')" title="${escapeHtml(blogState.lang === "en" ? "Helpful / Like" : "Beğen / Faydalı Oldu")}">
+                                <button type="button" class="metro-flat-btn xs blog-like-btn ${isPostLiked(post.id) ? "liked" : ""}" onclick="event.stopPropagation();togglePostLike('${escJsAttr(post.id)}')" title="${escapeHtml(blogState.lang === "en" ? "Helpful / Like" : "Beğen / Faydalı Oldu")}">
                                     ${isPostLiked(post.id) ? "♥" : "♡"} ${getPostLikeCount(post.id)}
                                 </button>
                             </div>
@@ -149,7 +159,9 @@ function renderBlogList() {
 
 function isSafeMediaUrl(url) {
     const s = String(url || "").trim();
-    return /^(https?:\/\/|\/|assets\/|data:image\/)/i.test(s);
+    if (!s) return false;
+    if (/^(https?:\/\/|data:image\/)/i.test(s)) return true;
+    return !s.startsWith("//") && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(s);
 }
 
 function highlightCode(rawCode, lang) {
@@ -186,13 +198,19 @@ function highlightCode(rawCode, lang) {
 
 function formatInlineMarkdown(text) {
     let out = escapeHtml(text);
-    // Inline code
-    out = out.replace(/`([^`]+)`/g, '<code class="article-inline-code">$1</code>');
+    const stashed = [];
+    const keep = html => {
+        const key = `\u0001M${stashed.length}\u0002`;
+        stashed.push(html);
+        return key;
+    };
+    // Inline code & links stashed first so * inside code/URLs is preserved
+    out = out.replace(/`([^`]+)`/g, (_, c) => keep(`<code class="article-inline-code">${c}</code>`));
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, lbl, url) => keep(`<a href="${url}" target="_blank" rel="noopener noreferrer" class="article-inline-link">${lbl} ↗</a>`));
     // Bold & italic
     out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    // Links [text](https://...)
-    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="article-inline-link">$1 ↗</a>');
+    out = out.replace(/\u0001M(\d+)\u0002/g, (_, i) => stashed[Number(i)] || "");
     return out.replace(/\n/g, "<br>");
 }
 
@@ -436,12 +454,12 @@ function openArticle(id, pushUrl = true) {
                             <li class="${sp.id === post.id ? "active" : ""}">
                                 ${sp.id === post.id
                                     ? `<span><strong>${i + 1}. ${escapeHtml(sp.title)}</strong></span>`
-                                    : `<button type="button" class="article-series-link" onclick="openArticle('${escapeHtml(sp.id)}')">${i + 1}. ${escapeHtml(sp.title)}</button>`}
+                                    : `<button type="button" class="article-series-link" onclick="openArticle('${escJsAttr(sp.id)}')">${i + 1}. ${escapeHtml(sp.title)}</button>`}
                             </li>`).join("")}
                     </ol>
                     <div class="row-between flex-wrap" style="margin-top:10px;gap:8px;">
-                        ${sPrev ? `<button type="button" class="metro-flat-btn xs" onclick="openArticle('${escapeHtml(sPrev.id)}')">← ${escapeHtml(en ? "Previous Part" : "Önceki Bölüm")}</button>` : "<span></span>"}
-                        ${sNext ? `<button type="button" class="metro-flat-btn xs" onclick="openArticle('${escapeHtml(sNext.id)}')">${escapeHtml(en ? "Next Part" : "Sonraki Bölüm")} →</button>` : "<span></span>"}
+                        ${sPrev ? `<button type="button" class="metro-flat-btn xs" onclick="openArticle('${escJsAttr(sPrev.id)}')">← ${escapeHtml(en ? "Previous Part" : "Önceki Bölüm")}</button>` : "<span></span>"}
+                        ${sNext ? `<button type="button" class="metro-flat-btn xs" onclick="openArticle('${escJsAttr(sNext.id)}')">${escapeHtml(en ? "Next Part" : "Sonraki Bölüm")} →</button>` : "<span></span>"}
                     </div>
                 </aside>`;
         }
@@ -454,7 +472,7 @@ function openArticle(id, pushUrl = true) {
             <ul class="article-toc-list">
                 ${toc.map(item => `
                     <li class="toc-lvl-${item.level}">
-                        <button type="button" class="article-toc-btn" onclick="scrollToArticleHeading('${escapeHtml(item.id)}')">${escapeHtml(item.text)}</button>
+                        <button type="button" class="article-toc-btn" onclick="scrollToArticleHeading('${escJsAttr(item.id)}')">${escapeHtml(item.text)}</button>
                     </li>`).join("")}
             </ul>
         </nav>` : "";
@@ -470,12 +488,12 @@ function openArticle(id, pushUrl = true) {
             <div class="row-center" style="gap:10px;">
                 <button type="button" class="win-backbutton" style="width:36px;height:36px;min-width:36px;" onclick="closeArticle()" title="Esc" aria-label="Back">←</button>
                 <button type="button" class="metro-flat-btn" onclick="closeArticle()">${escapeHtml(tr("allPosts"))}</button>
-                <button type="button" class="metro-flat-btn" onclick="copyArticleLink('${escapeHtml(post.id)}')">${escapeHtml(tr("copyLink"))}</button>
+                <button type="button" class="metro-flat-btn" onclick="copyArticleLink('${escJsAttr(post.id)}')">${escapeHtml(tr("copyLink"))}</button>
             </div>
             <span class="mono-sm" style="opacity:0.82;">${escapeHtml(post.day)} ${escapeHtml(post.month)} ${escapeHtml(post.year)} · ${escapeHtml(catLabel(post.category))}${post.readTime ? " · " + escapeHtml(post.readTime) : ""}</span>
         </div>
         ${previewBanner}
-        ${post.image ? `<div class="article-cover-wrap"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" class="article-cover-img article-zoomable" title="${escapeHtml(en ? "Click to zoom" : "Büyütmek için tıkla")}" onclick="openBlogLightbox(this.src, this.alt)" onerror="this.onerror=null;this.src='https://placehold.co/900x400/0f172a/0078D7?text=SEB+Blog'"></div>` : ""}
+        ${post.image && isSafeMediaUrl(post.image) ? `<div class="article-cover-wrap"><img src="${escapeHtml(post.image)}" alt="${escapeHtml(post.title)}" class="article-cover-img article-zoomable" title="${escapeHtml(en ? "Click to zoom" : "Büyütmek için tıkla")}" onclick="openBlogLightbox(this.src, this.alt)" onerror="this.onerror=null;this.src='https://placehold.co/900x400/0f172a/0078D7?text=SEB+Blog'"></div>` : ""}
         <h1 class="metro-display" style="font-size:clamp(1.7rem,3.6vw,2.5rem);margin-bottom:10px;">${escapeHtml(post.title)}</h1>
         <p style="color:var(--accent-light);font-size:1.02rem;margin-bottom:16px;">${escapeHtml(post.excerpt)}</p>
         <div id="blog-tts-slot" class="hidden" style="margin-bottom:16px;"></div>
@@ -484,7 +502,7 @@ function openArticle(id, pushUrl = true) {
         <div class="article-prose">${blocks}</div>
         <div class="metro-panel row-between flex-wrap" style="margin-top:22px;gap:10px;border-left:4px solid var(--accent);">
             <div class="row-center flex-wrap" style="gap:8px;">
-                <button type="button" class="metro-btn-primary blog-like-btn ${isPostLiked(post.id) ? "liked" : ""}" onclick="togglePostLike('${escapeHtml(post.id)}')">
+                <button type="button" id="reader-like-btn" class="metro-btn-primary blog-like-btn ${isPostLiked(post.id) ? "liked" : ""}" onclick="togglePostLike('${escJsAttr(post.id)}')">
                     ${isPostLiked(post.id) ? "♥" : "👍"} ${escapeHtml(en ? "Helpful / Like" : "Beğen / Faydalı Oldu")} (${getPostLikeCount(post.id)})
                 </button>
                 <span class="mono-sm" style="opacity:0.75;">${escapeHtml(en ? "No login required · Saved locally" : "Giriş gerektirmez · Tarayıcıda saklanır")}</span>
@@ -492,8 +510,8 @@ function openArticle(id, pushUrl = true) {
             <a href="rss.xml" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">📡 RSS 2.0 ↗</a>
         </div>
         <div class="row-between flex-wrap divider-top" style="margin-top:26px;padding-top:16px;gap:10px;">
-            ${prevPost ? `<button type="button" class="metro-flat-btn" onclick="openArticle('${escapeHtml(prevPost.id)}')">← ${escapeHtml(prevPost.title.slice(0, 36))}${prevPost.title.length > 36 ? "…" : ""}</button>` : "<span></span>"}
-            ${nextPost ? `<button type="button" class="metro-flat-btn" onclick="openArticle('${escapeHtml(nextPost.id)}')">${escapeHtml(nextPost.title.slice(0, 36))}${nextPost.title.length > 36 ? "…" : ""} →</button>` : `<button type="button" class="metro-btn-primary" onclick="closeArticle()">${escapeHtml(tr("closeReader"))}</button>`}
+            ${prevPost ? `<button type="button" class="metro-flat-btn" onclick="openArticle('${escJsAttr(prevPost.id)}')">← ${escapeHtml(prevPost.title.slice(0, 36))}${prevPost.title.length > 36 ? "…" : ""}</button>` : "<span></span>"}
+            ${nextPost ? `<button type="button" class="metro-flat-btn" onclick="openArticle('${escJsAttr(nextPost.id)}')">${escapeHtml(nextPost.title.slice(0, 36))}${nextPost.title.length > 36 ? "…" : ""} →</button>` : `<button type="button" class="metro-btn-primary" onclick="closeArticle()">${escapeHtml(tr("closeReader"))}</button>`}
         </div>`;
 
     SEB_SHELL.tts?.mount("blog-tts-slot", buildBlogTtsSections(post));
@@ -553,6 +571,7 @@ function initBlogPage() {
             loadConfigFromStorage();
             renderCategoryFilters();
             renderBlogList();
+            renderCommunitySection();
         },
         onResize: updateReadingProgress,
         onEscape: () => {
@@ -615,7 +634,14 @@ function togglePostLike(postId) {
     };
     store.set(BLOG_LIKES_KEY, JSON.stringify(map));
     renderBlogList();
-    if (blogState.activePostId === postId) openArticle(postId, false);
+    if (blogState.activePostId === postId) {
+        const btn = $("reader-like-btn");
+        if (btn) {
+            const en = blogState.lang === "en";
+            btn.classList.toggle("liked", nextLiked);
+            btn.textContent = `${nextLiked ? "♥" : "👍"} ${en ? "Helpful / Like" : "Beğen / Faydalı Oldu"} (${getPostLikeCount(postId)})`;
+        }
+    }
     showToast(nextLiked ? tr("likedToast", "Geri bildirimin yerel olarak kaydedildi!") : (blogState.lang === "en" ? "Like removed." : "Beğeni kaldırıldı."));
 }
 
@@ -632,6 +658,7 @@ function getRetroCounterState() {
 }
 
 let ghHeatmapCache = null;
+let ghHeatmapInFlight = null;
 async function loadGitHubHeatmap(containerId) {
     const slot = $(containerId);
     if (!slot) return;
@@ -651,23 +678,31 @@ async function loadGitHubHeatmap(containerId) {
     }
 
     if (!ghHeatmapCache) {
-        try {
-            const res = await fetch(`https://api.github.com/users/${encodeURIComponent(u)}/events/public?per_page=100`);
-            if (!res.ok) throw new Error(String(res.status));
-            const events = await res.json();
-            const counts = {};
-            if (Array.isArray(events)) {
-                for (const ev of events) {
-                    const day = String(ev?.created_at || "").slice(0, 10);
-                    if (day) counts[day] = (counts[day] || 0) + 1;
+        if (!ghHeatmapInFlight) {
+            ghHeatmapInFlight = (async () => {
+                try {
+                    const res = await fetch(`https://api.github.com/users/${encodeURIComponent(u)}/events/public?per_page=100`);
+                    if (!res.ok) throw new Error(String(res.status));
+                    const events = await res.json();
+                    const counts = {};
+                    if (Array.isArray(events)) {
+                        for (const ev of events) {
+                            const day = String(ev?.created_at || "").slice(0, 10);
+                            if (day) counts[day] = (counts[day] || 0) + 1;
+                        }
+                    }
+                    ghHeatmapCache = { live: true, ts: Date.now(), counts };
+                    try { sessionStorage.setItem(cacheKey, JSON.stringify(ghHeatmapCache)); } catch {}
+                } catch {
+                    ghHeatmapCache = { live: false, ts: Date.now(), counts: {} };
+                } finally {
+                    ghHeatmapInFlight = null;
                 }
-            }
-            ghHeatmapCache = { live: true, ts: Date.now(), counts };
-            try { sessionStorage.setItem(cacheKey, JSON.stringify(ghHeatmapCache)); } catch {}
-        } catch {
-            ghHeatmapCache = { live: false, ts: Date.now(), counts: {} };
+            })();
         }
+        await ghHeatmapInFlight;
     }
+    if (!$(containerId)) return;
 
     const totalDays = 84; // 12 weeks
     const today = new Date();
@@ -805,16 +840,20 @@ function renderPixelGallery() {
         </div>`).join("");
 }
 
+let pixelWindowEventsBound = false;
 function bindPixelCanvasEvents() {
     const cvs = $("pixel-wall-canvas");
     if (!cvs || cvs.dataset.bound === "1") return;
     cvs.dataset.bound = "1";
     cvs.addEventListener("mousedown", e => { pixelDrawing = true; paintPixelAtEvent(e); });
     cvs.addEventListener("mousemove", e => { if (pixelDrawing) paintPixelAtEvent(e); });
-    window.addEventListener("mouseup", () => { pixelDrawing = false; });
     cvs.addEventListener("touchstart", e => { e.preventDefault(); pixelDrawing = true; paintPixelAtEvent(e); }, { passive: false });
     cvs.addEventListener("touchmove", e => { e.preventDefault(); if (pixelDrawing) paintPixelAtEvent(e); }, { passive: false });
-    window.addEventListener("touchend", () => { pixelDrawing = false; });
+    if (!pixelWindowEventsBound) {
+        pixelWindowEventsBound = true;
+        window.addEventListener("mouseup", () => { pixelDrawing = false; });
+        window.addEventListener("touchend", () => { pixelDrawing = false; });
+    }
     drawPixelCanvas();
 }
 
@@ -875,6 +914,9 @@ function renderCommunitySection() {
                         <span class="metro-micro" style="color:#fcd34d;">📟 ${escapeHtml(en ? "Retro Hit Counter" : "Retro Ziyaret Sayacı")}</span>
                         <a href="rss.xml" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">📡 RSS 2.0</a>
                     </div>
+                    ${counter.externalUrl && isSafeMediaUrl(counter.externalUrl)
+                        ? `<img src="${escapeHtml(counter.externalUrl)}" alt="Hit Counter" style="max-height:38px;display:block;margin-bottom:6px;" onerror="this.style.display='none'">`
+                        : ""}
                     <div class="retro-counter-digits" aria-label="Counter">${digits.split("").map(d => `<span>${escapeHtml(d)}</span>`).join("")}</div>
                     <p class="mono-sm" style="margin-top:8px;opacity:0.78;">
                         ${counter.externalUrl

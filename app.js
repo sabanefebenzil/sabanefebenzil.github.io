@@ -19,6 +19,29 @@ function hexToRgba(hex, alpha) {
     return isNaN(n) ? `rgba(0, 120, 215, ${alpha})` : `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
+function sanitizeUrl(url, allowRelative = true) {
+    const s = String(url ?? "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s) || /^mailto:/i.test(s)) return s;
+    if (allowRelative && !s.startsWith("//") && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(s)) return s;
+    return "#";
+}
+
+function isSafeImageUrl(url) {
+    const s = String(url ?? "").trim();
+    if (!s) return false;
+    if (/^(https?:\/\/|data:image\/)/i.test(s)) return true;
+    return !s.startsWith("//") && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(s);
+}
+
+function escJsAttr(str) {
+    return escapeHtml(String(str ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, "\\r")
+        .replace(/\n/g, "\\n"));
+}
+
 function calculateAge(birthStr) {
     const [y, m, d] = (birthStr || "2007-09-20").split("-").map(Number);
     const now = new Date();
@@ -136,10 +159,95 @@ function hashPin(pin) {
     return (h >>> 0).toString(16);
 }
 
-const getStoredPinHash = () => SITE_CONFIG.customPinHash || store.get("seb_admin_pin_hash") || hashPin("Sucukluyumurta2042@");
+const DEFAULT_ADMIN_PIN_HASH = "6e254b59";
+const getStoredPinHash = () => SITE_CONFIG.customPinHash || store.get("seb_admin_pin_hash") || DEFAULT_ADMIN_PIN_HASH;
+
+function normalizeYtmPlaylists(rawList) {
+    const defs = clone(DEFAULT_SITE_CONFIG.youtubeMusic?.playlists || []);
+    const incoming = Array.isArray(rawList) ? rawList : [];
+    return defs.map(def => {
+        const match = incoming.find(p => p && (p.id === def.id || String(p.name || "").toLowerCase() === String(def.name || "").toLowerCase()));
+        if (!match) return def;
+        return {
+            id: def.id,
+            name: def.name,
+            artist: String(match.artist ?? def.artist ?? "").trim() || def.artist,
+            videoId: String(match.videoId ?? def.videoId ?? "").trim(),
+            playlistId: String(match.playlistId ?? def.playlistId ?? "").trim(),
+            url: sanitizeUrl(match.url || def.url, false) !== "#" ? (match.url || def.url) : def.url
+        };
+    });
+}
+
+function normalizeSiteConfig(inputCfg) {
+    const cfg = Object.assign(clone(DEFAULT_SITE_CONFIG), inputCfg ? clone(inputCfg) : {});
+    delete cfg.xFeed;
+    cfg.siteTexts = {
+        tr: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.tr, cfg.siteTexts?.tr),
+        en: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.en, cfg.siteTexts?.en)
+    };
+    cfg.androidTexts = {
+        tr: Object.assign({}, DEFAULT_SITE_CONFIG.androidTexts?.tr, cfg.androidTexts?.tr),
+        en: Object.assign({}, DEFAULT_SITE_CONFIG.androidTexts?.en, cfg.androidTexts?.en)
+    };
+    cfg.evTexts = {
+        tr: Object.assign({}, DEFAULT_SITE_CONFIG.evTexts?.tr, cfg.evTexts?.tr),
+        en: Object.assign({}, DEFAULT_SITE_CONFIG.evTexts?.en, cfg.evTexts?.en)
+    };
+    cfg.weather = Object.assign(clone(DEFAULT_SITE_CONFIG.weather || {}), cfg.weather || {});
+    cfg.aboutCards = Array.isArray(cfg.aboutCards) && cfg.aboutCards.length ? cfg.aboutCards : clone(DEFAULT_SITE_CONFIG.aboutCards || []);
+    cfg.setupCards = Array.isArray(cfg.setupCards) && cfg.setupCards.length ? cfg.setupCards : clone(DEFAULT_SITE_CONFIG.setupCards || []);
+    cfg.setupLiveSlides = cfg.setupLiveSlides || clone(DEFAULT_SITE_CONFIG.setupLiveSlides);
+    cfg.xPosts = Array.isArray(cfg.xPosts) ? cfg.xPosts : clone(DEFAULT_SITE_CONFIG.xPosts || []);
+    cfg.hadiths = Array.isArray(cfg.hadiths) && cfg.hadiths.length ? cfg.hadiths : clone(FORTY_HADITHS);
+    cfg.socialTiles = Array.isArray(cfg.socialTiles) ? cfg.socialTiles : clone(DEFAULT_SITE_CONFIG.socialTiles || []);
+    cfg.projects = Array.isArray(cfg.projects) ? cfg.projects : clone(DEFAULT_SITE_CONFIG.projects || []);
+    cfg.blogPosts = Array.isArray(cfg.blogPosts) ? cfg.blogPosts : clone(DEFAULT_SITE_CONFIG.blogPosts || []);
+    cfg.toolkit = Object.assign(clone(DEFAULT_SITE_CONFIG.toolkit || {}), cfg.toolkit || {});
+    cfg.toolkit.windowsIsos = Array.isArray(cfg.toolkit.windowsIsos) ? cfg.toolkit.windowsIsos : clone(DEFAULT_SITE_CONFIG.toolkit?.windowsIsos || []);
+    cfg.toolkit.apps = Array.isArray(cfg.toolkit.apps) ? cfg.toolkit.apps : clone(DEFAULT_SITE_CONFIG.toolkit?.apps || []);
+    cfg.toolkit.postFormatChecklist = Array.isArray(cfg.toolkit.postFormatChecklist) && cfg.toolkit.postFormatChecklist.length
+        ? cfg.toolkit.postFormatChecklist
+        : clone(DEFAULT_SITE_CONFIG.toolkit?.postFormatChecklist || []);
+    cfg.androidModding = Object.assign(clone(DEFAULT_SITE_CONFIG.androidModding || {}), cfg.androidModding || {});
+    cfg.androidModding.tools = Array.isArray(cfg.androidModding.tools) ? cfg.androidModding.tools : clone(DEFAULT_SITE_CONFIG.androidModding?.tools || []);
+    cfg.androidModding.commands = Array.isArray(cfg.androidModding.commands) ? cfg.androidModding.commands : clone(DEFAULT_SITE_CONFIG.androidModding?.commands || []);
+    cfg.androidModding.deviceArchive = Array.isArray(cfg.androidModding.deviceArchive) ? cfg.androidModding.deviceArchive : clone(DEFAULT_SITE_CONFIG.androidModding?.deviceArchive || []);
+    cfg.youtubeMusic = { playlists: normalizeYtmPlaylists(cfg.youtubeMusic?.playlists) };
+    cfg.nptechYoutube = Object.assign(clone(DEFAULT_SITE_CONFIG.nptechYoutube || {}), cfg.nptechYoutube || {});
+    cfg.evPresets = Array.isArray(cfg.evPresets) && cfg.evPresets.length ? cfg.evPresets : clone(DEFAULT_SITE_CONFIG.evPresets || []);
+    cfg.evCompare = Object.assign(clone(DEFAULT_SITE_CONFIG.evCompare || {}), cfg.evCompare || {});
+    cfg.games = Array.isArray(cfg.games) ? cfg.games : clone(DEFAULT_SITE_CONFIG.games || []);
+    const defAi = clone(DEFAULT_SITE_CONFIG.aiAssistant || {});
+    cfg.aiAssistant = Object.assign(defAi, cfg.aiAssistant || {});
+    cfg.aiAssistant.quickChips = Array.isArray(cfg.aiAssistant.quickChips) ? cfg.aiAssistant.quickChips : clone(DEFAULT_SITE_CONFIG.aiAssistant?.quickChips || []);
+    cfg.aiAssistant.rules = Array.isArray(cfg.aiAssistant.rules) ? cfg.aiAssistant.rules : clone(DEFAULT_SITE_CONFIG.aiAssistant?.rules || []);
+    cfg.githubReleases = Array.isArray(cfg.githubReleases) ? cfg.githubReleases : clone(DEFAULT_SITE_CONFIG.githubReleases || []);
+    cfg.nowPage = Object.assign(clone(DEFAULT_SITE_CONFIG.nowPage || {}), cfg.nowPage || {});
+    cfg.cvData = Object.assign(clone(DEFAULT_SITE_CONFIG.cvData || {}), cfg.cvData || {});
+    cfg.community = Object.assign(clone(DEFAULT_SITE_CONFIG.community || {}), cfg.community || {});
+    return cfg;
+}
+
+function syncEvStateFromConfig() {
+    const cmp = SITE_CONFIG.evCompare || DEFAULT_SITE_CONFIG.evCompare || {};
+    state.evTripKm = cmp.defaultDistanceKm ?? 320;
+    state.evIceL100 = cmp.iceConsumptionPer100 ?? 5.8;
+    state.evFuelPrice = cmp.fuelPriceTl ?? 46.50;
+    const presets = SITE_CONFIG.evPresets || DEFAULT_SITE_CONFIG.evPresets || [];
+    const activePreset = presets.find(p => p.id === state.evPresetId) || presets[0];
+    if (activePreset) {
+        state.evPresetId = activePreset.id;
+        state.evCapacity = Number(activePreset.capacityKwh) || 88.5;
+        state.evConsumption = Number(activePreset.consumption) || 16.8;
+        state.evPowerKw = Number(activePreset.powerKw) || 11;
+        state.evTariff = Number(activePreset.tariffTl ?? 2.85);
+        state.evEfficiency = Number(activePreset.efficiency) || 92;
+    }
+}
 
 function loadConfigFromStorage() {
-    SITE_CONFIG = clone(DEFAULT_SITE_CONFIG);
+    let incoming = null;
     const raw = store.get("seb_metro_config_v1");
     if (raw && raw !== "null") {
         try {
@@ -147,48 +255,17 @@ function loadConfigFromStorage() {
             const defaultVer = DEFAULT_SITE_CONFIG.configVersion || 0;
             const storedVer = parsed?.configVersion || 0;
             if (parsed && parsed.fullName && Array.isArray(parsed.blogPosts) && storedVer > defaultVer) {
-                SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), parsed);
+                incoming = parsed;
             }
         } catch {}
     }
-    delete SITE_CONFIG.xFeed;
-    SITE_CONFIG.siteTexts = {
-        tr: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.tr, SITE_CONFIG.siteTexts?.tr),
-        en: Object.assign({}, DEFAULT_SITE_CONFIG.siteTexts?.en, SITE_CONFIG.siteTexts?.en)
-    };
-    SITE_CONFIG.androidTexts = {
-        tr: Object.assign({}, DEFAULT_SITE_CONFIG.androidTexts?.tr, SITE_CONFIG.androidTexts?.tr),
-        en: Object.assign({}, DEFAULT_SITE_CONFIG.androidTexts?.en, SITE_CONFIG.androidTexts?.en)
-    };
-    SITE_CONFIG.evTexts = {
-        tr: Object.assign({}, DEFAULT_SITE_CONFIG.evTexts?.tr, SITE_CONFIG.evTexts?.tr),
-        en: Object.assign({}, DEFAULT_SITE_CONFIG.evTexts?.en, SITE_CONFIG.evTexts?.en)
-    };
-    SITE_CONFIG.aboutCards = Array.isArray(SITE_CONFIG.aboutCards) && SITE_CONFIG.aboutCards.length ? SITE_CONFIG.aboutCards : clone(DEFAULT_SITE_CONFIG.aboutCards || []);
-    SITE_CONFIG.setupCards = Array.isArray(SITE_CONFIG.setupCards) && SITE_CONFIG.setupCards.length ? SITE_CONFIG.setupCards : clone(DEFAULT_SITE_CONFIG.setupCards || []);
-    SITE_CONFIG.setupLiveSlides = SITE_CONFIG.setupLiveSlides || clone(DEFAULT_SITE_CONFIG.setupLiveSlides);
-    SITE_CONFIG.xPosts = Array.isArray(SITE_CONFIG.xPosts) ? SITE_CONFIG.xPosts : clone(DEFAULT_SITE_CONFIG.xPosts || []);
-    SITE_CONFIG.hadiths = Array.isArray(SITE_CONFIG.hadiths) && SITE_CONFIG.hadiths.length ? SITE_CONFIG.hadiths : clone(FORTY_HADITHS);
-    SITE_CONFIG.toolkit = SITE_CONFIG.toolkit || clone(DEFAULT_SITE_CONFIG.toolkit);
-    SITE_CONFIG.androidModding = SITE_CONFIG.androidModding || clone(DEFAULT_SITE_CONFIG.androidModding);
-    SITE_CONFIG.androidModding.deviceArchive = SITE_CONFIG.androidModding.deviceArchive || clone(DEFAULT_SITE_CONFIG.androidModding.deviceArchive || []);
-    SITE_CONFIG.nptechYoutube = SITE_CONFIG.nptechYoutube || clone(DEFAULT_SITE_CONFIG.nptechYoutube);
-    SITE_CONFIG.evPresets = SITE_CONFIG.evPresets || clone(DEFAULT_SITE_CONFIG.evPresets);
-    SITE_CONFIG.evCompare = Object.assign(clone(DEFAULT_SITE_CONFIG.evCompare || {}), SITE_CONFIG.evCompare || {});
-    SITE_CONFIG.games = Array.isArray(SITE_CONFIG.games) ? SITE_CONFIG.games : clone(DEFAULT_SITE_CONFIG.games || []);
-    const defAi = clone(DEFAULT_SITE_CONFIG.aiAssistant || {});
-    SITE_CONFIG.aiAssistant = Object.assign(defAi, SITE_CONFIG.aiAssistant || {});
-    SITE_CONFIG.aiAssistant.quickChips = Array.isArray(SITE_CONFIG.aiAssistant.quickChips) ? SITE_CONFIG.aiAssistant.quickChips : clone(DEFAULT_SITE_CONFIG.aiAssistant?.quickChips || []);
-    SITE_CONFIG.aiAssistant.rules = Array.isArray(SITE_CONFIG.aiAssistant.rules) ? SITE_CONFIG.aiAssistant.rules : clone(DEFAULT_SITE_CONFIG.aiAssistant?.rules || []);
-    SITE_CONFIG.githubReleases = Array.isArray(SITE_CONFIG.githubReleases) ? SITE_CONFIG.githubReleases : clone(DEFAULT_SITE_CONFIG.githubReleases || []);
-    SITE_CONFIG.nowPage = Object.assign(clone(DEFAULT_SITE_CONFIG.nowPage || {}), SITE_CONFIG.nowPage || {});
-    SITE_CONFIG.cvData = Object.assign(clone(DEFAULT_SITE_CONFIG.cvData || {}), SITE_CONFIG.cvData || {});
-    SITE_CONFIG.community = Object.assign(clone(DEFAULT_SITE_CONFIG.community || {}), SITE_CONFIG.community || {});
+    SITE_CONFIG = normalizeSiteConfig(incoming);
 }
 
 function saveConfigToStorage() {
     delete SITE_CONFIG.xFeed;
-    SITE_CONFIG.configVersion = Date.now();
+    const minNext = Math.max(Number(SITE_CONFIG.configVersion) || 0, Number(DEFAULT_SITE_CONFIG.configVersion) || 0) + 1;
+    SITE_CONFIG.configVersion = Math.max(Date.now(), minNext);
     store.set("seb_metro_config_v1", JSON.stringify(SITE_CONFIG));
 }
 
@@ -199,7 +276,7 @@ function getMonogramSvg() {
 
 function getAvatarMarkup() {
     const url = SITE_CONFIG.avatarUrl?.trim();
-    return url
+    return url && isSafeImageUrl(url)
         ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(SITE_CONFIG.fullName)}" onerror="this.onerror=null;this.parentElement.innerHTML=getMonogramSvg()">`
         : getMonogramSvg();
 }
@@ -214,7 +291,6 @@ const liveTilesEngine = {
     entries: new Map(),
     running: false,
     bound: false,
-    suggestedGameId: null,
     projCursor: 0,
     setupCursor: 0,
     blogCursor: 0,
@@ -267,7 +343,6 @@ const liveTilesEngine = {
             const games = SITE_CONFIG.games || [];
             if (!games.length) return;
             const g = games[Math.floor(Math.random() * games.length)];
-            this.suggestedGameId = g.id;
             back.innerHTML = `
                 <span class="lt-back-kicker">${escapeHtml(t("ltRandomGame"))} · #${escapeHtml(g.num || "00")}</span>
                 <span class="lt-back-title">${escapeHtml(g.icon || "🎮")} ${escapeHtml(g.title)}</span>
@@ -364,15 +439,6 @@ const liveTilesEngine = {
         });
     }
 };
-
-function handleGamesLiveTileClick() {
-    const rec = liveTilesEngine.entries.get("games");
-    if (rec?.flipped && liveTilesEngine.suggestedGameId) {
-        openGameModal(liveTilesEngine.suggestedGameId);
-        return;
-    }
-    navigateTo("games");
-}
 
 /* =====================================================================
    3. SHELL GERİ ÇAĞRILARI, HAVA ÖNERİLERİ & 3D METRO TILT
@@ -512,7 +578,7 @@ function renderSocialTiles(containerId) {
         $("social-count-label").textContent = `${list.length} ${t("accountsWord")}`;
     }
     el.innerHTML = list.map(s => `
-        <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer"
+        <a href="${escapeHtml(sanitizeUrl(s.url, false))}" target="_blank" rel="noopener noreferrer"
            class="metro-tile social-metro-tile" data-metro-tilt style="background:${hexToRgba(s.color, 0.88)};">
             <div class="social-logo-box">${getSocialIconSvg(s.icon)}</div>
             <div class="min-w-0" style="flex:1;">
@@ -717,7 +783,7 @@ function renderWeatherTile() {
             </span>
             ${isMatched
                 ? `<span class="mono-sm" style="color:#a7f3d0;">${escapeHtml(t("atmoMatched"))}</span>`
-                : `<button type="button" class="metro-flat-btn xs" onclick="applyTheme('${escapeHtml(atmo.themeId)}',true)">🎨 ${escapeHtml(t("atmoApplyBtn"))} ${escapeHtml(atmo.themeName)}</button>`}`;
+                : `<button type="button" class="metro-flat-btn xs" onclick="applyTheme('${escJsAttr(atmo.themeId)}',true)">🎨 ${escapeHtml(t("atmoApplyBtn"))} ${escapeHtml(atmo.themeName)}</button>`}`;
     }
 
     const slot = $("weather-advice-slot");
@@ -767,43 +833,91 @@ async function fetchKayseriWeather(notify = false) {
     renderWhoamiAndBrand();
 }
 
-function renderYtmTile() {
-    const list = SITE_CONFIG.youtubeMusic.playlists || [];
-    if (!list.length) return;
+function getActiveYtmEntry() {
+    const list = normalizeYtmPlaylists(SITE_CONFIG.youtubeMusic?.playlists);
+    if (!list.length) return { list: [], active: null };
     if (state.activePlaylistIdx >= list.length) state.activePlaylistIdx = 0;
-    const active = list[state.activePlaylistIdx];
+    return { list, active: list[state.activePlaylistIdx] };
+}
 
-    $("ytm-tabs").innerHTML = list.map((p, i) =>
-        `<button type="button" class="ytm-tab ${i === state.activePlaylistIdx ? "active" : ""}" onclick="selectYtmPlaylist(${i})">${escapeHtml(p.name)}</button>`
-    ).join("");
-    $("ytm-active-title").textContent = active.name;
-    $("ytm-active-mood").textContent = active.artist || "";
-    $("ytm-open-link").href = active.url || (active.playlistId
+function getYtmLinks(active) {
+    if (!active) return { openHref: "https://music.youtube.com", embedUrl: "" };
+    const fallbackUrl = active.playlistId
         ? `https://music.youtube.com/playlist?list=${encodeURIComponent(active.playlistId)}`
-        : `https://music.youtube.com/watch?v=${encodeURIComponent(active.videoId || "")}`);
-
+        : (active.videoId
+            ? `https://music.youtube.com/watch?v=${encodeURIComponent(active.videoId)}`
+            : `https://music.youtube.com/search?q=${encodeURIComponent(active.name || "")}`);
+    const rawOpen = sanitizeUrl(active.url || fallbackUrl, false);
+    const openHref = rawOpen !== "#" ? rawOpen : fallbackUrl;
     const embedUrl = active.playlistId
         ? `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(active.playlistId)}`
         : (active.videoId ? `https://www.youtube.com/embed/${encodeURIComponent(active.videoId)}?rel=0` : "");
-
-    const showEmbed = state.ytmEmbedOpen && Boolean(embedUrl);
-    $("ytm-embed-toggle").textContent = showEmbed ? t("hide") : t("play");
-    if ($("ytm-hint-text")) $("ytm-hint-text").innerHTML = escapeHtml(t("ytmHint")).replace(/\{\{PLAY\}\}/g, `<strong>${escapeHtml(t("play"))}</strong>`);
-    $("ytm-strip").classList.toggle("hidden", showEmbed);
-    $("ytm-embed-wrap").classList.toggle("hidden", !showEmbed);
-    const iframe = $("ytm-iframe");
-    if (showEmbed && iframe.src !== embedUrl) iframe.src = embedUrl;
-    else if (!showEmbed && iframe.src) iframe.src = "";
+    return { openHref, embedUrl };
 }
 
-const selectYtmPlaylist = i => { state.activePlaylistIdx = i; renderYtmTile(); };
-const toggleYtmEmbed = () => { state.ytmEmbedOpen = !state.ytmEmbedOpen; renderYtmTile(); };
+function renderYtmTile() {
+    const { list, active } = getActiveYtmEntry();
+    if (!active) return;
+    const { openHref, embedUrl } = getYtmLinks(active);
+    const isBergen = active.id === "bergen" || /bergen/i.test(active.name || "");
+
+    if ($("ytm-tabs")) {
+        $("ytm-tabs").innerHTML = list.map((p, i) =>
+            `<button type="button" class="ytm-tab ${i === state.activePlaylistIdx ? "active" : ""}" onclick="selectYtmPlaylist(${i})">${escapeHtml(p.name)}</button>`
+        ).join("");
+    }
+    if ($("ytm-active-title")) $("ytm-active-title").textContent = active.name;
+    if ($("ytm-active-mood")) $("ytm-active-mood").textContent = active.artist || "";
+    if ($("ytm-open-link")) $("ytm-open-link").href = openHref;
+    if ($("ytm-cover-badge")) $("ytm-cover-badge").textContent = String(active.name || "").toUpperCase();
+
+    const strip = $("ytm-strip");
+    if (strip) strip.dataset.ytmArtist = isBergen ? "bergen" : "tame";
+
+    const showEmbed = state.ytmEmbedOpen && Boolean(embedUrl);
+    if ($("ytm-embed-toggle")) {
+        $("ytm-embed-toggle").textContent = embedUrl ? (showEmbed ? t("hide") : t("play")) : `${t("play")} ↗`;
+    }
+    if ($("ytm-hint-text")) {
+        $("ytm-hint-text").innerHTML = escapeHtml(t("ytmHint")).replace(/\{\{PLAY\}\}/g, `<strong>${escapeHtml(t("play"))}</strong>`);
+    }
+    strip?.classList.toggle("hidden", showEmbed);
+    $("ytm-embed-wrap")?.classList.toggle("hidden", !showEmbed);
+    const iframe = $("ytm-iframe");
+    if (iframe) {
+        if (showEmbed && iframe.src !== embedUrl) iframe.src = embedUrl;
+        else if (!showEmbed && iframe.src) iframe.src = "";
+    }
+}
+
+const selectYtmPlaylist = i => {
+    state.activePlaylistIdx = i;
+    const { active } = getActiveYtmEntry();
+    if (!getYtmLinks(active).embedUrl) state.ytmEmbedOpen = false;
+    renderYtmTile();
+};
+
+function toggleYtmEmbed() {
+    const { active } = getActiveYtmEntry();
+    if (!active) return;
+    const { openHref, embedUrl } = getYtmLinks(active);
+    if (!embedUrl) {
+        state.ytmEmbedOpen = false;
+        renderYtmTile();
+        window.open(openHref, "_blank", "noopener,noreferrer");
+        showToast(isEn() ? `Opened ${active.name} on YouTube Music.` : `${active.name} YouTube Music'te açıldı.`);
+        return;
+    }
+    state.ytmEmbedOpen = !state.ytmEmbedOpen;
+    renderYtmTile();
+}
 
 async function loadNptechVideosTile() {
     const slot = $("nptech-videos-slot");
     if (!slot) return;
-    const np = SITE_CONFIG.nptechYoutube || DEFAULT_SITE_CONFIG.nptechYoutube;
-    const chUrl = np.channelUrl || "https://www.youtube.com/@nptechtr";
+    const np = SITE_CONFIG.nptechYoutube || DEFAULT_SITE_CONFIG.nptechYoutube || {};
+    const rawChUrl = sanitizeUrl(np.channelUrl || "https://www.youtube.com/@nptechtr", false);
+    const chUrl = rawChUrl !== "#" ? rawChUrl : "https://www.youtube.com/@nptechtr";
     if ($("nptech-channel-link")) $("nptech-channel-link").href = chUrl;
 
     let videos = (np.videos || []).map(v => ({ ...v }));
@@ -836,20 +950,25 @@ async function loadNptechVideosTile() {
         badge.classList.toggle("live", live);
     }
 
-    slot.innerHTML = videos.map(v => `
-        <a href="${escapeHtml(v.url || chUrl)}" target="_blank" rel="noopener noreferrer" class="gh-repo-link">
+    slot.innerHTML = videos.map(v => {
+        const safeVUrl = sanitizeUrl(v.url || chUrl, false);
+        return `
+        <a href="${escapeHtml(safeVUrl !== "#" ? safeVUrl : chUrl)}" target="_blank" rel="noopener noreferrer" class="gh-repo-link">
             <div class="row-between" style="font-size:0.76rem;font-weight:600;gap:8px;">
                 <span class="truncate">${escapeHtml(v.title)}</span>
                 <span class="mono-sm" style="color:#ff9e9e;flex-shrink:0;">${escapeHtml(v.duration || "▶")}</span>
             </div>
             <div class="truncate" style="font-size:0.68rem;opacity:0.82;">${escapeHtml(v.date || "@nptechtr")} · ${escapeHtml(t("watchYt"))}</div>
-        </a>`).join("");
+        </a>`;
+    }).join("");
 }
 
 async function loadGitHubTile() {
+    if (!$("gh-repos-slot")) return;
     const u = SITE_CONFIG.username || "sabanefebenzil";
-    const ghUrl = SITE_CONFIG.socialTiles.find(s => s.icon === "github")?.url || `https://github.com/${u}`;
-    $("gh-profile-link").href = ghUrl;
+    const rawGhUrl = (SITE_CONFIG.socialTiles || []).find(s => s.icon === "github")?.url || `https://github.com/${encodeURIComponent(u)}`;
+    const ghUrl = sanitizeUrl(rawGhUrl, false) !== "#" ? rawGhUrl : `https://github.com/${encodeURIComponent(u)}`;
+    if ($("gh-profile-link")) $("gh-profile-link").href = ghUrl;
 
     let name = SITE_CONFIG.fullName, bio = `@${u}`, reposCount = 12, followers = 18, live = false, avHtml = getAvatarMarkup();
     let repos = [
@@ -869,7 +988,9 @@ async function loadGitHubTile() {
             bio = ud.bio || `@${ud.login}`;
             reposCount = ud.public_repos ?? reposCount;
             followers = ud.followers ?? followers;
-            if (ud.avatar_url) avHtml = `<img src="${escapeHtml(ud.avatar_url)}" alt="GitHub" style="width:100%;height:100%;object-fit:cover;">`;
+            if (ud.avatar_url && isSafeImageUrl(ud.avatar_url)) {
+                avHtml = `<img src="${escapeHtml(ud.avatar_url)}" alt="GitHub" style="width:100%;height:100%;object-fit:cover;">`;
+            }
             live = true;
         }
         if (rRes.ok) {
@@ -880,16 +1001,18 @@ async function loadGitHubTile() {
         }
     } catch {}
 
-    $("gh-name-el").textContent = name;
-    $("gh-bio-el").textContent = bio;
-    $("gh-repo-count").textContent = reposCount;
-    $("gh-follower-count").textContent = followers;
-    $("gh-avatar-slot").innerHTML = avHtml;
-    $("gh-mode-badge").textContent = live ? t("liveApi") : t("cacheBadge");
-    $("gh-mode-badge").classList.toggle("live", live);
+    if ($("gh-name-el")) $("gh-name-el").textContent = name;
+    if ($("gh-bio-el")) $("gh-bio-el").textContent = bio;
+    if ($("gh-repo-count")) $("gh-repo-count").textContent = reposCount;
+    if ($("gh-follower-count")) $("gh-follower-count").textContent = followers;
+    if ($("gh-avatar-slot")) $("gh-avatar-slot").innerHTML = avHtml;
+    if ($("gh-mode-badge")) {
+        $("gh-mode-badge").textContent = live ? t("liveApi") : t("cacheBadge");
+        $("gh-mode-badge").classList.toggle("live", live);
+    }
 
     $("gh-repos-slot").innerHTML = repos.map(r => `
-        <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="gh-repo-link">
+        <a href="${escapeHtml(sanitizeUrl(r.url, false))}" target="_blank" rel="noopener noreferrer" class="gh-repo-link">
             <div class="row-between" style="font-size:0.75rem;font-weight:600;">
                 <span class="truncate">${escapeHtml(r.name)}</span>
                 <span class="mono-sm">★ ${r.stars}</span>
@@ -1242,11 +1365,11 @@ const SUBPAGE_RENDERERS = {
         const list = state.projectFilter === "all" ? SITE_CONFIG.projects : SITE_CONFIG.projects.filter(p => p.category === state.projectFilter);
         c.innerHTML = `
             <div class="filter-row">
-                ${filters.map(f => `<button type="button" class="filter-pill ${state.projectFilter === f.id ? "active" : ""}" onclick="state.projectFilter='${escapeHtml(f.id)}';renderSubpage()">${escapeHtml(f.label)}</button>`).join("")}
+                ${filters.map(f => `<button type="button" class="filter-pill ${state.projectFilter === f.id ? "active" : ""}" onclick="state.projectFilter='${escJsAttr(f.id)}';renderSubpage()">${escapeHtml(f.label)}</button>`).join("")}
             </div>
             <div class="two-col-grid">
                 ${list.map((p, idx) => `
-                    <article class="project-card" onclick="openProjectModal('${escapeHtml(p.id)}')">
+                    <article class="project-card" onclick="openProjectModal('${escJsAttr(p.id)}')">
                         <div>
                             <div class="row-between" style="margin-bottom:8px;">
                                 <span class="metro-display" style="font-size:1.6rem;color:var(--accent-light);">${String(idx + 1).padStart(2, "0")}</span>
@@ -1275,7 +1398,7 @@ const SUBPAGE_RENDERERS = {
         c.innerHTML = `
             <div class="row-between flex-wrap" style="gap:10px;margin-bottom:14px;">
                 <div class="filter-row" style="margin-bottom:0;">
-                    ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.gameCat='${escapeHtml(cat)}';renderSubpage()">${escapeHtml(gameCatLabel(cat))}</button>`).join("")}
+                    ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.gameCat='${escJsAttr(cat)}';renderSubpage()">${escapeHtml(gameCatLabel(cat))}</button>`).join("")}
                 </div>
                 <div style="flex:1;min-width:210px;max-width:300px;">
                     <input type="search" class="metro-input" placeholder="${escapeHtml(searchPh)}" value="${escapeHtml(state.gameSearch)}" oninput="state.gameSearch=this.value;renderGamesGridOnly()">
@@ -1340,9 +1463,9 @@ const SUBPAGE_RENDERERS = {
                         ${(card.items || []).map(it => `
                             <div class="info-stripe">
                                 <strong>${escapeHtml(en ? (it.labelEn || it.label) : it.label)}</strong> ${escapeHtml(en ? (it.textEn || it.text) : it.text)}
-                                ${it.image ? `
+                                ${it.image && isSafeImageUrl(it.image) ? `
                                     <div style="margin-top:9px;border:1px solid var(--border-subtle);background:rgba(6,11,20,0.72);overflow:hidden;">
-                                        <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.imageAlt || it.label)}" loading="lazy" style="width:100%;height:175px;object-fit:cover;display:block;"${it.imageFallback ? ` onerror="this.onerror=null;this.src='${escapeHtml(it.imageFallback)}'"` : ""}>
+                                        <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.imageAlt || it.label)}" loading="lazy" style="width:100%;height:175px;object-fit:cover;display:block;"${it.imageFallback && isSafeImageUrl(it.imageFallback) ? ` data-fallback="${escapeHtml(it.imageFallback)}" onerror="this.onerror=null;if(this.dataset.fallback)this.src=this.dataset.fallback;"` : ""}>
                                     </div>` : ""}
                             </div>`).join("")}
                     </div>`).join("")}
@@ -1431,17 +1554,19 @@ const SUBPAGE_RENDERERS = {
     toolkit(c, crumb) {
         const en = isEn();
         crumb.textContent = t("crumbToolkit");
-        const tk = SITE_CONFIG.toolkit || DEFAULT_SITE_CONFIG.toolkit;
-        const cats = ["Tümü", ...new Set(tk.apps.map(a => a.cat))];
+        const tk = SITE_CONFIG.toolkit || DEFAULT_SITE_CONFIG.toolkit || {};
+        const tkApps = Array.isArray(tk.apps) ? tk.apps : (DEFAULT_SITE_CONFIG.toolkit?.apps || []);
+        const tkIsos = Array.isArray(tk.windowsIsos) ? tk.windowsIsos : (DEFAULT_SITE_CONFIG.toolkit?.windowsIsos || []);
+        const cats = ["Tümü", ...new Set(tkApps.map(a => a.cat))];
         const activeCat = state.toolkitCat || "Tümü";
         if (!state.selectedToolkitIds) {
-            state.selectedToolkitIds = new Set(tk.apps.filter(a => a.defaultChecked).map(a => a.id));
+            state.selectedToolkitIds = new Set(tkApps.filter(a => a.defaultChecked).map(a => a.id));
         }
         const selectedIds = state.selectedToolkitIds;
 
-        const filteredApps = activeCat === "Tümü" ? tk.apps : tk.apps.filter(a => a.cat === activeCat);
-        const wingetApps = tk.apps.filter(a => selectedIds.has(a.id) && a.winget);
-        const downloadableApps = tk.apps.filter(a => selectedIds.has(a.id) && a.url);
+        const filteredApps = activeCat === "Tümü" ? tkApps : tkApps.filter(a => a.cat === activeCat);
+        const wingetApps = tkApps.filter(a => selectedIds.has(a.id) && a.winget);
+        const downloadableApps = tkApps.filter(a => selectedIds.has(a.id) && a.url);
 
         const wingetCmd = wingetApps.length
             ? `winget install --id ${wingetApps.map(a => a.winget).join(" --exact --silent --accept-package-agreements --accept-source-agreements; winget install --id ")} --exact --silent --accept-package-agreements --accept-source-agreements`
@@ -1457,7 +1582,7 @@ const SUBPAGE_RENDERERS = {
         c.innerHTML = `
             <h3 class="metro-section-head" style="font-size:1.36rem;">${en ? "windows iso & usb tools" : "windows iso & usb hazırlama"}</h3>
             <div class="two-col-grid" style="margin-bottom:22px;">
-                ${tk.windowsIsos.map(iso => `
+                ${tkIsos.map(iso => `
                     <article class="metro-panel" style="border-left:4px solid var(--accent);display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
                         <div>
                             <div class="row-between" style="margin-bottom:6px;">
@@ -1467,8 +1592,8 @@ const SUBPAGE_RENDERERS = {
                             <p style="font-size:0.82rem;color:var(--text-secondary);">${escapeHtml(iso.edition)}</p>
                         </div>
                         <div class="row-center flex-wrap">
-                            <a href="${escapeHtml(iso.url)}" target="_blank" rel="noopener noreferrer" class="metro-btn-primary" style="padding:7px 14px;font-size:0.78rem;">${en ? "Download Page ↗" : "İndirme Sayfası ↗"}</a>
-                            ${iso.directToolUrl ? `<a href="${escapeHtml(iso.directToolUrl)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">${escapeHtml(iso.directToolLabel || (en ? "Direct Download" : "Doğrudan İndir"))} ⬇</a>` : ""}
+                            <a href="${escapeHtml(sanitizeUrl(iso.url, false))}" target="_blank" rel="noopener noreferrer" class="metro-btn-primary" style="padding:7px 14px;font-size:0.78rem;">${en ? "Download Page ↗" : "İndirme Sayfası ↗"}</a>
+                            ${iso.directToolUrl ? `<a href="${escapeHtml(sanitizeUrl(iso.directToolUrl, false))}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">${escapeHtml(iso.directToolLabel || (en ? "Direct Download" : "Doğrudan İndir"))} ⬇</a>` : ""}
                         </div>
                     </article>`).join("")}
             </div>
@@ -1493,13 +1618,14 @@ const SUBPAGE_RENDERERS = {
             </div>
 
             <div class="filter-row">
-                ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.toolkitCat='${escapeHtml(cat)}';renderSubpage()">${escapeHtml(en && cat === "Tümü" ? "All" : cat)}</button>`).join("")}
+                ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.toolkitCat='${escJsAttr(cat)}';renderSubpage()">${escapeHtml(en && cat === "Tümü" ? "All" : cat)}</button>`).join("")}
             </div>
 
             <div class="three-col-grid">
                 ${filteredApps.map(app => {
                     const hasWinget = Boolean(app.winget);
-                    const hasUrl = Boolean(app.url);
+                    const safeAppUrl = sanitizeUrl(app.url, false);
+                    const hasUrl = Boolean(app.url && safeAppUrl !== "#");
                     const checked = selectedIds.has(app.id);
                     return `
                         <article class="skill-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;border-top-color:${checked ? "var(--accent)" : "rgba(255,255,255,0.22)"};">
@@ -1509,12 +1635,12 @@ const SUBPAGE_RENDERERS = {
                                     <div class="mono-sm" style="color:var(--accent-light);">${escapeHtml(app.cat)} · ${hasWinget ? escapeHtml(app.winget) : (en ? "Manual" : "Tekil / Manuel")}</div>
                                     ${app.note && !hasUrl ? `<div style="font-size:0.71rem;color:#fcd34d;margin-top:3px;">${escapeHtml(app.note)}</div>` : ""}
                                 </div>
-                                <input type="checkbox" ${checked ? "checked" : ""} ${!hasWinget && !hasUrl ? "disabled" : ""} onchange="toggleToolkitApp('${escapeHtml(app.id)}')" style="width:17px;height:17px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;margin-top:2px;">
+                                <input type="checkbox" ${checked ? "checked" : ""} ${!hasWinget && !hasUrl ? "disabled" : ""} onchange="toggleToolkitApp('${escJsAttr(app.id)}')" style="width:17px;height:17px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;margin-top:2px;">
                             </label>
                             <div class="row-between divider-top" style="padding-top:8px;margin-top:4px;">
                                 <span style="font-size:0.72rem;color:var(--text-muted);">${hasWinget ? (checked ? (en ? "Included in batch" : "Toplu kuruluma dahil") : (en ? "Not selected" : "Seçili değil")) : (en ? "Direct link only" : "Sadece ayrı indirme")}</span>
                                 ${hasUrl
-                                    ? `<a href="${escapeHtml(app.url)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${en ? "Download ⬇" : "Ayrı İndir ⬇"}</a>`
+                                    ? `<a href="${escapeHtml(safeAppUrl)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${en ? "Download ⬇" : "Ayrı İndir ⬇"}</a>`
                                     : `<span class="corner-badge" style="opacity:0.65;">${en ? "No Link" : "Link Bekliyor"}</span>`}
                             </div>
                         </article>`;
@@ -1542,7 +1668,7 @@ const SUBPAGE_RENDERERS = {
                         return `
                             <label class="row-between" style="cursor:pointer;gap:10px;padding:10px 12px;border:1px solid ${isDone ? "var(--accent)" : "rgba(255,255,255,0.14)"};background:${isDone ? "rgba(0,120,215,0.14)" : "rgba(255,255,255,0.03)"};border-radius:4px;">
                                 <span class="row-center" style="gap:10px;min-width:0;">
-                                    <input type="checkbox" ${isDone ? "checked" : ""} onchange="togglePostFormatChecklistItem('${escapeHtml(item.id)}')" style="width:16px;height:16px;accent-color:var(--accent);flex-shrink:0;">
+                                    <input type="checkbox" ${isDone ? "checked" : ""} onchange="togglePostFormatChecklistItem('${escJsAttr(item.id)}')" style="width:16px;height:16px;accent-color:var(--accent);flex-shrink:0;">
                                     <span style="font-size:0.86rem;${isDone ? "text-decoration:line-through;opacity:0.72;" : ""}">${escapeHtml(label)}</span>
                                 </span>
                                 <span class="corner-badge" style="flex-shrink:0;">${escapeHtml(item.cat || "")}</span>
@@ -1556,10 +1682,12 @@ const SUBPAGE_RENDERERS = {
         const en = isEn();
         const at = (k, fb) => getModuleText("androidTexts", k, fb);
         crumb.textContent = t("crumbAndroid");
-        const am = SITE_CONFIG.androidModding || DEFAULT_SITE_CONFIG.androidModding;
-        const cats = ["Tümü", ...new Set(am.commands.map(cmd => cmd.cat))];
+        const am = SITE_CONFIG.androidModding || DEFAULT_SITE_CONFIG.androidModding || {};
+        const amCommands = Array.isArray(am.commands) ? am.commands : (DEFAULT_SITE_CONFIG.androidModding?.commands || []);
+        const amTools = Array.isArray(am.tools) ? am.tools : (DEFAULT_SITE_CONFIG.androidModding?.tools || []);
+        const cats = ["Tümü", ...new Set(amCommands.map(cmd => cmd.cat))];
         const activeCat = state.androidCmdCat || "Tümü";
-        const archive = am.deviceArchive || [];
+        const archive = Array.isArray(am.deviceArchive) ? am.deviceArchive : (DEFAULT_SITE_CONFIG.androidModding?.deviceArchive || []);
 
         c.innerHTML = `
             <div class="metro-panel row-between flex-wrap" style="margin-bottom:18px;border-left:4px solid #10b981;gap:12px;">
@@ -1614,7 +1742,7 @@ const SUBPAGE_RENDERERS = {
 
             <h3 class="metro-section-head" style="font-size:1.36rem;">${escapeHtml(at("toolsHead"))}</h3>
             <div class="two-col-grid" style="margin-bottom:22px;">
-                ${am.tools.map(tool => `
+                ${amTools.map(tool => `
                     <article class="metro-panel" style="border-left:4px solid var(--accent);display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
                         <div>
                             <div class="row-between" style="margin-bottom:5px;">
@@ -1625,7 +1753,7 @@ const SUBPAGE_RENDERERS = {
                         </div>
                         <div class="row-between divider-top" style="padding-top:8px;">
                             <span class="mono-sm" style="color:var(--accent-light);">${escapeHtml(tool.cat)}</span>
-                            <a href="${escapeHtml(tool.url)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(at("downloadOpenBtn"))}</a>
+                            <a href="${escapeHtml(sanitizeUrl(tool.url, false))}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(at("downloadOpenBtn"))}</a>
                         </div>
                     </article>`).join("")}
             </div>
@@ -1654,7 +1782,7 @@ const SUBPAGE_RENDERERS = {
             </div>
 
             <div class="filter-row">
-                ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.androidCmdCat='${escapeHtml(cat)}';renderSubpage()">${escapeHtml(en && cat === "Tümü" ? at("allCat") : cat)}</button>`).join("")}
+                ${cats.map(cat => `<button type="button" class="filter-pill ${activeCat === cat ? "active" : ""}" onclick="state.androidCmdCat='${escJsAttr(cat)}';renderSubpage()">${escapeHtml(en && cat === "Tümü" ? at("allCat") : cat)}</button>`).join("")}
             </div>
 
             <div class="two-col-grid" id="android-cmd-grid"></div>`;
@@ -1693,7 +1821,7 @@ const SUBPAGE_RENDERERS = {
         c.innerHTML = `
             <div class="metro-micro" style="margin-bottom:8px;">${escapeHtml(et("presetsTitle"))}</div>
             <div class="filter-row">
-                ${presets.map(pr => `<button type="button" class="filter-pill ${state.evPresetId === pr.id ? "active" : ""}" onclick="applyEvPreset('${escapeHtml(pr.id)}')">${escapeHtml(pr.name)}</button>`).join("")}
+                ${presets.map(pr => `<button type="button" class="filter-pill ${state.evPresetId === pr.id ? "active" : ""}" onclick="applyEvPreset('${escJsAttr(pr.id)}')">${escapeHtml(pr.name)}</button>`).join("")}
             </div>
 
             <div class="metro-panel" style="margin-bottom:18px;border-left:4px solid var(--accent);">
@@ -1763,11 +1891,11 @@ const SUBPAGE_RENDERERS = {
             </div>
             <div class="three-col-grid" id="contact-social-grid" style="margin-bottom:16px;"></div>
             <div class="row-center flex-wrap" style="margin-bottom:16px;">
-                <button type="button" class="metro-flat-btn" onclick="copyText('${escapeHtml(SITE_CONFIG.email)}','${escapeHtml(t("contactEmailCopied"))}')">${escapeHtml(t("contactCopyEmail"))} (${escapeHtml(SITE_CONFIG.email)})</button>
-                <button type="button" class="metro-flat-btn" onclick="copyText('@${escapeHtml(SITE_CONFIG.username)}','@${escapeHtml(SITE_CONFIG.username)} ${escapeHtml(t("contactCopied"))}')">@${escapeHtml(SITE_CONFIG.username)} ${escapeHtml(t("contactCopy"))}</button>
-                <button type="button" class="metro-flat-btn" onclick="copyText('@nptechtr','@nptechtr ${escapeHtml(t("contactCopied"))}')">@nptechtr ${escapeHtml(t("contactCopy"))}</button>
+                <button type="button" class="metro-flat-btn" onclick="copyText('${escJsAttr(SITE_CONFIG.email)}','${escJsAttr(t("contactEmailCopied"))}')">${escapeHtml(t("contactCopyEmail"))} (${escapeHtml(SITE_CONFIG.email)})</button>
+                <button type="button" class="metro-flat-btn" onclick="copyText('@${escJsAttr(SITE_CONFIG.username)}','@${escJsAttr(SITE_CONFIG.username)} ${escJsAttr(t("contactCopied"))}')">@${escapeHtml(SITE_CONFIG.username)} ${escapeHtml(t("contactCopy"))}</button>
+                <button type="button" class="metro-flat-btn" onclick="copyText('@nptechtr','@nptechtr ${escJsAttr(t("contactCopied"))}')">@nptechtr ${escapeHtml(t("contactCopy"))}</button>
             </div>
-            <form class="metro-panel" onsubmit="event.preventDefault();this.reset();showToast('${escapeHtml(t("contactMsgSent"))}')">
+            <form class="metro-panel" onsubmit="event.preventDefault();this.reset();showToast('${escJsAttr(t("contactMsgSent"))}')">
                 <h3 class="metro-section-head" style="font-size:1.34rem;">${escapeHtml(t("contactQuickMsgHead"))}</h3>
                 <div class="two-col-grid" style="gap:10px;margin-bottom:10px;">
                     <input type="text" class="metro-input" required placeholder="${escapeHtml(t("contactNamePh"))}">
@@ -1789,7 +1917,8 @@ const SUBPAGE_RENDERERS = {
 };
 
 function copyDeviceArchiveCmd(idx) {
-    const dev = (SITE_CONFIG.androidModding?.deviceArchive || [])[idx];
+    const list = SITE_CONFIG.androidModding?.deviceArchive || DEFAULT_SITE_CONFIG.androidModding?.deviceArchive || [];
+    const dev = list[idx];
     if (!dev?.quickCmd) return;
     copyText(dev.quickCmd, isEn() ? `Command copied for ${dev.codename}!` : `${dev.codename} kurulum komutu kopyalandı!`);
 }
@@ -1798,7 +1927,7 @@ function renderDeviceArchiveTable() {
     const slot = $("device-archive-table-slot");
     if (!slot) return;
     const en = isEn();
-    const list = SITE_CONFIG.androidModding?.deviceArchive || [];
+    const list = SITE_CONFIG.androidModding?.deviceArchive || DEFAULT_SITE_CONFIG.androidModding?.deviceArchive || [];
     const q = (state.deviceArchiveSearch || "").trim().toLowerCase();
     const flt = state.deviceArchiveFilter || "all";
 
@@ -1904,7 +2033,7 @@ function renderGitHubReleasesCards() {
                             ${shownAssets.map(a => {
                                 const isExeApk = /\.(exe|apk)$/i.test(a.name || "");
                                 return `
-                                    <a href="${escapeHtml(a.browser_download_url || releasesUrl)}" target="_blank" rel="noopener noreferrer" class="release-asset-row">
+                                    <a href="${escapeHtml(sanitizeUrl(a.browser_download_url || releasesUrl, false))}" target="_blank" rel="noopener noreferrer" class="release-asset-row">
                                         <span class="truncate" style="font-weight:${isExeApk ? "600" : "400"};">${isExeApk ? "⬇ " : "📦 "}${escapeHtml(a.name)}</span>
                                         <span class="mono-sm" style="flex-shrink:0;opacity:0.82;">${escapeHtml(formatBytesShort(a.size))} · ${Number(a.download_count || 0)} dl</span>
                                     </a>`;
@@ -1913,8 +2042,8 @@ function renderGitHubReleasesCards() {
                         <div class="mono-sm" style="opacity:0.72;margin-top:8px;">${escapeHtml(en ? "No direct .exe/.apk assets fetched yet (check GitHub Releases)." : "Doğrudan .exe/.apk dosyası alınamadı (GitHub Releases sayfasını kontrol edin).")}</div>`}
                 </div>
                 <div class="row-between flex-wrap divider-top" style="padding-top:9px;gap:8px;">
-                    <a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(en ? "Repository ↗" : "Repo ↗")}</a>
-                    <a href="${escapeHtml(isLive && rel.html_url ? rel.html_url : releasesUrl)}" target="_blank" rel="noopener noreferrer" class="metro-btn-primary" style="padding:5px 12px;font-size:0.76rem;">${escapeHtml(en ? "Releases Page ↗" : "Sürümler Sayfası ↗")}</a>
+                    <a href="${escapeHtml(sanitizeUrl(repoUrl, false))}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(en ? "Repository ↗" : "Repo ↗")}</a>
+                    <a href="${escapeHtml(sanitizeUrl(isLive && rel.html_url ? rel.html_url : releasesUrl, false))}" target="_blank" rel="noopener noreferrer" class="metro-btn-primary" style="padding:5px 12px;font-size:0.76rem;">${escapeHtml(en ? "Releases Page ↗" : "Sürümler Sayfası ↗")}</a>
                 </div>
             </article>`;
     }).join("");
@@ -2053,8 +2182,8 @@ function renderGamesGridOnly() {
     }
 
     grid.innerHTML = list.map(g => `
-        <article class="game-card" onclick="openGameModal('${escapeHtml(g.id)}')" role="button" tabindex="0"
-                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGameModal('${escapeHtml(g.id)}');}">
+        <article class="game-card" onclick="openGameModal('${escJsAttr(g.id)}')" role="button" tabindex="0"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGameModal('${escJsAttr(g.id)}');}">
             <div class="row-center" style="gap:10px;">
                 <div class="game-card-icon" aria-hidden="true">${escapeHtml(g.icon || "🎮")}</div>
                 <div class="min-w-0" style="flex:1;">
@@ -2089,12 +2218,12 @@ function openGameModal(id) {
                 <button type="button" class="metro-flat-btn xs" onclick="reloadGameFrame()">${escapeHtml(t("reload"))}</button>
                 <button type="button" class="metro-flat-btn xs" id="game-cinema-btn" onclick="toggleGameCinemaMode()">⤢ ${escapeHtml(t("cinemaMode"))}</button>
                 <button type="button" class="metro-flat-btn xs" onclick="toggleGameFullscreen()">⛶ ${escapeHtml(t("fullscreen"))}</button>
-                <a href="${escapeHtml(g.path)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(t("newTab"))}</a>
+                <a href="${escapeHtml(sanitizeUrl(g.path, true))}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn xs">${escapeHtml(t("newTab"))}</a>
                 <button type="button" class="win-circle-btn sm" onclick="closeMetroModal()" aria-label="Close">✕</button>
             </div>
         </div>
         <div class="game-stage-wrap" id="game-stage-wrap">
-            <iframe id="game-stage-frame" class="game-stage-frame" src="${escapeHtml(g.path)}" title="${escapeHtml(g.title)}" allowfullscreen allow="autoplay; fullscreen; gamepad"></iframe>
+            <iframe id="game-stage-frame" class="game-stage-frame" src="${escapeHtml(sanitizeUrl(g.path, true))}" title="${escapeHtml(g.title)}" allowfullscreen allow="autoplay; fullscreen; gamepad"></iframe>
         </div>`;
     $("metro-modal-backdrop").classList.remove("hidden");
 }
@@ -2145,8 +2274,9 @@ function recalcEvCharge() {
     const eff = (state.evEfficiency || 92) / 100;
     const gridKwh = eff > 0 ? netKwh / eff : netKwh;
     const hoursTotal = state.evPowerKw > 0 ? gridKwh / state.evPowerKw : 0;
-    const h = Math.floor(hoursTotal);
-    const m = Math.round((hoursTotal - h) * 60);
+    const totalMins = Math.round(hoursTotal * 60);
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
 
     const totalCost = gridKwh * state.evTariff;
     const gainedKm = state.evConsumption > 0 ? (netKwh / state.evConsumption) * 100 : 0;
@@ -2187,8 +2317,9 @@ function recalcEvCompare() {
     const estStops = Math.max(0, Math.ceil((km / Math.max(100, fullRangeKm * 0.8)) - 1));
 
     const fmtDur = hrs => {
-        const hh = Math.floor(hrs);
-        const mm = Math.round((hrs - hh) * 60);
+        const mins = Math.round(Math.max(0, hrs) * 60);
+        const hh = Math.floor(mins / 60);
+        const mm = mins % 60;
         return en ? `${hh}h ${mm}m` : `${hh} sa ${mm} dk`;
     };
 
@@ -2261,10 +2392,10 @@ function recalcEvCompare() {
 function updateAndroidCmdGrid() {
     const grid = $("android-cmd-grid");
     if (!grid) return;
-    const en = isEn();
-    const am = SITE_CONFIG.androidModding || DEFAULT_SITE_CONFIG.androidModding;
+    const am = SITE_CONFIG.androidModding || DEFAULT_SITE_CONFIG.androidModding || {};
+    const amCommands = Array.isArray(am.commands) ? am.commands : (DEFAULT_SITE_CONFIG.androidModding?.commands || []);
     const activeCat = state.androidCmdCat || "Tümü";
-    const filteredCmds = activeCat === "Tümü" ? am.commands : am.commands.filter(cmd => cmd.cat === activeCat);
+    const filteredCmds = activeCat === "Tümü" ? amCommands : amCommands.filter(cmd => cmd.cat === activeCat);
     const formatCmd = raw => raw
         .replace(/\{\{FILE\}\}/g, state.adbFile || "magisk_patched.img")
         .replace(/\{\{PKG\}\}/g, state.adbPkg || "com.miui.analytics")
@@ -2288,7 +2419,7 @@ function updateAndroidCmdGrid() {
                 </div>
                 <div class="row-between divider-top" style="padding-top:8px;">
                     <span class="mono-sm" style="opacity:0.65;">${escapeHtml(at("terminalLabel"))}</span>
-                    <button type="button" class="metro-btn-primary" style="padding:5px 12px;font-size:0.75rem;" onclick="copyText('${escapeHtml(finalCmd).replace(/'/g, "\\'")}','${escapeHtml(at("cmdCopiedToast"))}')">${escapeHtml(at("copyCmdBtn"))}</button>
+                    <button type="button" class="metro-btn-primary" style="padding:5px 12px;font-size:0.75rem;" onclick="copyText('${escJsAttr(finalCmd)}','${escJsAttr(at("cmdCopiedToast"))}')">${escapeHtml(at("copyCmdBtn"))}</button>
                 </div>
             </article>`;
     }).join("");
@@ -2360,12 +2491,12 @@ function copyToolkitCommand() {
 }
 
 function downloadSelectedToolkitApps() {
-    const apps = (SITE_CONFIG.toolkit || DEFAULT_SITE_CONFIG.toolkit).apps;
-    const targets = apps.filter(a => state.selectedToolkitIds?.has(a.id) && a.url);
+    const apps = (SITE_CONFIG.toolkit || DEFAULT_SITE_CONFIG.toolkit || {}).apps || [];
+    const targets = apps.filter(a => state.selectedToolkitIds?.has(a.id) && a.url && sanitizeUrl(a.url, false) !== "#");
     if (!targets.length) return showToast(isEn() ? "Select at least one app with a download link." : "İndirme linki olan en az bir program seçin.");
     showToast(isEn() ? `Opening ${targets.length} download links...` : `${targets.length} programın indirme bağlantısı açılıyor (pop-up izni gerekebilir)...`);
     targets.forEach((app, i) => {
-        setTimeout(() => window.open(app.url, "_blank", "noopener,noreferrer"), i * 450);
+        setTimeout(() => window.open(sanitizeUrl(app.url, false), "_blank", "noopener,noreferrer"), i * 450);
     });
 }
 
@@ -2408,10 +2539,10 @@ function openProjectModal(id) {
         <p style="font-size:0.93rem;line-height:1.68;color:rgba(255,255,255,0.88);margin-bottom:14px;">${escapeHtml(p.description)}</p>
         <div class="tag-wrap" style="margin-bottom:18px;">${(p.tech || []).map(tag => `<span class="tech-tag">${escapeHtml(tag)}</span>`).join("")}</div>
         <div class="row-between flex-wrap">
-            ${p.link ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">${escapeHtml(t("openLink"))}</a>` : "<span></span>"}
+            ${p.link && sanitizeUrl(p.link, false) !== "#" ? `<a href="${escapeHtml(sanitizeUrl(p.link, false))}" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">${escapeHtml(t("openLink"))}</a>` : "<span></span>"}
             <button type="button" class="metro-btn-primary" onclick="closeMetroModal()">${escapeHtml(t("closeBtn"))}</button>
         </div>`;
-    $("metro-modal-backdrop").classList.remove("hidden");
+    $("metro-modal-backdrop")?.classList.remove("hidden");
 }
 
 /* (Ctrl+K Search Charm, Modal ve Charms Bar ui-shell.js içindedir) */
@@ -2441,7 +2572,7 @@ function checkAdminIdleLock() {
 
 function openAdminModal() {
     $("metro-modal-body")?.classList.remove("game-modal", "cinema-mode");
-    $("metro-modal-backdrop").classList.remove("hidden");
+    $("metro-modal-backdrop")?.classList.remove("hidden");
     if (state.adminUnlocked) {
         touchAdminActivity();
         ghCheckRemoteSync();
@@ -2529,8 +2660,8 @@ function renderAdminModal() {
                     <div class="row-center" style="gap:5px;">
                         <button type="button" class="metro-flat-btn" onclick="adminMoveSocial(${idx},-1)" title="Yukarı Taşı">↑</button>
                         <button type="button" class="metro-flat-btn" onclick="adminMoveSocial(${idx},1)" title="Aşağı Taşı">↓</button>
-                        <button type="button" class="metro-flat-btn" onclick="state.adminEditSocialId='${escapeHtml(s.id)}';renderAdminModal()">Düzenle</button>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteSocial('${escapeHtml(s.id)}')">Sil</button>
+                        <button type="button" class="metro-flat-btn" onclick="state.adminEditSocialId='${escJsAttr(s.id)}';renderAdminModal()">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteSocial('${escJsAttr(s.id)}')">Sil</button>
                     </div>
                 </div>`).join("")}</div>`;
     } else if (state.adminTab === "blog") {
@@ -2595,8 +2726,8 @@ function renderAdminModal() {
                     </div>
                     <div class="row-center" style="gap:6px;">
                         <a href="blog.html?post=${encodeURIComponent(b.id)}&preview=1" target="_blank" rel="noopener noreferrer" class="metro-flat-btn">Aç ↗</a>
-                        <button type="button" class="metro-flat-btn" onclick="state.adminEditBlogId='${escapeHtml(b.id)}';state.uploadedBlogImage='';renderAdminModal()">Düzenle</button>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteBlog('${escapeHtml(b.id)}')">Sil</button>
+                        <button type="button" class="metro-flat-btn" onclick="state.adminEditBlogId='${escJsAttr(b.id)}';state.uploadedBlogImage='';renderAdminModal()">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteBlog('${escJsAttr(b.id)}')">Sil</button>
                     </div>
                 </div>`).join("")}</div>`;
     } else if (state.adminTab === "projects") {
@@ -2631,8 +2762,8 @@ function renderAdminModal() {
                         <div class="truncate" style="font-size:0.71rem;opacity:0.7;max-width:420px;">${escapeHtml(p.description)}</div>
                     </div>
                     <div class="row-center" style="gap:6px;">
-                        <button type="button" class="metro-flat-btn" onclick="state.adminEditProjectId='${escapeHtml(p.id)}';renderAdminModal()">Düzenle</button>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteProject('${escapeHtml(p.id)}')">Sil</button>
+                        <button type="button" class="metro-flat-btn" onclick="state.adminEditProjectId='${escJsAttr(p.id)}';renderAdminModal()">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteProject('${escJsAttr(p.id)}')">Sil</button>
                     </div>
                 </div>`).join("")}</div>`;
     } else if (state.adminTab === "games") {
@@ -2661,8 +2792,9 @@ function renderAdminModal() {
                         <div class="truncate mono-sm" style="opacity:0.65;max-width:420px;">${escapeHtml(g.path)}</div>
                     </div>
                     <div class="row-center" style="gap:6px;">
-                        <button type="button" class="metro-flat-btn" onclick="state.adminEditGameId='${escapeHtml(g.id)}';renderAdminModal()">Düzenle</button>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteGame('${escapeHtml(g.id)}')">Sil</button>
+                        <button type="button" class="metro-flat-btn" onclick="state.adminEditGameId='${escJsAttr(g.id)}';renderAdminModal()">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteGame('${escJsAttr(g.id)}')">Sil</button>
+                    </div>
                     </div>
                 </div>`).join("")}</div>`;
     } else if (state.adminTab === "toolkit") {
@@ -2695,8 +2827,8 @@ function renderAdminModal() {
                         <div class="truncate mono-sm" style="opacity:0.68;max-width:420px;">${a.winget ? `winget: ${escapeHtml(a.winget)}` : "Sadece URL"} · ${a.url ? escapeHtml(a.url) : "URL eklenmedi"}</div>
                     </div>
                     <div class="row-center" style="gap:6px;">
-                        <button type="button" class="metro-flat-btn" onclick="state.adminEditAppId='${escapeHtml(a.id)}';renderAdminModal()">Düzenle</button>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteToolkitApp('${escapeHtml(a.id)}')">Sil</button>
+                        <button type="button" class="metro-flat-btn" onclick="state.adminEditAppId='${escJsAttr(a.id)}';renderAdminModal()">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteToolkitApp('${escJsAttr(a.id)}')">Sil</button>
                     </div>
                 </div>`).join("")}</div>`;
     } else if (state.adminTab === "ai") {
@@ -2711,6 +2843,7 @@ function renderAdminModal() {
                     <div class="row-center" style="gap:6px;margin-top:4px;">
                         <label class="metro-flat-btn" style="cursor:pointer;white-space:nowrap;">📷 Seç<input type="file" accept="image/*" style="display:none;" onchange="handleImageUpload(event,'avatar')"></label>
                         <input id="adm-avatar" class="metro-input" value="${escapeHtml(SITE_CONFIG.avatarUrl && !SITE_CONFIG.avatarUrl.startsWith("data:") ? SITE_CONFIG.avatarUrl : "")}" placeholder="profil.jpg veya https://...">
+                        ${SITE_CONFIG.avatarUrl ? `<button type="button" class="metro-flat-btn xs" onclick="adminClearAvatar()" title="Monograma sıfırla">Monogram</button>` : ""}
                     </div>
                 </div>
                 <div class="two-col-grid" style="gap:8px;">
@@ -2720,23 +2853,24 @@ function renderAdminModal() {
                     </div>
                     <div>
                         <label class="metro-micro">Yeni Yönetici Şifresi (Boş bırakılabilir)</label>
-                        <input type="password" id="adm-newpin" class="metro-input" style="margin-top:4px;" placeholder="Yeni şifre...">
+                        <input type="password" id="adm-newpin" class="metro-input" style="margin-top:4px;" placeholder="Yeni şifre (en az 4 karakter)...">
                     </div>
                 </div>
                 <button type="submit" class="metro-btn-primary">Ayarları Kaydet</button>
             </form>
             <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.14);">
-                <div class="metro-micro" style="margin-bottom:7px;">YouTube Music Oynatma Listeleri</div>
-                <form onsubmit="adminAddYtm(event)" class="two-col-grid" style="gap:8px;margin-bottom:10px;">
-                    <input id="af-yt-name" class="metro-input" required placeholder="Sanatçı / Liste Adı">
-                    <input id="af-yt-artist" class="metro-input" placeholder="Açıklama">
-                    <input id="af-yt-id" class="metro-input" required placeholder="YouTube URL, Playlist ID veya Video ID" style="grid-column:1 / -1;">
-                    <button type="submit" class="metro-btn-primary" style="grid-column:1 / -1;">YT Music Listesi Ekle</button>
+                <div class="metro-micro" style="margin-bottom:7px;">YouTube Music Sanatçıları (Tame Impala &amp; Bergen)</div>
+                <form onsubmit="adminUpdateYtmPreset(event)" class="two-col-grid" style="gap:8px;margin-bottom:10px;">
+                    <select id="af-yt-target" class="metro-select">
+                        ${normalizeYtmPlaylists(SITE_CONFIG.youtubeMusic?.playlists).map(pl => `<option value="${escapeHtml(pl.id)}">${escapeHtml(pl.name)}</option>`).join("")}
+                    </select>
+                    <input id="af-yt-artist" class="metro-input" placeholder="Alt açıklama (opsiyonel)">
+                    <input id="af-yt-id" class="metro-input" placeholder="YouTube URL, Playlist ID veya Video ID (boş = arama bağlantısı)" style="grid-column:1 / -1;">
+                    <button type="submit" class="metro-btn-primary" style="grid-column:1 / -1;">Sanatçı Kaynağını Güncelle</button>
                 </form>
-                ${SITE_CONFIG.youtubeMusic.playlists.map((pl, i) => `
+                ${normalizeYtmPlaylists(SITE_CONFIG.youtubeMusic?.playlists).map(pl => `
                     <div class="admin-list-item">
-                        <span style="font-size:0.81rem;">♪ <strong>${escapeHtml(pl.name)}</strong> — ${escapeHtml(pl.artist || "")}</span>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteYtm(${i})">Sil</button>
+                        <span style="font-size:0.81rem;">♪ <strong>${escapeHtml(pl.name)}</strong> — ${escapeHtml(pl.artist || "")} <span class="mono-sm" style="opacity:0.68;">(${escapeHtml(pl.playlistId || pl.videoId || "YT Music Link")})</span></span>
                     </div>`).join("")}
             </div>
             <div>
@@ -2800,6 +2934,8 @@ function handleAdminLogin(e) {
 }
 
 function syncAllViewsAfterEdit(msg) {
+    SITE_CONFIG = normalizeSiteConfig(SITE_CONFIG);
+    syncEvStateFromConfig();
     ghScheduleAutoPublish();
     saveConfigToStorage();
     renderWhoamiAndBrand();
@@ -2991,14 +3127,25 @@ function adminDeleteBlog(id) {
     syncAllViewsAfterEdit("Blog yazısı silindi.");
 }
 
+function adminClearAvatar() {
+    SITE_CONFIG.avatarUrl = "";
+    syncAllViewsAfterEdit("Profil fotoğrafı monograma sıfırlandı.");
+}
+
 function adminSaveGeneralSettings(e) {
     e.preventDefault();
+    const newPin = $("adm-newpin").value.trim();
+    if (newPin.length > 0 && newPin.length < 4) {
+        return showToast("Yeni yönetici şifresi en az 4 karakter olmalıdır.");
+    }
     const avUrl = $("adm-avatar").value.trim();
-    if (avUrl) SITE_CONFIG.avatarUrl = avUrl;
+    if (avUrl) {
+        if (!isSafeImageUrl(avUrl)) return showToast("Geçerli bir görsel URL veya dosya yolu girin.");
+        SITE_CONFIG.avatarUrl = avUrl;
+    }
     if (SITE_CONFIG.nptechYoutube) {
         SITE_CONFIG.nptechYoutube.channelId = $("adm-ytchid").value.trim();
     }
-    const newPin = $("adm-newpin").value.trim();
     if (newPin.length >= 4) {
         const hashed = hashPin(newPin);
         SITE_CONFIG.customPinHash = hashed;
@@ -3008,33 +3155,47 @@ function adminSaveGeneralSettings(e) {
     syncAllViewsAfterEdit("Ayarlar kaydedildi.");
 }
 
-function adminAddYtm(e) {
+function adminUpdateYtmPreset(e) {
     e.preventDefault();
-    const name = $("af-yt-name").value.trim(), artist = $("af-yt-artist").value.trim(), raw = $("af-yt-id").value.trim();
-    const listM = raw.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-    const vidM = raw.match(/(?:[?&]v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
-    const playlistId = listM ? listM[1] : (/^[a-zA-Z0-9_-]{14,}$/.test(raw) ? raw : "");
-    const videoId = vidM ? vidM[1] : (!playlistId && /^[a-zA-Z0-9_-]{11}$/.test(raw) ? raw : "");
-    if (!playlistId && !videoId) return showToast("Geçerli bir YouTube playlist/video ID veya URL girin.");
-    SITE_CONFIG.youtubeMusic.playlists.push({
-        id: "yt-" + Date.now(), name, artist, playlistId, videoId,
-        url: playlistId ? `https://music.youtube.com/playlist?list=${playlistId}` : `https://music.youtube.com/watch?v=${videoId}`
-    });
-    syncAllViewsAfterEdit("YouTube Music listesi eklendi.");
-}
+    const targetId = $("af-yt-target")?.value;
+    const artist = ($("af-yt-artist")?.value || "").trim();
+    const raw = ($("af-yt-id")?.value || "").trim();
+    const list = normalizeYtmPlaylists(SITE_CONFIG.youtubeMusic?.playlists);
+    const entry = list.find(p => p.id === targetId);
+    if (!entry) return;
 
-function adminDeleteYtm(idx) {
-    if (SITE_CONFIG.youtubeMusic.playlists.length <= 1) return showToast("En az 1 liste kalmalıdır.");
-    SITE_CONFIG.youtubeMusic.playlists.splice(idx, 1);
-    syncAllViewsAfterEdit("Oynatma listesi silindi.");
+    if (artist) entry.artist = artist;
+    if (!raw) {
+        entry.playlistId = "";
+        entry.videoId = "";
+        entry.url = `https://music.youtube.com/search?q=${encodeURIComponent(entry.name)}`;
+    } else {
+        const listM = raw.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+        const vidM = raw.match(/(?:[?&]v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+        const playlistId = listM ? listM[1] : (/^[a-zA-Z0-9_-]{14,}$/.test(raw) ? raw : "");
+        const videoId = vidM ? vidM[1] : (!playlistId && /^[a-zA-Z0-9_-]{11}$/.test(raw) ? raw : "");
+        if (!playlistId && !videoId) return showToast("Geçerli bir YouTube playlist/video ID veya URL girin.");
+        entry.playlistId = playlistId;
+        entry.videoId = videoId;
+        entry.url = playlistId ? `https://music.youtube.com/playlist?list=${playlistId}` : `https://music.youtube.com/watch?v=${videoId}`;
+    }
+    SITE_CONFIG.youtubeMusic = { playlists: list };
+    syncAllViewsAfterEdit(`${entry.name} kaynağı güncellendi.`);
 }
 
 /* ---- 10b. Tek data.js üretici (indirme + GitHub commit aynı çıktıyı kullanır) ---- */
 const DATA_JS_CONSTS = ["SOCIAL_ICON_SVGS", "DEFAULT_SITE_CONFIG", "FORTY_HADITHS", "VISUAL_THEMES", "METRO_ACCENTS"];
 
+function assertNoSecretLeak(text) {
+    const token = ghGetToken();
+    const srv = window.NewsProvider?.getServerKey?.() || "";
+    if ((token && text.includes(token)) || (srv && text.includes(srv))) {
+        throw new Error("Güvenlik: gizli token/anahtar tespit edildi, çıktı iptal edildi.");
+    }
+}
+
 function buildDataJsSource() {
-    delete SITE_CONFIG.xFeed;
-    SITE_CONFIG.configVersion = Date.now();
+    SITE_CONFIG = normalizeSiteConfig(SITE_CONFIG);
     saveConfigToStorage();
     const source = [
         "/* =====================================================================",
@@ -3050,8 +3211,7 @@ function buildDataJsSource() {
     DATA_JS_CONSTS.forEach(name => {
         if (!source.includes(`const ${name} = `)) throw new Error(`Eksik sabit: ${name}`);
     });
-    const token = ghGetToken();
-    if (token && source.includes(token)) throw new Error("Güvenlik: token içeriği tespit edildi, çıktı iptal edildi.");
+    assertNoSecretLeak(source);
     return source;
 }
 
@@ -3251,6 +3411,11 @@ function ghManualPublish(force = false) {
     touchAdminActivity();
     if ($("gh-owner") && !ghSaveSettings(true)) return;
     if (!ghHasToken()) return showToast("Yayınlamak için önce GitHub token'ını girip kaydedin.");
+    if (!force && state.adminRemoteSync.dataNewer) {
+        state.adminTab = "export";
+        renderAdminModal();
+        return showToast("⚠ GitHub'da daha yeni data.js sürümü var. Önce 'data.js Çek' ile senkronize edin veya Yoksay'ı seçin.");
+    }
     if (!force) {
         const report = runSiteHealthScan();
         state.adminHealthReport = report;
@@ -3269,6 +3434,15 @@ function ghManualPublish(force = false) {
 function ghScheduleAutoPublish() {
     if (!ghGetSettings().auto || !ghHasToken()) return;
     clearTimeout(ghAutoTimer);
+    if (state.adminRemoteSync.dataNewer) {
+        ghStatus("⚠ Otomatik yayın durduruldu: GitHub'da daha yeni data.js sürümü var.");
+        return;
+    }
+    const report = runSiteHealthScan();
+    if (report.issues.some(it => it.level === "err")) {
+        ghStatus("⚠ Otomatik yayın durduruldu: sağlık taramasında kritik hata bulundu.");
+        return;
+    }
     ghAutoTimer = setTimeout(() => { ghPublishDataJs(); }, 1800);
 }
 
@@ -3384,7 +3558,10 @@ function adminTextFields(tab) {
         F("xPosts", "X Paylaşımları (JSON)", "json"),
         F("weather", "Hava Durumu Ayarları (JSON)", "json")
     ];
-    if (tab === "androidev") return Object.keys(SITE_CONFIG).filter(k => /^(android|ev)/i.test(k)).map(k => F(k, `${k} (JSON)`, "json"));
+    if (tab === "androidev") {
+        const fixedKeys = ["androidTexts", "androidModding", "evTexts", "evPresets", "evCompare"];
+        return fixedKeys.map(k => ({ path: k, label: `${k} (JSON)`, kind: "json", get: () => SITE_CONFIG[k] ?? DEFAULT_SITE_CONFIG[k] }));
+    }
     return [];
 }
 
@@ -3440,9 +3617,14 @@ function adminSaveTextTab(tab) {
         updates.push([f, val]);
     }
     updates.forEach(([f, val]) => adminPathSet(SITE_CONFIG, f.path, val));
-    try { applyLanguage(state.lang, false); } catch {}
+    SITE_CONFIG = normalizeSiteConfig(SITE_CONFIG);
+    $$("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (k) el.textContent = t(k, el.textContent);
+    });
+    handleShellLangChange(state.lang);
     const hadiths = updates.find(([f]) => f.path === "hadiths");
-    const extra = hadiths && hadiths[1].length !== 40 ? ` (uyarı: ${hadiths[1].length} hadis var, 40 bekleniyordu)` : "";
+    const extra = hadiths && Array.isArray(hadiths[1]) && hadiths[1].length !== 40 ? ` (uyarı: ${hadiths[1].length} hadis var, 40 bekleniyordu)` : "";
     syncAllViewsAfterEdit(`${ADMIN_TEXT_TABS[tab]} kaydedildi${extra}.`);
 }
 
@@ -3459,17 +3641,34 @@ function openAdminNewsShortcut() {
 }
 
 function downloadConfigJson() {
-    delete SITE_CONFIG.xFeed;
-    downloadFile(JSON.stringify(SITE_CONFIG, null, 2), "config.json", "application/json");
-    showToast("config.json yedeği indirildi.");
+    try {
+        delete SITE_CONFIG.xFeed;
+        const json = JSON.stringify(SITE_CONFIG, null, 2);
+        assertNoSecretLeak(json);
+        downloadFile(json, "config.json", "application/json");
+        showToast("config.json yedeği indirildi.");
+    } catch (err) {
+        showToast(err?.message || "config.json indirilemedi.");
+    }
 }
 
 function handleResetDefaults() {
     if (!state.confirmResetStep) { state.confirmResetStep = true; return renderAdminModal(); }
     state.confirmResetStep = false;
-    SITE_CONFIG = clone(DEFAULT_SITE_CONFIG);
+    clearTimeout(ghAutoTimer);
+    SITE_CONFIG = normalizeSiteConfig(DEFAULT_SITE_CONFIG);
     store.del("seb_metro_config_v1");
-    syncAllViewsAfterEdit("Site ayarları varsayılana sıfırlandı.");
+    syncEvStateFromConfig();
+    renderWhoamiAndBrand();
+    renderYtmTile();
+    loadGitHubTile();
+    loadNptechVideosTile();
+    renderAiHomeWidget();
+    if (state.aiDrawerOpen) renderAiDrawer();
+    liveTilesEngine.refreshAllContent();
+    if (state.view !== "home") renderSubpage();
+    renderAdminModal();
+    showToast("Tarayıcıdaki yerel site ayarları varsayılana sıfırlandı (GitHub etkilenmedi).");
 }
 
 /* ---- 10e. Faz 7A/10B: Admin Bakım Araçları (Şablonlar, SHA Senkron, Import, Rollback, Atıl Görsel, Sağlık Taraması) ---- */
@@ -3529,12 +3728,11 @@ function base64ToUtf8(b64) {
     return new TextDecoder("utf-8").decode(bytes);
 }
 
-function extractConfigFromDataJs(source) {
-    const marker = "const DEFAULT_SITE_CONFIG = ";
+function extractBalancedJson(source, marker, openChar, closeChar) {
     const startIdx = source.indexOf(marker);
-    if (startIdx < 0) throw new Error("data.js içinde DEFAULT_SITE_CONFIG bulunamadı.");
-    let i = source.indexOf("{", startIdx + marker.length);
-    if (i < 0) throw new Error("DEFAULT_SITE_CONFIG JSON başlangıcı bulunamadı.");
+    if (startIdx < 0) return null;
+    const i = source.indexOf(openChar, startIdx + marker.length);
+    if (i < 0) return null;
     let depth = 0, inStr = false, esc = false;
     for (let j = i; j < source.length; j++) {
         const ch = source[j];
@@ -3544,16 +3742,26 @@ function extractConfigFromDataJs(source) {
             else if (ch === '"') { inStr = false; }
         } else {
             if (ch === '"') inStr = true;
-            else if (ch === "{") depth++;
-            else if (ch === "}") {
+            else if (ch === openChar) depth++;
+            else if (ch === closeChar) {
                 depth--;
-                if (depth === 0) {
-                    return JSON.parse(source.slice(i, j + 1));
-                }
+                if (depth === 0) return JSON.parse(source.slice(i, j + 1));
             }
         }
     }
-    throw new Error("DEFAULT_SITE_CONFIG bloğu eksik veya bozuk.");
+    return null;
+}
+
+function extractConfigFromDataJs(source) {
+    const cfg = extractBalancedJson(source, "const DEFAULT_SITE_CONFIG = ", "{", "}");
+    if (!cfg) throw new Error("data.js içinde geçerli DEFAULT_SITE_CONFIG bulunamadı.");
+    if (!Array.isArray(cfg.hadiths) || !cfg.hadiths.length) {
+        try {
+            const hadiths = extractBalancedJson(source, "const FORTY_HADITHS = ", "[", "]");
+            if (Array.isArray(hadiths) && hadiths.length) cfg.hadiths = hadiths;
+        } catch {}
+    }
+    return cfg;
 }
 
 async function ghFetchPublicOrAuth(url) {
@@ -3584,7 +3792,20 @@ async function ghCheckRemoteSync(notify = false) {
 
         if (remoteDataSha) {
             if (!storedDataSha) {
-                store.set(GH_LAST_DATA_SHA_KEY, remoteDataSha);
+                if (store.get("seb_metro_config_v1") && dataMeta?.content) {
+                    try {
+                        const remoteCfg = extractConfigFromDataJs(base64ToUtf8(dataMeta.content));
+                        if ((Number(remoteCfg?.configVersion) || 0) > (Number(SITE_CONFIG.configVersion) || 0)) {
+                            dataNewer = true;
+                        } else {
+                            store.set(GH_LAST_DATA_SHA_KEY, remoteDataSha);
+                        }
+                    } catch {
+                        store.set(GH_LAST_DATA_SHA_KEY, remoteDataSha);
+                    }
+                } else {
+                    store.set(GH_LAST_DATA_SHA_KEY, remoteDataSha);
+                }
             } else if (storedDataSha !== remoteDataSha) {
                 dataNewer = true;
             }
@@ -3629,7 +3850,8 @@ async function ghPullRemoteDataJs() {
         if (!meta?.content) throw new Error("Uzak data.js içeriği okunamadı.");
         const src = base64ToUtf8(meta.content);
         const parsed = extractConfigFromDataJs(src);
-        SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), parsed);
+        SITE_CONFIG = normalizeSiteConfig(parsed);
+        syncEvStateFromConfig();
         saveConfigToStorage();
         if (meta.sha) store.set(GH_LAST_DATA_SHA_KEY, meta.sha);
         state.adminRemoteSync.dataNewer = false;
@@ -3724,7 +3946,7 @@ function adminApplyConfigImport() {
     touchAdminActivity();
     const prev = state.adminConfigImportPreview;
     if (!prev?.config) return;
-    SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), clone(prev.config));
+    SITE_CONFIG = normalizeSiteConfig(prev.config);
     state.adminConfigImportPreview = null;
     syncAllViewsAfterEdit(`✓ ${prev.fileName} içe aktarıldı ve uygulandı.`);
 }
@@ -3788,7 +4010,7 @@ function ghApplyRollback() {
     touchAdminActivity();
     const rb = state.adminRollbackPreview;
     if (!rb?.config) return;
-    SITE_CONFIG = Object.assign(clone(DEFAULT_SITE_CONFIG), clone(rb.config));
+    SITE_CONFIG = normalizeSiteConfig(rb.config);
     state.adminRollbackPreview = null;
     syncAllViewsAfterEdit(`↺ data.js sürümüne geri dönüldü (${rb.shortSha}). Kalıcı yayın için Şimdi Yayınla'yı kullanın.`);
 }
@@ -3995,7 +4217,7 @@ function renderAdminMaintenancePanels() {
                         <div class="mono-sm"><strong style="color:var(--accent-light);">${escapeHtml(c.shortSha)}</strong> · ${escapeHtml(c.date)} · ${escapeHtml(c.author)}</div>
                         <div class="truncate" style="font-size:0.75rem;opacity:0.85;">${escapeHtml(c.message)}</div>
                     </div>
-                    <button type="button" class="metro-flat-btn xs gh-lock-btn" ${lock} onclick="ghPreviewRollback('${escapeHtml(c.sha)}')">Önizle</button>
+                    <button type="button" class="metro-flat-btn xs gh-lock-btn" ${lock} onclick="ghPreviewRollback('${escJsAttr(c.sha)}')">Önizle</button>
                 </div>`).join("")}</div>` : `<div class="mono-sm" style="opacity:0.65;">Son 10 data.js commit'ini listelemek için "Geçmişi Yükle"ye tıklayın.</div>`}
         </div>`;
 
@@ -4015,9 +4237,9 @@ function renderAdminMaintenancePanels() {
                         </div>
                         <div class="row-center" style="gap:5px;">
                             ${!f.used ? (state.adminConfirmDeletePath === f.path
-                                ? `<button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghDeleteOrphanImage('${escapeHtml(f.path)}')">⚠ Onayla (Sil)</button>
+                                ? `<button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghDeleteOrphanImage('${escJsAttr(f.path)}')">⚠ Onayla (Sil)</button>
                                    <button type="button" class="metro-flat-btn xs" onclick="state.adminConfirmDeletePath='';renderAdminModal()">İptal</button>`
-                                : `<button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghDeleteOrphanImage('${escapeHtml(f.path)}')">Sil</button>`) : ""}
+                                : `<button type="button" class="metro-btn-danger gh-lock-btn" ${lock} onclick="ghDeleteOrphanImage('${escJsAttr(f.path)}')">Sil</button>`) : ""}
                         </div>
                     </div>`).join("")}</div>` : `<div class="mono-sm" style="opacity:0.68;">assets/blog/ altında dosya bulunamadı.</div>`) : ""}
         </div>`;
@@ -4653,10 +4875,13 @@ function renderAiDrawer() {
         if (item.matched && item.actionLabel && item.actionUrl) {
             const url = item.actionUrl.trim();
             if (url.startsWith("#")) {
-                actionBtn = `<button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="handleAiAction('${escapeHtml(url).replace(/'/g, "\\'")}')">${escapeHtml(item.actionLabel)}</button>`;
+                actionBtn = `<button type="button" class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;" onclick="handleAiAction('${escJsAttr(url)}')">${escapeHtml(item.actionLabel)}</button>`;
             } else {
-                const ext = /^https?:\/\//i.test(url);
-                actionBtn = `<a href="${escapeHtml(url)}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;display:inline-flex;align-items:center;" onclick="closeAiDrawer()">${escapeHtml(item.actionLabel)}</a>`;
+                const safeUrl = sanitizeUrl(url, true);
+                const ext = /^https?:\/\//i.test(safeUrl);
+                if (safeUrl !== "#") {
+                    actionBtn = `<a href="${escapeHtml(safeUrl)}" ${ext ? 'target="_blank" rel="noopener noreferrer"' : ""} class="metro-btn-primary" style="padding:5px 11px;font-size:0.74rem;display:inline-flex;align-items:center;" onclick="closeAiDrawer()">${escapeHtml(item.actionLabel)}</a>`;
+                }
             }
         }
 
@@ -4702,7 +4927,8 @@ function openAiInDuck(idx) {
     const item = state.aiHistory[idx];
     const cfg = getAiConfig();
     if (item?.question) copyAiTextSync(item.question);
-    const win = window.open(cfg.duckUrl, "_blank", "noopener,noreferrer");
+    const duckHref = sanitizeUrl(cfg.duckUrl, false) !== "#" ? cfg.duckUrl : "https://duck.ai";
+    const win = window.open(duckHref, "_blank", "noopener,noreferrer");
     showToast(win
         ? "Soru panoya kopyalandı, Duck.ai yeni sekmede açıldı (Ctrl+V ile yapıştır)."
         : "Soru panoya kopyalandı. Tarayıcı popup'ı engellediyse Duck.ai'da Aç'a tekrar tıklayın.");
@@ -4736,7 +4962,8 @@ function askAiQuestion(rawQ) {
         });
     } else {
         copyAiTextSync(question);
-        const win = window.open(cfg.duckUrl, "_blank", "noopener,noreferrer");
+        const duckHref = sanitizeUrl(cfg.duckUrl, false) !== "#" ? cfg.duckUrl : "https://duck.ai";
+        const win = window.open(duckHref, "_blank", "noopener,noreferrer");
         state.aiHistory.push({
             question,
             matched: false,
@@ -4862,10 +5089,10 @@ function renderAdminAiTab() {
                         <div class="truncate mono-sm" style="opacity:0.7;max-width:440px;margin-top:2px;">${escapeHtml((r.keywords || []).join(", "))}</div>
                     </div>
                     <div class="row-center" style="gap:5px;">
-                        <button type="button" class="metro-flat-btn" onclick="adminShiftAiRulePriority('${escapeHtml(r.id)}',5)" title="Önceliği +5 artır">↑</button>
-                        <button type="button" class="metro-flat-btn" onclick="adminShiftAiRulePriority('${escapeHtml(r.id)}',-5)" title="Önceliği -5 azalt">↓</button>
-                        <button type="button" class="metro-flat-btn" onclick="state.adminEditAiRuleId='${escapeHtml(r.id)}';renderAdminModal()">Düzenle</button>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteAiRule('${escapeHtml(r.id)}')">Sil</button>
+                        <button type="button" class="metro-flat-btn" onclick="adminShiftAiRulePriority('${escJsAttr(r.id)}',5)" title="Önceliği +5 artır">↑</button>
+                        <button type="button" class="metro-flat-btn" onclick="adminShiftAiRulePriority('${escJsAttr(r.id)}',-5)" title="Önceliği -5 azalt">↓</button>
+                        <button type="button" class="metro-flat-btn" onclick="state.adminEditAiRuleId='${escJsAttr(r.id)}';renderAdminModal()">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteAiRule('${escJsAttr(r.id)}')">Sil</button>
                     </div>
                 </div>`).join("")}
         </div>`;
@@ -5537,9 +5764,9 @@ function renderAdminNewsTab() {
                         <div class="mono-sm truncate" style="opacity:0.68;margin-top:2px;">${(it.highlights || []).length} özet başlığı · ${escapeHtml(it.readTime || "")} · id: ${escapeHtml(it.id)}</div>
                     </div>
                     <div class="row-center flex-wrap" style="gap:5px;">
-                        <button type="button" class="metro-flat-btn xs" onclick="adminQuickToggleNewsStatus('${escapeHtml(it.id).replace(/'/g, "\\'")}')">${it.status === "published" ? "Taslağa Al" : "Yayınla"}</button>
-                        <button type="button" class="metro-flat-btn" onclick="adminStartEditNews('${escapeHtml(it.id).replace(/'/g, "\\'")}')">Düzenle</button>
-                        <button type="button" class="metro-btn-danger" onclick="adminDeleteNewsItem('${escapeHtml(it.id).replace(/'/g, "\\'")}')">Sil</button>
+                        <button type="button" class="metro-flat-btn xs" onclick="adminQuickToggleNewsStatus('${escJsAttr(it.id)}')">${it.status === "published" ? "Taslağa Al" : "Yayınla"}</button>
+                        <button type="button" class="metro-flat-btn" onclick="adminStartEditNews('${escJsAttr(it.id)}')">Düzenle</button>
+                        <button type="button" class="metro-btn-danger" onclick="adminDeleteNewsItem('${escJsAttr(it.id)}')">Sil</button>
                     </div>
                 </div>`).join("")}
         </div>`;
@@ -5558,7 +5785,12 @@ function getHomeTileSavedState() {
         const raw = store.get(HOME_TILES_STORE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.order) && Array.isArray(parsed.unpinned)) return parsed;
+            if (parsed && Array.isArray(parsed.order) && Array.isArray(parsed.unpinned)) {
+                return {
+                    order: [...new Set([...parsed.order, ...homeTileDefaultOrder])],
+                    unpinned: parsed.unpinned
+                };
+            }
         }
     } catch {}
     return { order: homeTileDefaultOrder.slice(), unpinned: [] };
@@ -5598,9 +5830,9 @@ function applyHomeTileLayout() {
             const ctrl = document.createElement("div");
             ctrl.className = "tile-pin-controls";
             ctrl.innerHTML = `
-                <button type="button" class="tile-pin-btn" title="Sola taşı" onclick="event.preventDefault();event.stopPropagation();moveHomeTile('${escapeHtml(id)}',-1)">◀</button>
-                <button type="button" class="tile-pin-btn" title="Sağa taşı" onclick="event.preventDefault();event.stopPropagation();moveHomeTile('${escapeHtml(id)}',1)">▶</button>
-                <button type="button" class="tile-pin-btn danger" title="Sabitlemeyi kaldır (Unpin)" onclick="event.preventDefault();event.stopPropagation();toggleHomeTilePin('${escapeHtml(id)}')">✕</button>`;
+                <button type="button" class="tile-pin-btn" title="Sola taşı" onclick="event.preventDefault();event.stopPropagation();moveHomeTile('${escJsAttr(id)}',-1)">◀</button>
+                <button type="button" class="tile-pin-btn" title="Sağa taşı" onclick="event.preventDefault();event.stopPropagation();moveHomeTile('${escJsAttr(id)}',1)">▶</button>
+                <button type="button" class="tile-pin-btn danger" title="Sabitlemeyi kaldır (Unpin)" onclick="event.preventDefault();event.stopPropagation();toggleHomeTilePin('${escJsAttr(id)}')">✕</button>`;
             el.appendChild(ctrl);
         }
     });
@@ -5627,7 +5859,7 @@ function applyHomeTileLayout() {
             ? `<span class="metro-micro" style="margin-right:4px;">${escapeHtml(isEn() ? "Unpinned:" : "Gizlenenler:")}</span>` +
               unpinnedIds.map(id => {
                   const lbl = map.get(id)?.dataset.tileLabel || id;
-                  return `<button type="button" class="metro-flat-btn xs" onclick="toggleHomeTilePin('${escapeHtml(id)}')">+ ${escapeHtml(lbl)}</button>`;
+                  return `<button type="button" class="metro-flat-btn xs" onclick="toggleHomeTilePin('${escJsAttr(id)}')">+ ${escapeHtml(lbl)}</button>`;
               }).join("")
             : "";
     }
@@ -5758,7 +5990,7 @@ function renderPresenceSlot(discordData) {
     }
 
     const steamHtml = `
-        <a href="${escapeHtml(steamUrl)}" target="_blank" rel="noopener noreferrer" class="presence-row presence-link">
+        <a href="${escapeHtml(sanitizeUrl(steamUrl, false))}" target="_blank" rel="noopener noreferrer" class="presence-row presence-link">
             <span class="presence-dot is-steam" aria-hidden="true"></span>
             <div class="min-w-0" style="flex:1;">
                 <div class="presence-title">Steam</div>
@@ -5868,10 +6100,7 @@ function initApp() {
     const hadithsLen = getHadiths().length;
     state.todayHadithIdx = state.hadithIdx = (getIstanbulDayOfYear() - 1) % hadithsLen;
 
-    const cmp = SITE_CONFIG.evCompare || {};
-    state.evTripKm = cmp.defaultDistanceKm ?? 320;
-    state.evIceL100 = cmp.iceConsumptionPer100 ?? 5.8;
-    state.evFuelPrice = cmp.fuelPriceTl ?? 46.50;
+    syncEvStateFromConfig();
 
     horizontalMetro.init();
 
@@ -5896,6 +6125,7 @@ function initApp() {
         onModalClose: () => {
             state.gameCinema = false;
             state.confirmResetStep = false;
+            $("metro-modal-body")?.classList.remove("game-modal", "cinema-mode");
         },
         onEscape: () => {
             if (state.ambientOpen) { closeAmbientClock(true); return; }
