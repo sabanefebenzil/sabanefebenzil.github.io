@@ -6,12 +6,12 @@
     <atom:link href="https://sabanefebenzil.github.io/rss.xml" rel="self" type="application/rss+xml"/>
     <description>Şaban Efe Benzil — Makine Mühendisliği, 3D CAD, Donanım &amp; Yazılım</description>
     <language>tr-tr</language>
-    <lastBuildDate>Wed, 23 Dec 2026 09:48:26 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 10:37:29 GMT</lastBuildDate>
     <item>
       <title>Tek Tıkla Google Meet ve WhatsApp Otomasyonu: Kendi Masaüstü Aracımı Nasıl Geliştirdim?</title>
       <link>https://sabanefebenzil.github.io/blog.html?post=b-1795719935922</link>
       <guid isPermaLink="true">https://sabanefebenzil.github.io/blog.html?post=b-1795719935922</guid>
-      <pubDate>Wed, 23 Dec 2026 09:48:26 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 10:37:29 GMT</pubDate>
       <category>Makine &amp; CAD</category>
       <description>Meet Otomasyon, tek tıkla yeni bir Google Meet toplantısı başlatan, bağlantıyı WhatsApp Web üzerinden belirlediğiniz gruba otomatik gönderen ve toplantı boyunca gelen katılımcı isteklerini kendiliğinden onaylayan kurulumsuz bir Windows masaüstü uygulamasıdır.  Python (Playwright ve CustomTkinter) altyapısıyla geliştirilip tek bir .exe dosyası haline getirilen uygulama; Windows başlangıcında otomatik çalışma, ayarlanabilir geri sayım zamanlayıcısı, tam ekran modu ve toplantı sohbetine yazılan özel bir komutla (!kapat) görüşmeyi sonlandırıp bilgisayarı kapatma özellikleriyle süreci baştan sona otonom hale getirir.  Kaynak kodları incelemek veya Python kurmadan doğrudan hazır .exe dosyasını indirmek için GitHub deposunu ziyaret edebilirsiniz.</description>
     </item>
@@ -19,7 +19,7 @@
       <title>SolidWorks ve Fiber Lazer CNC ile Özel Bilgisayar Kasası Tasarımı</title>
       <link>https://sabanefebenzil.github.io/blog.html?post=post-cnc-pc-case</link>
       <guid isPermaLink="true">https://sabanefebenzil.github.io/blog.html?post=post-cnc-pc-case</guid>
-      <pubDate>Wed, 23 Dec 2026 09:48:26 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 10:37:29 GMT</pubDate>
       <category>Makine &amp; CAD</category>
       <description>Standart kasaların hava akışı sınırlarını aşmak için SolidWorks&apos;te sıfırdan modellediğim ve CNC lazer kesimle ürettiğim özel kasa projesinin detayları.</description>
     </item>
@@ -27,7 +27,7 @@
       <title>Rootlu Eski Android Telefonu 7/24 Çalışan Akıllı TV Box&apos;a Dönüştürmek</title>
       <link>https://sabanefebenzil.github.io/blog.html?post=post-s8-tv-box</link>
       <guid isPermaLink="true">https://sabanefebenzil.github.io/blog.html?post=post-s8-tv-box</guid>
-      <pubDate>Wed, 23 Dec 2026 09:48:26 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 10:37:29 GMT</pubDate>
       <category>Yazılım &amp; ROM</category>
       <description>Ekranı kırık veya atıl durumdaki güçlü Android telefonları Magisk, ACC batarya koruma modülü ve USB-C HDMI Hub ile tam kapsamlı medya merkezine çeviriyoruz.</description>
     </item>
@@ -35,7 +35,7 @@
       <title>Güncel Ekran Kartlarında ReBAR, Termal Bakım ve Sürücü Optimizasyonu</title>
       <link>https://sabanefebenzil.github.io/blog.html?post=post-gpu-tuning</link>
       <guid isPermaLink="true">https://sabanefebenzil.github.io/blog.html?post=post-gpu-tuning</guid>
-      <pubDate>Wed, 23 Dec 2026 09:48:26 GMT</pubDate>
+      <pubDate>Wed, 23 Dec 2026 10:37:29 GMT</pubDate>
       <category>Donanım</category>
       <description>Yeni nesil ekran kartlarında maksimum kare hızı ve düşük sıcaklık değerleri elde etmek için BIOS, PCIe güç yönetimi ve kasa içi hava akışı rehberi.</description>
     </item>
